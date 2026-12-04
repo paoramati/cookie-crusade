@@ -1,0 +1,37 @@
+# Working on Cookie Crusade
+
+The whole game is `index.html`. There is nothing to install except Node.
+
+## The loop
+
+1. In the project folder, run `node dev.js`
+2. Open http://localhost:5173
+3. Edit `index.html` and save. The page reloads by itself.
+4. If you make a mistake, a red box appears at the bottom of the game with the error and the line number. The terminal shows the same thing.
+
+No Node? Double-click `index.html` and press F5 after each save. You won't get the red error box, but press F12 and open Console to see errors.
+
+## Good things to change first
+
+Search `index.html` for `TWEAK ME`. There are three spots:
+
+- **Gummies** (`ET`): speed, toughness, coins, how many cookies they steal.
+- **Gadgets** (`TT`): cost, range, fire rate, damage. Copy one to invent a new gadget.
+- **Waves** (`makeWave`): what shows up and when.
+
+Change one number, save, and watch what happens. Pause with the speed button set to 3x to test late waves quickly.
+
+## Sharing a change
+
+Try things on a branch so the public link stays playable:
+
+```sh
+git checkout -b my-changes
+git add -A
+git commit -m "What I changed"
+git push -u origin my-changes
+```
+
+When it works, merge it to `main`. The public game at https://paoramati.github.io/cookie-crusade/ updates a minute or two after `main` changes.
+
+Every push also runs a syntax check (`node check.js`). A red cross on GitHub means a typo somewhere. Run `node check.js` yourself to find it.

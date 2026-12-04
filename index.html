@@ -96,6 +96,7 @@ const segs=[];let PLEN=0;
 for(let i=0;i<PATH.length-1;i++){const [x1,y1]=PATH[i],[x2,y2]=PATH[i+1],l=Math.hypot(x2-x1,y2-y1);segs.push({x1,y1,x2,y2,l,s:PLEN});PLEN+=l}
 function posAt(d){for(const g of segs){if(d<=g.s+g.l){const t=Math.max(0,(d-g.s)/g.l);return [g.x1+(g.x2-g.x1)*t,g.y1+(g.y2-g.y1)*t]}}const g=segs[segs.length-1];return [g.x2,g.y2]}
 function distToPath(x,y){let m=1e9;for(const g of segs){const dx=g.x2-g.x1,dy=g.y2-g.y1;let t=((x-g.x1)*dx+(y-g.y1)*dy)/(g.l*g.l);t=Math.max(0,Math.min(1,t));m=Math.min(m,Math.hypot(x-(g.x1+dx*t),y-(g.y1+dy*t)))}return m}
+// TWEAK ME: gummy stats. hp = toughness, spd = speed, bounty = coins when popped, leak = cookies lost if it escapes.
 const ET={
 red:{hp:1,spd:62,r:11,col:'#e2453c',bounty:1,leak:1},
 orange:{hp:1,spd:115,r:10,col:'#f39a2b',bounty:2,leak:1},
@@ -103,6 +104,7 @@ green:{hp:4,spd:55,r:13,col:'#46b35a',bounty:3,leak:2},
 purple:{hp:3,spd:72,r:13,col:'#8e5bd6',bounty:3,leak:3,split:'red',n:3},
 jaw:{hp:22,spd:38,r:16,col:'#4f9be6',bounty:8,leak:5,armor:1,noslow:1,split:'green',n:2},
 boss:{hp:320,spd:24,r:30,col:'#d6336c',bounty:120,leak:30,armor:1,noslow:1,split:'jaw',n:4}};
+// TWEAK ME: gadgets. cost, range, rate (seconds between shots, lower is faster), dmg. Add a new gadget by copying one.
 const TT={
 pepper:{name:'Pepper Shaker',cost:120,range:120,rate:.55,dmg:1,desc:'Fast peppercorns',up:['Coarse grind','Double shake','Cracked peppercorns']},
 toaster:{name:'Toast Popper',cost:260,range:155,rate:1.5,dmg:2,splash:55,desc:'Lobs splash toast',up:['Sourdough','Thick-cut slices','Garlic bread']},
@@ -121,6 +123,7 @@ function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkit
 function snd(f,d=.08,type='square',v=.05,slide=0){if(!AC||mute)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 function popSnd(){const n=performance.now();if(n-lastPop<45)return;lastPop=n;snd(420+Math.random()*420,.07,'triangle',.07,.45)}
 // ---------- waves
+// TWEAK ME: what shows up in each wave. n is the wave number.
 function makeWave(n){const q=[];let t=0;const gap=Math.max(.22,.85-n*.025);
 const add=(type,c,g=gap)=>{for(let i=0;i<c;i++){q.push({type,at:t});t+=g}t+=.6};
 add('red',6+n*2);
