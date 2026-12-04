@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6ecd9" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
     <title>I Like Cookies</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -222,7 +228,7 @@
                 <h2 id="mt">Gummies incoming</h2>
                 <p id="mp">
                   They're crawling across the counter toward the cookie jar.
-                  Pick a gadget, tap the counter to place it, then start wave 1.
+                  <span class="only-mouse">Pick a gadget, tap the counter to place it, then start wave 1.</span><span class="only-touch">Pick a gadget, drag it onto the counter, then start wave 1.</span>
                 </p>
                 <button class="big" id="mb">Let's cook</button>
               </div>
@@ -286,6 +292,9 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 8px;
             margin-top: 8px;
+          }
+          .ctl.four {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
           }
           .ctl button[aria-pressed="true"] {
             border-color: var(--red);
@@ -404,6 +413,256 @@
             color: #2e9e4f;
           }
         </style>
+        <style>
+          /* ---- Touch support. Mouse and keyboard play is unchanged: these rules
+             only change things for touch input or touch-first screens. ---- */
+          html {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+          }
+          .shop button {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+          }
+          .gmenu {
+            max-height: 90vh;
+            max-height: 90dvh;
+            overscroll-behavior: contain;
+          }
+          .only-touch,
+          .only-narrow {
+            display: none;
+          }
+          @media (hover: none) and (pointer: coarse) {
+            html {
+              overscroll-behavior-y: contain;
+            }
+            .hud,
+            .ctl,
+            .board {
+              user-select: none;
+              -webkit-user-select: none;
+              -webkit-touch-callout: none;
+            }
+            .only-mouse {
+              display: none;
+            }
+            span.only-touch {
+              display: inline;
+            }
+            p.only-touch {
+              display: block;
+            }
+            .row.only-touch {
+              display: grid;
+            }
+            .pop button,
+            .ctl button,
+            .gmenu button,
+            #go {
+              min-height: 48px;
+            }
+          }
+          /* Phones held upright */
+          @media (hover: none) and (pointer: coarse) and (max-width: 599px) {
+            .wrap {
+              padding: 8px 10px 24px;
+            }
+            .top {
+              margin-bottom: 6px;
+            }
+            .top h1 {
+              font-size: 30px;
+            }
+            .top p {
+              display: none;
+            }
+            .game {
+              gap: 10px;
+            }
+            .hud {
+              gap: 6px;
+              margin-bottom: 6px;
+            }
+            .hud div {
+              padding: 2px 10px;
+              font-size: 14px;
+            }
+            .hud b {
+              font-size: 18px;
+              margin-left: 4px;
+            }
+            .side {
+              gap: 8px;
+            }
+            .side .box {
+              padding: 8px;
+              border-radius: 14px;
+            }
+            .side .box h2 {
+              display: none;
+            }
+            .shop {
+              grid-template-columns: repeat(5, minmax(0, 1fr));
+              gap: 6px;
+            }
+            .shop button {
+              padding: 6px 2px;
+              font-size: 12px;
+              line-height: 1.1;
+            }
+            .shop small {
+              display: none;
+            }
+            .shop canvas {
+              width: 40px;
+              height: 40px;
+            }
+            .shop .p {
+              font-size: 13px;
+            }
+            .ctl button {
+              padding: 6px 4px;
+              font-size: 14px;
+            }
+            span.only-narrow {
+              display: inline;
+            }
+          }
+          /* Phones and small screens: the gadget popup becomes a sheet at the
+             bottom of the screen, and message cards cover the whole screen,
+             so nothing gets clipped by the small board. */
+          @media (hover: none) and (pointer: coarse) and (max-width: 599px),
+            (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+            .pop {
+              position: fixed;
+              left: 8px !important;
+              right: 8px;
+              top: auto !important;
+              bottom: 8px;
+              width: auto;
+              max-width: none;
+              transform: none !important;
+              max-height: 70vh;
+              max-height: 70dvh;
+              overflow: auto;
+              z-index: 20;
+              box-shadow:
+                0 -2px 0 rgba(0, 0, 0, 0.1),
+                0 10px 30px rgba(0, 0, 0, 0.4);
+            }
+            .msg {
+              position: fixed;
+              z-index: 30;
+            }
+            .card {
+              padding: 16px 18px;
+              max-height: calc(100vh - 32px);
+              max-height: calc(100dvh - 32px);
+              overflow: auto;
+            }
+            .card h2 {
+              font-size: 28px;
+            }
+          }
+          /* Phones held sideways: board fills the height, controls on the right */
+          @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+            .top {
+              display: none;
+            }
+            .wrap {
+              max-width: none;
+              padding: 6px 8px;
+            }
+            .game {
+              grid-template-columns: minmax(0, 1fr) 250px;
+              gap: 8px;
+              align-items: start;
+            }
+            .hud {
+              gap: 6px;
+              margin-bottom: 6px;
+            }
+            .hud div {
+              padding: 2px 10px;
+              font-size: 14px;
+            }
+            .hud b {
+              font-size: 18px;
+              margin-left: 4px;
+            }
+            .board {
+              width: min(100%, calc((100vh - 52px) * 1.6));
+              width: min(100%, calc((100dvh - 52px) * 1.6));
+              margin: 0 auto;
+            }
+            .side {
+              gap: 8px;
+              max-height: calc(100vh - 12px);
+              max-height: calc(100dvh - 12px);
+              overflow-y: auto;
+            }
+            .side .box {
+              padding: 8px;
+              border-radius: 14px;
+            }
+            .side .box h2 {
+              display: none;
+            }
+            .shop {
+              grid-template-columns: repeat(3, minmax(0, 1fr));
+              gap: 5px;
+            }
+            .shop button {
+              padding: 3px 1px;
+              font-size: 11px;
+              line-height: 1.1;
+            }
+            .shop small {
+              display: none;
+            }
+            .shop canvas {
+              width: 34px;
+              height: 34px;
+            }
+            .side .big {
+              padding: 6px 8px;
+              font-size: 16px;
+            }
+            .ctl,
+            .ctl.four {
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 5px;
+              margin-top: 5px;
+            }
+            .ctl button {
+              padding: 5px 4px;
+              font-size: 12px;
+            }
+            .side .hint {
+              display: none;
+            }
+            .pop button {
+              min-height: 36px;
+              padding: 3px 6px;
+              font-size: 14px;
+            }
+            .pop h2 {
+              font-size: 18px;
+            }
+            .pop {
+              left: auto !important;
+              right: 8px;
+              padding: 8px 10px;
+              font-size: 13px;
+              width: 250px;
+              max-height: calc(100vh - 16px);
+              max-height: calc(100dvh - 16px);
+            }
+          }
+        </style>
         <aside class="side">
           <div class="box">
             <h2>Gadgets</h2>
@@ -414,10 +673,16 @@
             <div class="ctl">
               <button id="spd">1x speed</button
               ><button id="auto" aria-pressed="false">Auto</button
-              ><button id="snd">Sound on</button>
+              ><button id="snd">Sound on</button
+              ><button id="fs" hidden>Fullscreen</button>
             </div>
           </div>
-          <p class="hint">
+          <p class="hint only-touch">
+            Drag a gadget from the shop onto the counter. Tap a placed gadget
+            to upgrade, sell or fuse it. Clear wave 30 to win, then keep going.
+            <span class="only-narrow">Tip: turn your phone sideways for a bigger board.</span>
+          </p>
+          <p class="hint only-mouse">
             Tap a placed gadget for its popup, double-tap for the full menu.
             Keys: 1 to 5 pick a gadget, Space starts a wave, Esc cancels. Clear
             wave 30 to win, then keep going.
@@ -432,6 +697,14 @@
           S = 2,
           MAXL = 3;
         const $ = (id) => document.getElementById(id);
+        // True on touch-first devices (phones, tablets). Used for touch-only extras.
+        const COARSE = () => matchMedia("(hover: none) and (pointer: coarse)").matches;
+        const buzz = (pattern) => {
+          try {
+            if (COARSE() && navigator.vibrate) navigator.vibrate(pattern);
+          } catch (err) {}
+        };
+        let TS = 1; // on small touch screens, text and health bars are drawn bigger
         const cv = $("cv"),
           cx = cv.getContext("2d");
         cv.width = W * S;
@@ -896,7 +1169,14 @@
           mute = false,
           lastPop = 0;
         function audioInit() {
-          if (AC) return;
+          if (AC) {
+            // phones pause audio when the app goes to the background
+            if (AC.state === "suspended") {
+              const r = AC.resume();
+              if (r && r.catch) r.catch(() => {});
+            }
+            return;
+          }
           try {
             AC = new (window.AudioContext || window.webkitAudioContext)();
           } catch (e) {}
@@ -1122,6 +1402,7 @@
               e.dead = true;
               G.lives -= T.leak;
               G.shake = 0.25;
+              buzz(40);
               snd(140, 0.25, "sawtooth", 0.08, 0.5);
               if (G.lives <= 0 && !G.over) {
                 G.over = true;
@@ -2168,13 +2449,13 @@
           if (e.hp < e.max && e.max >= 4) {
             const w = r * 2;
             cx.fillStyle = "rgba(0,0,0,.35)";
-            cx.fillRect(e.x - w / 2, e.y - r - 10, w, 4);
+            cx.fillRect(e.x - w / 2, e.y - r - 6 - 4 * TS, w, 4 * TS);
             cx.fillStyle = "#5bd16d";
             cx.fillRect(
               e.x - w / 2,
-              e.y - r - 10,
+              e.y - r - 6 - 4 * TS,
               w * Math.max(0, e.hp / e.max),
-              4,
+              4 * TS,
             );
           }
         }
@@ -2315,6 +2596,9 @@
         }
         function render() {
           cx.setTransform(S, 0, 0, S, 0, 0);
+          TS = COARSE()
+            ? Math.max(1, Math.min(2.4, (11 * (W / (cv.clientWidth || W))) / 15))
+            : 1;
           if (G.shake > 0)
             cx.translate(
               (Math.random() - 0.5) * 8 * G.shake,
@@ -2468,7 +2752,7 @@
               cx.stroke();
             } else if (f.k === "txt") {
               cx.globalAlpha = a;
-              cx.font = "800 15px Nunito, sans-serif";
+              cx.font = `800 ${15 * TS}px Nunito, sans-serif`;
               cx.textAlign = "center";
               cx.fillStyle = "#8a5a00";
               cx.fillText(f.s, f.x, f.y);
@@ -2515,7 +2799,9 @@
           G.place = G.place === k ? null : k;
           G.sel = null;
         }
+        let noClickUntil = 0; // ignore the click that follows a drag
         shop.addEventListener("click", (e) => {
+          if (performance.now() < noClickUntil) return;
           const b = e.target.closest("button");
           if (b) {
             audioInit();
@@ -2524,6 +2810,9 @@
         });
         let lastKey = "";
         function ui() {
+          // While a gadget is picked, the board takes the finger for aiming instead of scrolling.
+          const ta = G.place ? "none" : "";
+          if (cv.style.touchAction !== ta) cv.style.touchAction = ta;
           $("lives").textContent = Math.max(0, G.lives);
           $("coins").textContent = Math.floor(G.coins);
           $("wave").textContent = G.wave;
@@ -2542,6 +2831,12 @@
           $("auto").setAttribute("aria-pressed", String(G.auto));
           $("snd").textContent = mute ? "Sound off" : "Sound on";
           const t = G.sel,
+            armed = !!(
+              t &&
+              sellArm &&
+              sellArm.id === t.id &&
+              performance.now() < sellArm.until
+            ),
             key = t
               ? [
                   t.id,
@@ -2550,6 +2845,7 @@
                   t.fused,
                   G.fusing,
                   G.sel && Math.floor(G.coins / 50),
+                  armed,
                 ].join()
               : "none";
           if (key === lastKey) return;
@@ -2583,19 +2879,20 @@
                   )
                   .join(
                     "",
-                  )}</div><div class="row" style="margin-top:8px"><button id="sell">Sell +$${sv}</button></div>`
+                  )}</div><div class="row" style="margin-top:8px"><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`
               : (t.lvl < maxLvl(t)
                   ? `<p class="upn">Next: ${upNames(t)[t.lvl]}</p>`
                   : '<p class="upn">Fully upgraded</p>') +
-                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : "Upgrade $" + c}</button><button id="sell">Sell +$${sv}</button></div>`) +
+                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
             (t.fused
               ? '<p class="upn">⭐ Fused super gadget!</p>'
               : !partners(t).length
                 ? ""
                 : G.fusing
-                  ? '<p class="upn">Tap a green glowing gadget to fuse. Esc cancels.</p>'
+                  ? '<p class="upn">Tap a green glowing gadget to fuse.<span class="only-mouse"> Esc cancels.</span></p>'
                   : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < cheapest(t) ? "disabled" : ""}>Fuse from $${cheapest(t)}</button></div>`) +
-            '<p class="hint">Double-tap the gadget for the full menu.</p>';
+            '<p class="hint only-mouse">Double-tap the gadget for the full menu.</p>' +
+            '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
         const partners = (t) => KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
@@ -2678,6 +2975,7 @@
           drawParts(t, icon);
         }
         function openMenu(t) {
+          if (menu.open) return;
           menuT = G.sel = t;
           wasPaused = G.paused;
           G.paused = true;
@@ -2713,18 +3011,33 @@
           t.spent += c;
           t.lvl++;
           snd(660, 0.15, "triangle", 0.06, 1.5);
+          buzz(25);
           celebrate(t, 30, [PLATE[t.lvl - 1], "#fff"], "LEVEL UP!");
         }
+        let sellArm = null; // on touch screens, selling takes two taps
         $("info").addEventListener("click", (e) => {
           const t = G.sel;
           if (!t) return;
           if (e.target.id === "up") upgrade(t);
+          if (e.target.id === "more") openMenu(t);
+          if (e.target.id === "closep") {
+            G.sel = null;
+            G.fusing = false;
+          }
           if (e.target.id.startsWith("up-")) upgrade(t, e.target.id.slice(3));
           if (e.target.id === "fuse" && !t.fused && G.coins >= cheapest(t)) {
             G.fusing = true;
             G.place = null;
           }
           if (e.target.id === "sell") {
+            const now = performance.now();
+            if (COARSE() && !(sellArm && sellArm.id === t.id && now < sellArm.until)) {
+              sellArm = { id: t.id, until: now + 2500 };
+              buzz(10);
+              return;
+            }
+            sellArm = null;
+            buzz(15);
             G.coins += Math.round(t.spent * 0.7);
             G.tw = G.tw.filter((x) => x !== t);
             G.sel = null;
@@ -2764,8 +3077,119 @@
             y: ((e.clientY - r.top) / r.height) * H,
           };
         }
+        // ---------- touch placement: drag a gadget out of the shop, or pick one and
+        // press, slide and let go on the board. The ghost floats above the fingertip
+        // so you can see where it will land. Mouse play is unchanged.
+        const LIFT = 60; // css pixels the ghost floats above a fingertip
+        function aimAt(e, lift) {
+          const r = cv.getBoundingClientRect(),
+            k = W / r.width,
+            x = (e.clientX - r.left) * k,
+            y = (e.clientY - r.top - lift) * k;
+          const fingerOn =
+            e.clientX >= r.left &&
+            e.clientX <= r.right &&
+            e.clientY >= r.top &&
+            e.clientY <= r.bottom + lift;
+          return fingerOn && x >= 0 && x <= W && y >= 0 && y <= H ? { x, y } : null;
+        }
+        // Puts a gadget down if the spot is free and there are enough coins.
+        function tryPlace(type, x, y, keep, say) {
+          const T = TT[type];
+          if (!valid(x, y) || G.coins < T.cost) {
+            snd(120, 0.08, "square", 0.03);
+            buzz([20, 40, 20]);
+            if (say)
+              G.fx.push({
+                k: "txt",
+                x,
+                y,
+                s: G.coins < T.cost ? "Need more coins" : "Not here",
+                life: 0.9,
+                max: 0.9,
+              });
+            return false;
+          }
+          G.coins -= T.cost;
+          G.tw.push({
+            id: G.nid++,
+            type,
+            x,
+            y,
+            lvl: 0,
+            cd: 0,
+            ang: 0,
+            flash: 0,
+            spent: T.cost,
+          });
+          snd(520, 0.1, "triangle", 0.06, 1.4);
+          buzz(15);
+          G.place = keep && G.coins >= T.cost ? G.place : null;
+          G.sel = null;
+          return true;
+        }
+        let aim = null; // a finger placing the picked gadget on the board
+        let drag = null; // a finger dragging a gadget out of the shop
+        shop.addEventListener("pointerdown", (e) => {
+          const b = e.target.closest("button");
+          if (!b || b.disabled || G.paused || G.over || e.pointerType === "mouse") return;
+          drag = {
+            t: b.dataset.t,
+            id: e.pointerId,
+            x: e.clientX,
+            y: e.clientY,
+            moved: false,
+            lift: e.pointerType === "touch" ? LIFT : 0,
+          };
+        });
+        addEventListener("pointermove", (e) => {
+          if (!drag || e.pointerId !== drag.id) return;
+          if (!drag.moved) {
+            if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 14) return;
+            drag.moved = true;
+            G.place = drag.t;
+            G.sel = null;
+          }
+          ptr = aimAt(e, drag.lift);
+        });
+        function endDrag(e, cancelled) {
+          if (!drag || e.pointerId !== drag.id) return;
+          const d = drag;
+          drag = null;
+          if (!d.moved) return; // only a tap: the click handler does the rest
+          noClickUntil = performance.now() + 400;
+          const p = cancelled ? null : aimAt(e, d.lift);
+          ptr = null;
+          if (p) tryPlace(d.t, p.x, p.y, false, true);
+          G.place = null;
+        }
+        addEventListener("pointerup", (e) => endDrag(e, false));
+        addEventListener("pointercancel", (e) => endDrag(e, true));
         cv.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "touch") {
+            if (aim && e.pointerId === aim.id) {
+              if (!aim.moved && Math.hypot(e.clientX - aim.x, e.clientY - aim.y) < 10) return;
+              aim.moved = true;
+              ptr = aimAt(e, LIFT);
+            }
+            return;
+          }
           ptr = toL(e);
+        });
+        function endAim(e, cancelled) {
+          if (!aim || e.pointerId !== aim.id) return;
+          const a = aim;
+          aim = null;
+          // a quick tap places right under the finger; a slide places where the ghost is
+          const p = cancelled ? null : a.moved ? ptr : toL(e);
+          ptr = null;
+          if (p && G.place && !G.paused) tryPlace(G.place, p.x, p.y, false, true);
+        }
+        cv.addEventListener("pointerup", (e) => {
+          if (e.pointerType === "touch") endAim(e, false);
+        });
+        cv.addEventListener("pointercancel", (e) => {
+          if (e.pointerType === "touch") endAim(e, true);
         });
         cv.addEventListener("dblclick", (e) => {
           const p = toL(e);
@@ -2778,34 +3202,33 @@
         });
         cv.addEventListener("pointerdown", (e) => {
           audioInit();
+          const touch = e.pointerType === "touch";
           const p = toL(e);
-          ptr = p;
+          if (!touch) ptr = p;
           if (G.paused) return;
           if (G.place) {
-            const T = TT[G.place];
-            if (valid(p.x, p.y) && G.coins >= T.cost) {
-              G.coins -= T.cost;
-              const t = {
-                id: G.nid++,
-                type: G.place,
-                x: p.x,
-                y: p.y,
-                lvl: 0,
-                cd: 0,
-                ang: 0,
-                flash: 0,
-                spent: T.cost,
-              };
-              G.tw.push(t);
-              snd(520, 0.1, "triangle", 0.06, 1.4);
-              G.place = e.shiftKey && G.coins >= T.cost ? G.place : null;
-              G.sel = null;
-            } else snd(120, 0.08, "square", 0.03);
+            if (touch) {
+              aim = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+              return;
+            }
+            tryPlace(G.place, p.x, p.y, e.shiftKey);
             return;
           }
           let near = null;
-          for (const t of G.tw)
-            if (Math.hypot(t.x - p.x, t.y - p.y) < 24) near = t;
+          if (touch) {
+            // fingers are fat: look further out, and take the closest gadget
+            const reach = Math.max(24, 22 * (W / cv.getBoundingClientRect().width));
+            let best = reach;
+            for (const t of G.tw) {
+              const d = Math.hypot(t.x - p.x, t.y - p.y);
+              if (d < best) {
+                best = d;
+                near = t;
+              }
+            }
+          } else
+            for (const t of G.tw)
+              if (Math.hypot(t.x - p.x, t.y - p.y) < 24) near = t;
           if (G.fusing && G.sel) {
             const a = G.sel;
             if (
@@ -2857,6 +3280,42 @@
             startWave();
           }
         });
+        // ---------- install as an app: needs the service worker in sw.js.
+        // Skipped on localhost so the live-reload dev server keeps working.
+        if ("serviceWorker" in navigator && location.protocol === "https:")
+          addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+        // ---------- touch extras: fullscreen button, and keep the screen awake
+        const fsBtn = $("fs");
+        if (COARSE() && document.fullscreenEnabled) {
+          fsBtn.hidden = false;
+          fsBtn.parentElement.classList.add("four");
+          fsBtn.addEventListener("click", () => {
+            try {
+              const r = document.fullscreenElement
+                ? document.exitFullscreen()
+                : document.documentElement.requestFullscreen();
+              if (r && r.catch) r.catch(() => {});
+            } catch (err) {}
+          });
+        }
+        let wake = null;
+        async function keepAwake() {
+          try {
+            if (
+              COARSE() &&
+              navigator.wakeLock &&
+              !wake &&
+              document.visibilityState === "visible"
+            ) {
+              wake = await navigator.wakeLock.request("screen");
+              wake.addEventListener("release", () => {
+                wake = null;
+              });
+            }
+          } catch (err) {}
+        }
+        addEventListener("pointerdown", keepAwake);
+        document.addEventListener("visibilitychange", keepAwake);
         reset();
         let last = performance.now();
         function loop(n) {
