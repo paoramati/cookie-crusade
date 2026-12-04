@@ -8,7 +8,7 @@ const GAME_URL = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
 let browser;
 
 before(async () => {
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, channel: process.env.CI ? "chrome" : undefined });
 });
 
 after(async () => {
