@@ -582,68 +582,6 @@
           up: ["Bigger oven", "Extra baker", "Golden recipe"],
         };
         const KEYS = Object.keys(TT);
-        Object.assign(TT, {
-          factory: {
-            name: "Cookie Factory",
-            base: "bakery",
-            mix: ["bakery", "bakery"],
-            orb: "#ffc928",
-            cost: 600,
-            range: 0,
-            rate: 3,
-            dmg: 0,
-            income: 35,
-            up: ["Conveyor belt", "Night shift", "Cookie empire"],
-          },
-          coincannon: {
-            name: "Coin Cannon",
-            base: "pepper",
-            mix: ["bakery", "pepper"],
-            orb: "#ffd23f",
-            cost: 600,
-            range: 150,
-            rate: 0.45,
-            dmg: 3,
-            income: 14,
-            up: ["Shiny coins", "Coin spray", "Jackpot"],
-          },
-          donut: {
-            name: "Donut Launcher",
-            base: "toaster",
-            mix: ["bakery", "toaster"],
-            orb: "#ff8cc6",
-            cost: 600,
-            range: 170,
-            rate: 1.3,
-            dmg: 6,
-            income: 14,
-            up: ["Sprinkles", "Double glaze", "Giant donut"],
-          },
-          icecream: {
-            name: "Ice Cream Truck",
-            base: "freezer",
-            mix: ["bakery", "freezer"],
-            orb: "#ffb3d9",
-            cost: 600,
-            range: 120,
-            rate: 1,
-            dmg: 2,
-            income: 16,
-            up: ["Extra scoop", "Waffle cone", "Sundae supreme"],
-          },
-          goldzap: {
-            name: "Golden Zapper",
-            base: "micro",
-            mix: ["bakery", "micro"],
-            orb: "#ffe45c",
-            cost: 600,
-            range: 145,
-            rate: 1.2,
-            dmg: 5,
-            income: 14,
-            up: ["Gold coil", "Treasure spark", "Midas touch"],
-          },
-        });
         // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
         Object.assign(TT, {
           iceshooter: {
@@ -779,10 +717,6 @@
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
           if (t.type === "micro") s.chains = 2 + 2 * L;
           if (b.income) s.income = Math.round(b.income * Math.pow(1.55, L));
-          if (t.type === "icecream") s.slow = [0.5, 0.4, 0.3, 0.22][L];
-          if (t.type === "coincannon") s.pierce = 2 + L;
-          if (t.type === "donut") s.splash = 70 * (1 + 0.2 * L);
-          if (t.type === "goldzap") s.chains = 3 + 2 * L;
           if (t.type === "gatling") s.pierce = 2 + L;
           if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
           if (t.type === "blizzard") s.slow = [0.4, 0.32, 0.24, 0.16][L];
@@ -1475,60 +1409,6 @@
             box("#6b4020", -5, 4, 10, 14, 3);
             dot("#c98a44", 0, -11, 6);
             for (const a of [-2, 2]) dot("#4a2c17", a, -11 + a / 2, 1.4);
-          } else if (type === "factory") {
-            box("#8a8f98", -25, -6, 50, 25, 3);
-            for (const a of [-22, -8]) {
-              box("#b8322b", a, -28, 9, 24, 2);
-              dot("#eee", a + 5, -33 - ((time * 9 + a) % 8), 5);
-            }
-            dot("#c98a44", 12, -8, 12);
-            for (const a of [8, 15, 11])
-              dot("#4a2c17", a, -16 + ((a * 3) % 13), 2);
-            box("#2b211b", -20, 7, 40, 7, 3);
-            for (let i = 0; i < 4; i++)
-              dot("#ffc928", -18 + ((time * 15 + i * 10) % 36), 10, 3);
-          } else if (type === "coincannon") {
-            dot("#6b4020", -12, 11, 8);
-            dot("#6b4020", 12, 11, 8);
-            c.save();
-            c.rotate(ang);
-            box("#c79300", -10, -10, 40, 20, 8);
-            box("#ffd23f", 25, -13, 8, 26, 3);
-            c.restore();
-            dot("#ffd23f", 0, 0, 10);
-            box("#8a5a00", -2, -6, 4, 12, 1);
-          } else if (type === "donut") {
-            box("#8a4b8f", -22, 0, 44, 18, 7);
-            dot("#d9a05b", 0, -8, 20);
-            dot("#ff8cc6", 0, -9, 16);
-            dot("#8a4b8f", 0, -8, 6);
-            for (let i = 0; i < 8; i++)
-              box(
-                ["#fff", "#5bd16d", "#fff23d", "#4db8ff"][i % 4],
-                Math.cos(i * 0.8) * 11 - 2,
-                -10 + Math.sin(i * 0.8) * 11,
-                5,
-                2,
-                1,
-              );
-          } else if (type === "icecream") {
-            box("#fff", -25, -8, 50, 24, 6);
-            box("#ff8cc6", -25, 3, 50, 6, 1);
-            box("#4db8ff", 9, -4, 12, 8, 2);
-            dot("#2b211b", -14, 17, 6);
-            dot("#2b211b", 14, 17, 6);
-            spike("#d9a05b", -15, -18, -7, -4, 1, -18);
-            dot("#ffb3d9", -7, -22, 9);
-            dot("#e2453c", -7, -31, 3.5);
-          } else if (type === "goldzap") {
-            box("#c79300", -23, -15, 46, 33, 7);
-            box("#2b211b", -17, -9, 25, 20, 4);
-            dot("#ffe45c", -5, 1, 6 + Math.sin(time * 9) * 2);
-            for (const a of [-7, 1, 9]) dot("#fff1a8", 16, a, 3);
-            for (let i = 0; i < 3; i++) {
-              const a = time * 2 + i * 2.1;
-              dot("#ffd23f", Math.cos(a) * 18, -24 + Math.sin(a) * 5, 4.5);
-            }
           } else if (type === "gatling") {
             box("#3f6b1f", -20, -2, 40, 20, 8);
             c.save();
@@ -2269,11 +2149,14 @@
             `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= MAXL || G.coins < c ? "disabled" : ""}>${t.lvl >= MAXL ? "Max" : "Upgrade $" + c}</button><button id="sell">Sell +$${sv}</button></div>` +
             (t.fused
               ? '<p class="upn">⭐ Fused super gadget!</p>'
-              : G.fusing
-                ? '<p class="upn">Tap a green glowing gadget to fuse. Esc cancels.</p>'
-                : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < FUSE_COST ? "disabled" : ""}>Fuse $${FUSE_COST}</button></div>`) +
+              : !partners(t).length
+                ? ""
+                : G.fusing
+                  ? '<p class="upn">Tap a green glowing gadget to fuse. Esc cancels.</p>'
+                  : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < FUSE_COST ? "disabled" : ""}>Fuse $${FUSE_COST}</button></div>`) +
             '<p class="hint">Double-tap the gadget for the full menu.</p>';
         }
+        const partners = (t) => KEYS.filter((k) => mixOf(t.type, k));
         const pips = (t) => "●".repeat(t.lvl + 1) + "○".repeat(MAXL - t.lvl);
         function statList(s) {
           const rows = [];
@@ -2311,12 +2194,18 @@
             .join("");
           const fusions = t.fused
             ? `<p>⭐ Made from ${T.mix.map((k) => TT[k].name).join(" + ")}</p>`
-            : "<ul>" +
-              KEYS.map((k) => {
-                const have = G.tw.some((o) => o.type === k && canFuse(t, o));
-                return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
-              }).join("") +
-              `</ul><button data-act="fuse" ${G.coins < FUSE_COST || !G.tw.some((o) => canFuse(t, o)) ? "disabled" : ""}>Fuse $${FUSE_COST}</button>`;
+            : !partners(t).length
+              ? "<p>This gadget can't be fused.</p>"
+              : "<ul>" +
+                partners(t)
+                  .map((k) => {
+                    const have = G.tw.some(
+                      (o) => o.type === k && canFuse(t, o),
+                    );
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                  })
+                  .join("") +
+                `</ul><button data-act="fuse" ${G.coins < FUSE_COST || !G.tw.some((o) => canFuse(t, o)) ? "disabled" : ""}>Fuse $${FUSE_COST}</button>`;
           menu.innerHTML =
             `<header><canvas width="160" height="160"></canvas><div><h2>${T.name}</h2><span class="pips">${pips(t)}</span><p>Coins: $${Math.floor(G.coins)}</p></div><button data-act="close">✕</button></header>` +
             `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
