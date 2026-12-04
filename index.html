@@ -6,6 +6,9 @@
     <meta name="theme-color" content="#f6ecd9" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
     <title>I Like Cookies</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -2915,6 +2918,10 @@
             startWave();
           }
         });
+        // ---------- install as an app: needs the service worker in sw.js.
+        // Skipped on localhost so the live-reload dev server keeps working.
+        if ("serviceWorker" in navigator && location.protocol === "https:")
+          addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
         // ---------- touch extras: fullscreen button, and keep the screen awake
         const fsBtn = $("fs");
         if (COARSE() && document.fullscreenEnabled) {

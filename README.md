@@ -59,6 +59,16 @@ On both:
 
 - Use the buttons to change speed (1x, 2x, 3x), turn auto-start on or off, and mute the sound.
 
+## Install it as an app
+
+The game can be installed so it has its own icon and plays fullscreen, even offline.
+
+- **Chromebook, Windows, Mac (Chrome or Edge):** open the game, then click the install icon at the right end of the address bar.
+- **Android:** open the game in Chrome, then menu, "Install app" (or "Add to Home screen").
+- **iPhone or iPad:** open it in Safari, tap Share, then "Add to Home Screen".
+
+If an update ever looks stale, change the `CACHE` name in `sw.js`.
+
 ## Play locally
 
 ```sh
