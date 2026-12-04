@@ -1174,17 +1174,139 @@
             c.restore();
           }
         }
-        function drawTower(c, type, lvl, ang, x, y, hot) {
-          if (TT[type].mix) {
-            // Mixed gadgets: the base gadget with a coloured energy ball on top.
-            drawTower(c, baseOf(type), lvl, ang, x, y, hot);
-            c.fillStyle = TT[type].orb;
+        // Each mixed gadget has its very own look.
+        function drawMix(c, type, ang, x, y, hot) {
+          const box = (color, a, b, w, h, r) => {
+            c.fillStyle = color;
+            rr(c, a, b, w, h, r);
+            c.fill();
+          };
+          const dot = (color, a, b, r) => {
+            c.fillStyle = color;
+            c.beginPath();
+            c.arc(a, b, r, 0, 7);
+            c.fill();
+          };
+          const spike = (color, ...p) => {
+            c.fillStyle = color;
+            c.beginPath();
+            c.moveTo(p[0], p[1]);
+            c.lineTo(p[2], p[3]);
+            c.lineTo(p[4], p[5]);
+            c.closePath();
+            c.fill();
+          };
+          const time = G ? G.t : 0;
+          c.save();
+          c.translate(x, y);
+          c.fillStyle = "rgba(0,0,0,.25)";
+          c.beginPath();
+          c.ellipse(2, 17, 24, 8, 0, 0, 7);
+          c.fill();
+          if (type === "iceshooter") {
+            for (let i = 0; i < 6; i++) {
+              c.save();
+              c.rotate((i * Math.PI) / 3);
+              spike("#e8f8ff", -6, -14, 0, -27, 6, -14);
+              c.restore();
+            }
+            dot("#2b7fc4", 0, 0, 19);
+            dot("#96d7ff", 0, 0, 13);
+            c.save();
+            c.rotate(ang);
+            box("#1d5f99", 2, -8, 28, 16, 4);
+            box("#e8f8ff", 25, -10, 8, 20, 3);
+            c.restore();
+            dot("#fff", -4, -4, 5);
+          } else if (type === "plasma") {
+            box("#3b2357", -21, -6, 42, 24, 6);
+            for (const side of [-17, 17]) {
+              box("#8a8f98", side - 3, -22, 6, 20, 2);
+              dot("#d58cff", side, -23, 5);
+            }
+            const glow = 12 + Math.sin(time * 8) * 2;
+            dot("rgba(213,140,255,.5)", 0, -12, glow + 5);
+            dot("#d58cff", 0, -12, glow);
+            dot("#fff", 0, -12, 5);
             c.strokeStyle = "#fff";
             c.lineWidth = 2;
             c.beginPath();
-            c.arc(x + 13, y - 15, 7, 0, 7);
-            c.fill();
+            c.moveTo(-17, -23);
+            c.lineTo(-8, -16 + Math.sin(time * 23) * 5);
+            c.lineTo(0, -12);
+            c.lineTo(8, -16 + Math.cos(time * 19) * 5);
+            c.lineTo(17, -23);
             c.stroke();
+            box("#7dffb0", -13, 6, 26, 5, 2);
+          } else if (type === "icecube") {
+            box("#2b7fc4", -22, -8, 44, 26, 7);
+            box("#e8f8ff", -22, -11, 44, 7, 3);
+            for (const a of [-17, -5, 7])
+              spike("#e8f8ff", a, -5, a + 5, 8, a + 10, -5);
+            if (hot) {
+              box("#bfe9ff", -14, -34, 28, 26, 5);
+              box("#fff", -9, -30, 8, 8, 2);
+            }
+            dot("#1d3b5c", -9, 11, 3);
+            dot("#1d3b5c", 9, 11, 3);
+          } else {
+            box("#555059", 8, -32, 9, 20, 2);
+            for (let i = 0; i < 3; i++) {
+              const a = -13 + i * 11,
+                h = 14 + Math.sin(time * 12 + i * 2) * 5;
+              spike("#ff6a1f", a - 7, -12, a, -14 - h, a + 7, -12);
+              spike("#ffd23f", a - 3, -12, a, -10 - h * 0.6, a + 3, -12);
+            }
+            box("#b8322b", -22, -14, 44, 32, 8);
+            box("#2b211b", -15, -6, 30, 18, 5);
+            box(hot ? "#ffd23f" : "#ff6a1f", -11, -2, 22, 11, 4);
+            for (const a of [-14, 0, 14]) dot("#ffd23f", a, -10, 2);
+          }
+          c.restore();
+        }
+        // Extra parts bolted on by upgrades: side tanks, then a flashing light, then a crown.
+        function drawParts(t) {
+          const box = (color, a, b, w, h) => {
+            cx.fillStyle = color;
+            rr(cx, a, b, w, h, 2);
+            cx.fill();
+          };
+          if (t.lvl >= 1)
+            for (const a of [-24, 16]) {
+              box("#e2453c", a, -4, 8, 18);
+              box("#fff", a, 2, 8, 3);
+            }
+          if (t.lvl >= 2) {
+            box("#4a4650", -17, -28, 3, 18);
+            cx.fillStyle = Math.sin(G.t * 8) > 0 ? "#5bff7a" : "#ff4d4d";
+            cx.beginPath();
+            cx.arc(-15.5, -29, 4.5, 0, 7);
+            cx.fill();
+          }
+          if (t.lvl >= 3) {
+            const y = TT[t.type].mix ? -33 : -19;
+            cx.fillStyle = "#ffc928";
+            cx.strokeStyle = "#4a2c17";
+            cx.lineWidth = 1.5;
+            cx.beginPath();
+            cx.moveTo(-11, y);
+            for (const [a, b] of [
+              [-13, -14],
+              [-5, -7],
+              [0, -17],
+              [5, -7],
+              [13, -14],
+              [11, 0],
+            ])
+              cx.lineTo(a, y + b);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+          }
+        }
+        function drawTower(c, type, lvl, ang, x, y, hot) {
+          if (TT[type].mix) {
+            drawMix(c, type, ang, x, y, hot);
             return;
           }
           c.save();
@@ -1583,15 +1705,19 @@
             cx.save();
             cx.translate(t.x, t.y);
             cx.scale(size, size);
-            drawTower(
-              cx,
-              t.type,
-              t.lvl,
-              t.ang,
-              0,
-              0,
-              baseOf(t.type) === "toaster" ? t.cd < 0.4 : t.flash > 0,
-            );
+            // Two of the same kind fused together show up as a twin gadget.
+            const twin = t.fused && !TT[t.type].mix;
+            for (const side of twin ? [-12, 12] : [0])
+              drawTower(
+                cx,
+                t.type,
+                t.lvl,
+                t.ang,
+                side,
+                0,
+                baseOf(t.type) === "toaster" ? t.cd < 0.4 : t.flash > 0,
+              );
+            drawParts(t);
             cx.restore();
             if (t.fused) drawSparks(t);
           }
