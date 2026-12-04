@@ -561,6 +561,72 @@
             dmg: 5,
             up: ["Hotter", "Chili oil", "Inferno"],
           },
+          gatling: {
+            name: "Gatling Shaker",
+            base: "pepper",
+            mix: ["pepper", "pepper"],
+            orb: "#b6ff3b",
+            cost: 600,
+            range: 155,
+            rate: 0.18,
+            dmg: 2,
+            up: ["More barrels", "Oiled gears", "Pepper storm"],
+          },
+          megatoast: {
+            name: "Mega Toaster",
+            base: "toaster",
+            mix: ["toaster", "toaster"],
+            orb: "#ffb02e",
+            cost: 600,
+            range: 190,
+            rate: 1,
+            dmg: 7,
+            up: ["Family loaf", "Extra crispy", "Bakery blast"],
+          },
+          blizzard: {
+            name: "Blizzard Machine",
+            base: "freezer",
+            mix: ["freezer", "freezer"],
+            orb: "#e8fbff",
+            cost: 600,
+            range: 135,
+            rate: 0.7,
+            dmg: 2,
+            up: ["Snowstorm", "Hailstones", "Ice age"],
+          },
+          thunder: {
+            name: "Thunder Oven",
+            base: "micro",
+            mix: ["micro", "micro"],
+            orb: "#fff23d",
+            cost: 600,
+            range: 165,
+            rate: 0.85,
+            dmg: 8,
+            up: ["Storm cloud", "Double bolt", "Mighty thunder"],
+          },
+          bomber: {
+            name: "Pepper Bomber",
+            base: "toaster",
+            mix: ["pepper", "toaster"],
+            orb: "#ff3b3b",
+            cost: 600,
+            range: 175,
+            rate: 1.3,
+            dmg: 8,
+            up: ["Bigger bombs", "Quick fuse", "Kaboom"],
+          },
+          laser: {
+            name: "Laser Grinder",
+            base: "pepper",
+            mix: ["pepper", "micro"],
+            orb: "#ff4fd8",
+            cost: 600,
+            range: 180,
+            rate: 0.6,
+            dmg: 5,
+            up: ["Sharper beam", "Fast charge", "Mega laser"],
+          },
         });
         const baseOf = (type) => TT[type].base || type;
         const mixOf = (a, b) =>
@@ -571,10 +637,7 @@
                 (TT[k].mix[0] === b && TT[k].mix[1] === a)),
           );
         const canFuse = (a, b) =>
-          a !== b &&
-          !a.fused &&
-          !b.fused &&
-          (a.type === b.type || !!mixOf(a.type, b.type));
+          a !== b && !a.fused && !b.fused && !!mixOf(a.type, b.type);
         function st(t) {
           const b = TT[t.type],
             L = t.lvl,
@@ -586,6 +649,12 @@
           if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
           if (t.type === "micro") s.chains = 2 + 2 * L;
+          if (t.type === "gatling") s.pierce = 2 + L;
+          if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
+          if (t.type === "blizzard") s.slow = [0.4, 0.32, 0.24, 0.16][L];
+          if (t.type === "thunder") s.chains = 5 + 2 * L;
+          if (t.type === "bomber") s.splash = 100 * (1 + 0.15 * L);
+          if (t.type === "laser") s.pierce = 6 + 2 * L;
           if (t.type === "iceshooter") {
             s.pierce = 2 + L;
             s.slow = 0.45 - 0.07 * L;
@@ -602,16 +671,14 @@
             s.splash = 70 * (1 + 0.2 * L);
             s.burn = s.dmg;
           }
-          if (t.fused && !b.mix) {
-            s.dmg *= FUSE_POWER;
-            s.range *= 1.25;
-            s.rate *= 0.6;
-          }
           return s;
         }
-        // TWEAK ME: fusing. FUSE_COST = price. FUSE_POWER = damage multiplier when fusing two of the same kind.
+        // TWEAK ME: difficulty. Bigger numbers = harder.
+        const HARD_HP = 1.3; // gummy toughness
+        const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
+        const HARD_SPEED = 1.2; // gummy speed
+        // TWEAK ME: fusing price.
         const FUSE_COST = 600;
-        const FUSE_POWER = 3;
         const upCost = (t) =>
           Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
         let best = 0;
@@ -726,7 +793,7 @@
         function startWave() {
           if (G.running || G.over || G.paused) return;
           G.wave++;
-          G.hpMul = 1 + Math.max(0, G.wave - 8) * 0.09;
+          G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH;
           G.queue = makeWave(G.wave);
           G.spawnT = 0;
           G.running = true;
@@ -862,7 +929,7 @@
               f = 0;
             }
             if (e.flash > 0) e.flash -= dt;
-            e.d += T.spd * f * dt;
+            e.d += T.spd * HARD_SPEED * f * dt;
             const [x, y] = posAt(e.d);
             if (Math.abs(x - e.x) > 0.01) e.dx = Math.sign(x - e.x);
             e.x = x;
@@ -901,6 +968,7 @@
               if (base === "pepper") {
                 G.pr.push({
                   k: "pel",
+                  kind: t.type,
                   slow: s.slow,
                   x: t.x + Math.cos(t.ang) * 20,
                   y: t.y + Math.sin(t.ang) * 20,
@@ -916,7 +984,9 @@
                 const dist = Math.hypot(e.x - t.x, e.y - t.y),
                   dur = Math.max(0.3, dist / 320);
                 const f = e.slowT > 0 ? e.slowF : 1;
-                const [tx, ty] = posAt(e.d + ET[e.type].spd * f * dur);
+                const [tx, ty] = posAt(
+                  e.d + ET[e.type].spd * HARD_SPEED * f * dur,
+                );
                 G.pr.push({
                   k: "toast",
                   kind: t.type,
@@ -936,7 +1006,7 @@
                 });
                 snd(260, 0.08, "triangle", 0.05, 1.6);
               }
-            } else if (t.type === "freezer") {
+            } else if (base === "freezer") {
               if (!firstIn(t.x, t.y, s.range)) continue;
               t.cd = s.rate;
               for (const e of G.en) {
@@ -1249,6 +1319,76 @@
             }
             dot("#1d3b5c", -9, 11, 3);
             dot("#1d3b5c", 9, 11, 3);
+          } else if (type === "gatling") {
+            box("#3f6b1f", -20, -2, 40, 20, 8);
+            c.save();
+            c.rotate(ang);
+            for (const b of [-11, -3, 5]) box("#5a5f68", 4, b, 30, 6, 2);
+            box("#b6ff3b", 20, -13, 5, 26, 2);
+            c.restore();
+            dot("#b6ff3b", 0, 0, 12);
+            for (let i = 0; i < 6; i++)
+              dot(
+                "#2b211b",
+                Math.cos(time * 6 + i) * 7,
+                Math.sin(time * 6 + i) * 7,
+                2,
+              );
+          } else if (type === "megatoast") {
+            for (const a of [-20, -6, 8]) {
+              box("#c98a44", a, hot ? -34 : -22, 12, 20, 4);
+              box("#f7e2b5", a + 2, hot ? -31 : -19, 8, 12, 3);
+            }
+            box("#ffb02e", -26, -16, 52, 34, 11);
+            box("#fff1c9", -21, -12, 42, 6, 3);
+            box("#2b211b", -18, 3, 36, 4, 2);
+            dot("#e2453c", 20, 11, 4);
+          } else if (type === "blizzard") {
+            dot("#5aa9d6", 0, 0, 21);
+            c.save();
+            c.rotate(time * 4);
+            for (let i = 0; i < 4; i++) {
+              c.rotate(Math.PI / 2);
+              spike("#fff", 0, 0, 30, -11, 26, 5);
+            }
+            c.restore();
+            dot("#1d5f99", 0, 0, 8);
+            for (let i = 0; i < 5; i++) {
+              const a = i * 1.26 - time * 2;
+              dot("#fff", Math.cos(a) * 28, Math.sin(a) * 22, 2.5);
+            }
+          } else if (type === "thunder") {
+            box("#2f3550", -23, -6, 46, 25, 6);
+            box("#fff23d", -16, 0, 22, 13, 3);
+            for (const [a, b, r] of [
+              [-13, -17, 10],
+              [0, -23, 13],
+              [13, -17, 10],
+            ])
+              dot("#8b93ad", a, b, r);
+            const flick = Math.sin(time * 14) > 0 ? "#fff23d" : "#fff";
+            spike(flick, -4, -16, 8, -16, -6, 4);
+            spike(flick, 2, -8, 12, -8, -2, 14);
+          } else if (type === "bomber") {
+            box("#5c3a21", -22, 2, 44, 16, 5);
+            c.save();
+            c.rotate(ang);
+            box("#2b211b", -4, -11, 32, 22, 8);
+            box("#ff3b3b", 22, -13, 8, 26, 3);
+            c.restore();
+            dot("#ff3b3b", 0, 0, 12);
+            spike("#3f9b3f", -6, -10, 4, -22, 6, -9);
+            if (hot) dot("#ffd23f", 6, -23, 4 + Math.sin(time * 30) * 2);
+          } else if (type === "laser") {
+            spike("#6b2a63", -24, 18, 0, -24, 24, 18);
+            c.save();
+            c.rotate(ang);
+            box("#d3d8df", 0, -4, 34, 8, 3);
+            for (const a of [12, 20, 28]) box("#ff4fd8", a, -9, 4, 18, 2);
+            dot("#fff", 36, 0, 4 + Math.sin(time * 18) * 2);
+            c.restore();
+            dot("#ff4fd8", 0, 0, 10);
+            dot("#fff", 0, 0, 4);
           } else {
             box("#555059", 8, -32, 9, 20, 2);
             for (let i = 0; i < 3; i++) {
@@ -1705,18 +1845,15 @@
             cx.save();
             cx.translate(t.x, t.y);
             cx.scale(size, size);
-            // Two of the same kind fused together show up as a twin gadget.
-            const twin = t.fused && !TT[t.type].mix;
-            for (const side of twin ? [-12, 12] : [0])
-              drawTower(
-                cx,
-                t.type,
-                t.lvl,
-                t.ang,
-                side,
-                0,
-                baseOf(t.type) === "toaster" ? t.cd < 0.4 : t.flash > 0,
-              );
+            drawTower(
+              cx,
+              t.type,
+              t.lvl,
+              t.ang,
+              0,
+              0,
+              baseOf(t.type) === "toaster" ? t.cd < 0.4 : t.flash > 0,
+            );
             drawParts(t);
             cx.restore();
             if (t.fused) drawSparks(t);
@@ -1726,6 +1863,20 @@
             if (p.k === "pel" && p.slow) {
               cx.fillStyle = "#bfe9ff";
               cx.fillRect(p.x - 5, p.y - 5, 10, 10);
+            } else if (p.kind === "laser") {
+              cx.strokeStyle = "#ff4fd8";
+              cx.lineWidth = 5;
+              cx.beginPath();
+              cx.moveTo(p.x, p.y);
+              cx.lineTo(p.x - Math.cos(p.ang) * 28, p.y - Math.sin(p.ang) * 28);
+              cx.stroke();
+            } else if (p.kind === "bomber") {
+              cx.fillStyle = "#ff3b3b";
+              cx.beginPath();
+              cx.arc(p.x, p.y, 10, 0, 7);
+              cx.fill();
+              cx.fillStyle = "#3f9b3f";
+              cx.fillRect(p.x - 2, p.y - 15, 4, 7);
             } else if (p.k === "pel") {
               cx.fillStyle = "#2b2320";
               cx.beginPath();
@@ -2018,7 +2169,7 @@
             const a = G.sel;
             if (near && canFuse(a, near) && G.coins >= FUSE_COST) {
               G.coins -= FUSE_COST;
-              if (a.type !== near.type) a.type = mixOf(a.type, near.type);
+              a.type = mixOf(a.type, near.type);
               a.cd = 0;
               a.spent += near.spent + FUSE_COST;
               a.lvl = Math.max(a.lvl, near.lvl);
