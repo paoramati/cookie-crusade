@@ -797,8 +797,22 @@
         const HARD_HP = 1.3; // gummy toughness
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
         const HARD_SPEED = 1.2; // gummy speed
-        // TWEAK ME: fusing price.
-        const FUSE_COST = 600;
+        // TWEAK ME: fusion prices. Stronger fusions cost more.
+        const PRICES = {
+          gatling: 450,
+          iceshooter: 500,
+          blizzard: 550,
+          bomber: 600,
+          megatoast: 650,
+          fire: 700,
+          icecube: 750,
+          laser: 800,
+          plasma: 900,
+          thunder: 1200,
+        };
+        const priceOf = (a, b) => PRICES[mixOf(a, b)];
+        const cheapest = (t) =>
+          Math.min(...KEYS.filter((k) => mixOf(t.type, k)).map((k) => priceOf(t.type, k)));
         const upCost = (t) =>
           Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
         let best = 0;
@@ -2046,6 +2060,18 @@
             cx.restore();
             if (t.fused) drawSparks(t);
           }
+          if (G.fusing && G.sel)
+            for (const t of G.tw) {
+              if (!canFuse(G.sel, t)) continue;
+              const price = priceOf(G.sel.type, t.type);
+              cx.font = "800 16px Nunito, sans-serif";
+              cx.textAlign = "center";
+              cx.lineWidth = 4;
+              cx.strokeStyle = "#fff";
+              cx.strokeText("$" + price, t.x, t.y + 36);
+              cx.fillStyle = G.coins >= price ? "#18793a" : "#c9302c";
+              cx.fillText("$" + price, t.x, t.y + 36);
+            }
           for (const e of [...G.en].sort((a, b) => a.y - b.y)) drawGummy(e);
           for (const p of G.pr) {
             if (p.k === "pel" && p.slow) {
@@ -2217,8 +2243,7 @@
                   G.coins >= upCost(t),
                   t.fused,
                   G.fusing,
-                  G.coins >= FUSE_COST,
-                ].join()
+                  G.sel && Math.floor(G.coins / 50), ].join()
               : "none";
           if (key === lastKey) return;
           lastKey = key;
@@ -2253,7 +2278,7 @@
                 ? ""
                 : G.fusing
                   ? '<p class="upn">Tap a green glowing gadget to fuse. Esc cancels.</p>'
-                  : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < FUSE_COST ? "disabled" : ""}>Fuse $${FUSE_COST}</button></div>`) +
+                  : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < cheapest(t) ? "disabled" : ""}>Fuse from $${cheapest(t)}</button></div>`) +
             '<p class="hint">Double-tap the gadget for the full menu.</p>';
         }
         const partners = (t) => KEYS.filter((k) => mixOf(t.type, k));
@@ -2322,10 +2347,10 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name} for $${priceOf(t.type, k)}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
-                `</ul><button data-act="fuse" ${G.coins < FUSE_COST || !G.tw.some((o) => canFuse(t, o)) ? "disabled" : ""}>Fuse $${FUSE_COST}</button>`;
+                `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= priceOf(t.type, o.type)) ? "" : "disabled"}>Choose partner</button>`;
           menu.innerHTML =
             `<header><canvas width="160" height="160"></canvas><div><h2>${T.name}</h2><span class="pips">${pips(t)}</span><p>Coins: $${Math.floor(G.coins)}</p></div><button data-act="close">✕</button></header>` +
             `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
@@ -2379,7 +2404,7 @@
           if (e.target.id === "up") upgrade(t);
           if (e.target.id === "up-coin") upgrade(t, "coin");
           if (e.target.id === "up-cookie") upgrade(t, "cookie");
-          if (e.target.id === "fuse" && !t.fused && G.coins >= FUSE_COST) {
+          if (e.target.id === "fuse" && !t.fused && G.coins >= cheapest(t)) {
             G.fusing = true;
             G.place = null;
           }
@@ -2467,11 +2492,12 @@
             if (Math.hypot(t.x - p.x, t.y - p.y) < 24) near = t;
           if (G.fusing && G.sel) {
             const a = G.sel;
-            if (near && canFuse(a, near) && G.coins >= FUSE_COST) {
-              G.coins -= FUSE_COST;
+            if (near && canFuse(a, near) && G.coins >= priceOf(a.type, near.type)) {
+              const price = priceOf(a.type, near.type);
+              G.coins -= price;
               a.type = mixOf(a.type, near.type);
               a.cd = 0;
-              a.spent += near.spent + FUSE_COST;
+              a.spent += near.spent + price;
               a.lvl = Math.max(a.lvl, near.lvl);
               a.fused = true;
               G.tw = G.tw.filter((x) => x !== near);
