@@ -245,7 +245,7 @@ test("desktop keeps touch-only controls hidden and the shop at two columns", asy
     touchHint: getComputedStyle(document.querySelector(".hint.only-touch")).display,
     shopColumns: getComputedStyle(document.querySelector("#shop")).gridTemplateColumns
       .trim()
-      .split(/\\s+/).length,
+      .split(" ").length,
   }));
   assert.equal(layout.touchHint, "none");
   assert.equal(layout.shopColumns, 2);
