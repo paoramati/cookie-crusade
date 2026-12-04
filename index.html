@@ -611,21 +611,54 @@
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
           coin: {
-            name: "Coin path",
+            name: "🪙 Coin path",
+            button: "🪙 Coins",
             up: ["Coin oven", "Cash register", "Gold recipe", "Money mountain"],
             amount: [18, 28, 42, 65], // coins per bake
             every: [3, 3, 3, 3], // seconds per bake
           },
           cookie: {
-            name: "Cookie path",
+            name: "🍪 Cookie path",
+            button: "🍪 Cookies",
             up: ["Cookie tray", "Choc chips", "Extra baker", "Cookie mountain"],
             amount: [1, 2, 3, 4], // cookies added to your jar per bake
             every: [9, 8, 7, 6],
           },
         };
         const maxLvl = (t) => (t.type === "bakery" ? 4 : MAXL);
-        const upNames = (t, path = t.path) =>
-          t.type === "bakery" ? PATHS[path].up : TT[t.type].up;
+        // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
+        const SPEED_UP = {
+          pepper: ["Quick wrist", "Long spout", "Turbo shaker"],
+          toaster: ["Spring loaded", "High launch", "Rapid toast"],
+          freezer: ["Cold breeze", "Wide freezer", "Frost fan"],
+          micro: ["Quick timer", "Big antenna", "Hyper heat"],
+          gatling: ["Fast spin", "Long barrels", "Bullet blur"],
+          megatoast: ["Quick pop", "Sky launch", "Toast frenzy"],
+          blizzard: ["Gusty wind", "Far snow", "Whirlwind"],
+          thunder: ["Quick charge", "Storm reach", "Lightning speed"],
+          bomber: ["Short fuse", "Long toss", "Bomb rain"],
+          laser: ["Fast beam", "Long lens", "Light speed"],
+          iceshooter: ["Slippery barrel", "Long shot", "Ice stream"],
+          plasma: ["Fast coil", "Wide field", "Warp zap"],
+          icecube: ["Quick chill", "Cube catapult", "Cube storm"],
+          fire: ["Fast flame", "Fire throw", "Wildfire"],
+        };
+        const pathsOf = (type) =>
+          type === "bakery"
+            ? PATHS
+            : {
+                power: {
+                  name: "💪 Power path",
+                  button: "💪 Power",
+                  up: TT[type].up,
+                },
+                speed: {
+                  name: "⚡ Speed path",
+                  button: "⚡ Speed",
+                  up: SPEED_UP[type],
+                },
+              };
+        const upNames = (t, path = t.path) => pathsOf(t.type)[path].up;
         const KEYS = Object.keys(TT);
         // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
         Object.assign(TT, {
@@ -757,6 +790,12 @@
           s.range = b.range * (1 + 0.12 * L);
           s.rate = b.rate * Math.pow(0.8, L);
           s.dmg = b.dmg * Math.pow(1.55, L);
+          // Speed path: shoots much faster and further, but hits less hard than Power.
+          if (t.path === "speed") {
+            s.range = b.range * (1 + 0.22 * L);
+            s.rate = b.rate * Math.pow(0.68, L);
+            s.dmg = b.dmg * Math.pow(1.27, L);
+          }
           if (t.type === "pepper") s.pierce = 1 + L;
           if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
@@ -812,7 +851,11 @@
         };
         const priceOf = (a, b) => PRICES[mixOf(a, b)];
         const cheapest = (t) =>
-          Math.min(...KEYS.filter((k) => mixOf(t.type, k)).map((k) => priceOf(t.type, k)));
+          Math.min(
+            ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
+              priceOf(t.type, k),
+            ),
+          );
         const upCost = (t) =>
           Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
         let best = 0;
@@ -2243,7 +2286,8 @@
                   G.coins >= upCost(t),
                   t.fused,
                   G.fusing,
-                  G.sel && Math.floor(G.coins / 50), ].join()
+                  G.sel && Math.floor(G.coins / 50),
+                ].join()
               : "none";
           if (key === lastKey) return;
           lastKey = key;
@@ -2267,7 +2311,16 @@
           info.innerHTML =
             `<div class="ih"><b>${T.name}</b><span class="pips">${pips(t)}</span></div>${statList(s)}` +
             (needsPath(t)
-              ? `<p class="upn">Pick a path. You can only choose one!</p><div class="row"><button id="up-coin" ${G.coins < c ? "disabled" : ""}>🪙 Coins $${c}</button><button id="up-cookie" ${G.coins < c ? "disabled" : ""}>🍪 Cookies $${c}</button></div><div class="row" style="margin-top:8px"><button id="sell">Sell +$${sv}</button></div>`
+              ? `<p class="upn">Pick a path. You can only choose one!</p><div class="row">${Object.entries(
+                  pathsOf(t.type),
+                )
+                  .map(
+                    ([k, p]) =>
+                      `<button id="up-${k}" ${G.coins < c ? "disabled" : ""}>${p.button} $${c}</button>`,
+                  )
+                  .join(
+                    "",
+                  )}</div><div class="row" style="margin-top:8px"><button id="sell">Sell +$${sv}</button></div>`
               : (t.lvl < maxLvl(t)
                   ? `<p class="upn">Next: ${upNames(t)[t.lvl]}</p>`
                   : '<p class="upn">Fully upgraded</p>') +
@@ -2282,7 +2335,7 @@
             '<p class="hint">Double-tap the gadget for the full menu.</p>';
         }
         const partners = (t) => KEYS.filter((k) => mixOf(t.type, k));
-        const needsPath = (t) => t.type === "bakery" && !t.path;
+        const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(t.lvl + 1) + "○".repeat(maxLvl(t) - t.lvl);
         // One list of upgrades for the big menu. The Bakery shows one list per path.
@@ -2302,7 +2355,7 @@
             : max
               ? "Fully upgraded"
               : "Upgrade $" + upCost(t);
-          return `${path ? `<h4>${PATHS[path].name}</h4>` : ""}<ul>${items}</ul><button data-act="up" data-path="${path || ""}" ${locked || max || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
+          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${locked || max || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
         }
         function statList(s) {
           const rows = [];
@@ -2333,10 +2386,9 @@
         function drawMenu() {
           const t = menuT,
             T = TT[t.type];
-          const ups =
-            t.type === "bakery"
-              ? upList(t, "coin") + upList(t, "cookie")
-              : upList(t);
+          const ups = Object.keys(pathsOf(t.type))
+            .map((k) => upList(t, k))
+            .join("");
           const fusions = t.fused
             ? `<p>⭐ Made from ${T.mix.map((k) => TT[k].name).join(" + ")}</p>`
             : !partners(t).length
@@ -2402,8 +2454,7 @@
           const t = G.sel;
           if (!t) return;
           if (e.target.id === "up") upgrade(t);
-          if (e.target.id === "up-coin") upgrade(t, "coin");
-          if (e.target.id === "up-cookie") upgrade(t, "cookie");
+          if (e.target.id.startsWith("up-")) upgrade(t, e.target.id.slice(3));
           if (e.target.id === "fuse" && !t.fused && G.coins >= cheapest(t)) {
             G.fusing = true;
             G.place = null;
@@ -2492,12 +2543,17 @@
             if (Math.hypot(t.x - p.x, t.y - p.y) < 24) near = t;
           if (G.fusing && G.sel) {
             const a = G.sel;
-            if (near && canFuse(a, near) && G.coins >= priceOf(a.type, near.type)) {
+            if (
+              near &&
+              canFuse(a, near) &&
+              G.coins >= priceOf(a.type, near.type)
+            ) {
               const price = priceOf(a.type, near.type);
               G.coins -= price;
               a.type = mixOf(a.type, near.type);
               a.cd = 0;
               a.spent += near.spent + price;
+              if (near.lvl > a.lvl) a.path = near.path;
               a.lvl = Math.max(a.lvl, near.lvl);
               a.fused = true;
               G.tw = G.tw.filter((x) => x !== near);
