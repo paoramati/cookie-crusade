@@ -1408,6 +1408,86 @@
             );
           }
         }
+        // TWEAK ME: upgrade colours. First upgrade, second, third.
+        const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928"];
+        const auraColor = (t) => TT[t.type].orb || "#ffd740";
+        function star(x, y, points, outer, inner, turn) {
+          cx.beginPath();
+          for (let i = 0; i < points * 2; i++) {
+            const a = turn + (i * Math.PI) / points,
+              r = i % 2 ? inner : outer;
+            cx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+          }
+          cx.closePath();
+        }
+        function drawPlate(t) {
+          cx.fillStyle = PLATE[t.lvl - 1];
+          cx.strokeStyle = "#4a2c17";
+          cx.lineWidth = 2;
+          // More spikes on the plate for every level.
+          star(t.x, t.y, 4 + t.lvl * 3, 22 + t.lvl * 4, 19 + t.lvl * 2, 0);
+          cx.fill();
+          cx.stroke();
+        }
+        function drawAura(t) {
+          const pulse = Math.sin(G.t * 5) * 4;
+          cx.save();
+          cx.fillStyle = auraColor(t);
+          cx.globalAlpha = 0.35;
+          cx.beginPath();
+          cx.arc(t.x, t.y, 44 + pulse, 0, 7);
+          cx.fill();
+          cx.globalAlpha = 0.8;
+          star(t.x, t.y, 8, 48 + pulse, 28, G.t * 1.5);
+          cx.fill();
+          cx.restore();
+        }
+        function drawSparks(t) {
+          for (let i = 0; i < 4; i++) {
+            const a = G.t * 3 + (i * Math.PI) / 2;
+            cx.fillStyle = "#fff";
+            cx.strokeStyle = auraColor(t);
+            cx.lineWidth = 2;
+            star(
+              t.x + Math.cos(a) * 38,
+              t.y + Math.sin(a) * 24,
+              4,
+              8,
+              3,
+              G.t * 6,
+            );
+            cx.fill();
+            cx.stroke();
+          }
+        }
+        function celebrate(t, count, colors, label) {
+          for (let i = 0; i < count; i++) {
+            const a = Math.random() * 6.28,
+              v = 100 + Math.random() * 300;
+            G.fx.push({
+              k: "drop",
+              x: t.x,
+              y: t.y,
+              vx: Math.cos(a) * v,
+              vy: Math.sin(a) * v,
+              c: colors[i % colors.length],
+              r: 3 + Math.random() * 4,
+              life: 0.9,
+              max: 0.9,
+            });
+          }
+          for (let i = 0; i < 3; i++)
+            G.fx.push({
+              k: "ring",
+              x: t.x,
+              y: t.y,
+              r: 40 + i * 28,
+              c: "255,215,64",
+              life: 0.5 + i * 0.2,
+              max: 0.5 + i * 0.2,
+            });
+          G.fx.push({ k: "big", s: label, life: 1.3, max: 1.3 });
+        }
         function drawJar() {
           const n = Math.ceil(Math.max(0, G.lives) / 10);
           cx.save();
@@ -1490,23 +1570,30 @@
             );
           }
           for (const t of G.tw) {
-            if (t.fused || (G.fusing && G.sel && canFuse(G.sel, t))) {
-              cx.fillStyle = t.fused
-                ? "rgba(255,215,64,.45)"
-                : "rgba(120,255,160,.4)";
+            if (G.fusing && G.sel && canFuse(G.sel, t)) {
+              cx.fillStyle = "rgba(120,255,160,.5)";
               cx.beginPath();
-              cx.arc(t.x, t.y, t.fused ? 30 : 27, 0, 7);
+              cx.arc(t.x, t.y, 30, 0, 7);
               cx.fill();
             }
+            if (t.lvl > 0) drawPlate(t);
+            if (t.fused) drawAura(t);
+            // Gadgets grow with every upgrade, and grow a lot when fused.
+            const size = 1 + t.lvl * 0.1 + (t.fused ? 0.25 : 0);
+            cx.save();
+            cx.translate(t.x, t.y);
+            cx.scale(size, size);
             drawTower(
               cx,
               t.type,
               t.lvl,
               t.ang,
-              t.x,
-              t.y,
+              0,
+              0,
               baseOf(t.type) === "toaster" ? t.cd < 0.4 : t.flash > 0,
             );
+            cx.restore();
+            if (t.fused) drawSparks(t);
           }
           for (const e of [...G.en].sort((a, b) => a.y - b.y)) drawGummy(e);
           for (const p of G.pr) {
@@ -1719,15 +1806,7 @@
             t.spent += c;
             t.lvl++;
             snd(660, 0.15, "triangle", 0.06, 1.5);
-            G.fx.push({
-              k: "ring",
-              x: t.x,
-              y: t.y,
-              r: 30,
-              c: "246,199,68",
-              life: 0.4,
-              max: 0.4,
-            });
+            celebrate(t, 30, [PLATE[t.lvl - 1], "#fff"], "LEVEL UP!");
           }
           if (e.target.id === "fuse" && !t.fused && G.coins >= FUSE_COST) {
             G.fusing = true;
@@ -1820,16 +1899,13 @@
               a.fused = true;
               G.tw = G.tw.filter((x) => x !== near);
               snd(880, 0.3, "sawtooth", 0.06, 2);
-              for (let i = 0; i < 3; i++)
-                G.fx.push({
-                  k: "ring",
-                  x: a.x,
-                  y: a.y,
-                  r: 20 + i * 14,
-                  c: "255,215,64",
-                  life: 0.6,
-                  max: 0.6,
-                });
+              G.shake = 0.6;
+              celebrate(
+                a,
+                80,
+                [auraColor(a), "#ffd740", "#fff"],
+                TT[a.type].name.toUpperCase() + "!",
+              );
             } else snd(120, 0.08, "square", 0.03);
             G.fusing = false;
             lastKey = "";
