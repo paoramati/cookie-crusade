@@ -515,6 +515,66 @@
           },
         };
         const KEYS = Object.keys(TT);
+        // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
+        Object.assign(TT, {
+          iceshooter: {
+            name: "Ice Shooter",
+            base: "pepper",
+            mix: ["pepper", "freezer"],
+            orb: "#96d7ff",
+            cost: 600,
+            range: 150,
+            rate: 0.4,
+            dmg: 3,
+            up: ["Colder cubes", "Rapid ice", "Blizzard blaster"],
+          },
+          plasma: {
+            name: "Plasma Zapper",
+            base: "micro",
+            mix: ["freezer", "micro"],
+            orb: "#d58cff",
+            cost: 600,
+            range: 150,
+            rate: 1.1,
+            dmg: 7,
+            up: ["Hot plasma", "Double coil", "Star core"],
+          },
+          icecube: {
+            name: "Mega Cube Launcher",
+            base: "toaster",
+            mix: ["toaster", "freezer"],
+            orb: "#96d7ff",
+            cost: 600,
+            range: 165,
+            rate: 2,
+            dmg: 6,
+            up: ["Bigger cubes", "Faster freezer", "Iceberg"],
+          },
+          fire: {
+            name: "Fire Oven",
+            base: "toaster",
+            mix: ["micro", "toaster"],
+            orb: "#ff6a1f",
+            cost: 600,
+            range: 165,
+            rate: 1.4,
+            dmg: 5,
+            up: ["Hotter", "Chili oil", "Inferno"],
+          },
+        });
+        const baseOf = (type) => TT[type].base || type;
+        const mixOf = (a, b) =>
+          Object.keys(TT).find(
+            (k) =>
+              TT[k].mix &&
+              ((TT[k].mix[0] === a && TT[k].mix[1] === b) ||
+                (TT[k].mix[0] === b && TT[k].mix[1] === a)),
+          );
+        const canFuse = (a, b) =>
+          a !== b &&
+          !a.fused &&
+          !b.fused &&
+          (a.type === b.type || !!mixOf(a.type, b.type));
         function st(t) {
           const b = TT[t.type],
             L = t.lvl,
@@ -526,14 +586,30 @@
           if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
           if (t.type === "micro") s.chains = 2 + 2 * L;
-          if (t.fused) {
+          if (t.type === "iceshooter") {
+            s.pierce = 2 + L;
+            s.slow = 0.45 - 0.07 * L;
+          }
+          if (t.type === "plasma") {
+            s.chains = 4 + 2 * L;
+            s.slow = 0.5;
+          }
+          if (t.type === "icecube") {
+            s.splash = 75 * (1 + 0.15 * L);
+            s.stun = 1.2 + 0.2 * L;
+          }
+          if (t.type === "fire") {
+            s.splash = 70 * (1 + 0.2 * L);
+            s.burn = s.dmg;
+          }
+          if (t.fused && !b.mix) {
             s.dmg *= FUSE_POWER;
             s.range *= 1.25;
             s.rate *= 0.6;
           }
           return s;
         }
-        // TWEAK ME: fusing. Two gadgets of the same kind become one super gadget. FUSE_COST = price, FUSE_POWER = damage multiplier.
+        // TWEAK ME: fusing. FUSE_COST = price. FUSE_POWER = damage multiplier when fusing two of the same kind.
         const FUSE_COST = 600;
         const FUSE_POWER = 3;
         const upCost = (t) =>
@@ -699,6 +775,11 @@
           e.flash = 0.08;
           if (e.hp <= 0) kill(e);
         }
+        function chill(e, slow) {
+          if (ET[e.type].noslow) return;
+          e.slowT = 1.6;
+          e.slowF = slow;
+        }
         function kill(e) {
           if (e.dead) return;
           e.dead = true;
@@ -762,10 +843,23 @@
           for (const e of G.en) {
             if (e.dead) continue;
             const T = ET[e.type];
+            if (e.burnT > 0) {
+              e.burnT -= dt;
+              e.hp -= e.burnD * dt;
+              if (e.hp <= 0) {
+                kill(e);
+                continue;
+              }
+            }
             let f = 1;
             if (e.slowT > 0) {
               e.slowT -= dt;
               f = e.slowF;
+            }
+            if (e.stunCd > 0) e.stunCd -= dt;
+            if (e.stunT > 0) {
+              e.stunT -= dt;
+              f = 0;
             }
             if (e.flash > 0) e.flash -= dt;
             e.d += T.spd * f * dt;
@@ -798,14 +892,16 @@
             t.cd -= dt;
             if (t.flash > 0) t.flash -= dt;
             if (t.cd > 0) continue;
-            if (t.type === "pepper" || t.type === "toaster") {
+            const base = baseOf(t.type);
+            if (base === "pepper" || base === "toaster") {
               const e = firstIn(t.x, t.y, s.range);
               if (!e) continue;
               t.ang = Math.atan2(e.y - t.y, e.x - t.x);
               t.cd = s.rate;
-              if (t.type === "pepper") {
+              if (base === "pepper") {
                 G.pr.push({
                   k: "pel",
+                  slow: s.slow,
                   x: t.x + Math.cos(t.ang) * 20,
                   y: t.y + Math.sin(t.ang) * 20,
                   tg: e,
@@ -823,6 +919,9 @@
                 const [tx, ty] = posAt(e.d + ET[e.type].spd * f * dur);
                 G.pr.push({
                   k: "toast",
+                  kind: t.type,
+                  stun: s.stun,
+                  burn: s.burn,
                   sx: t.x,
                   sy: t.y - 10,
                   x: t.x,
@@ -862,7 +961,7 @@
                 max: 0.45,
               });
               snd(1400, 0.12, "sine", 0.025, 0.5);
-            } else if (t.type === "micro") {
+            } else if (base === "micro") {
               const list = G.en
                 .filter(
                   (e) =>
@@ -877,6 +976,7 @@
               for (const e of list) {
                 G.fx.push({
                   k: "zap",
+                  c: TT[t.type].orb,
                   x1: t.x,
                   y1: t.y - 4,
                   x2: e.x,
@@ -884,6 +984,7 @@
                   life: 0.16,
                   max: 0.16,
                 });
+                if (s.slow) chill(e, s.slow);
                 hit(e, s.dmg);
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
@@ -900,6 +1001,7 @@
                 if (e.dead || p.hits.has(e.id)) continue;
                 if (Math.hypot(e.x - p.x, e.y - p.y) < ET[e.type].r + 5) {
                   p.hits.add(e.id);
+                  if (p.slow) chill(e, p.slow);
                   hit(e, p.dmg);
                   if (--p.pierce <= 0) {
                     p.dead = true;
@@ -929,14 +1031,28 @@
                     !e.dead &&
                     Math.hypot(e.x - p.tx, e.y - p.ty) <=
                       p.splash + ET[e.type].r
-                  )
+                  ) {
+                    // After a stun a gummy gets a short break, so it can't be frozen forever.
+                    if (p.stun && !ET[e.type].noslow && !(e.stunCd > 0)) {
+                      e.stunT = p.stun;
+                      e.stunCd = p.stun + 2;
+                    }
+                    if (p.burn) {
+                      e.burnT = 3;
+                      e.burnD = Math.max(p.burn, e.burnD || 0);
+                    }
                     hit(e, p.dmg);
+                  }
                 G.fx.push({
                   k: "ring",
                   x: p.tx,
                   y: p.ty,
                   r: p.splash,
-                  c: "246,170,60",
+                  c: p.stun
+                    ? "150,215,255"
+                    : p.burn
+                      ? "255,90,30"
+                      : "246,170,60",
                   life: 0.3,
                   max: 0.3,
                 });
@@ -1059,6 +1175,18 @@
           }
         }
         function drawTower(c, type, lvl, ang, x, y, hot) {
+          if (TT[type].mix) {
+            // Mixed gadgets: the base gadget with a coloured energy ball on top.
+            drawTower(c, baseOf(type), lvl, ang, x, y, hot);
+            c.fillStyle = TT[type].orb;
+            c.strokeStyle = "#fff";
+            c.lineWidth = 2;
+            c.beginPath();
+            c.arc(x + 13, y - 15, 7, 0, 7);
+            c.fill();
+            c.stroke();
+            return;
+          }
           c.save();
           c.translate(x, y);
           c.fillStyle = "rgba(0,0,0,.2)";
@@ -1247,6 +1375,19 @@
             cx.lineTo(r * 0.15, -r * 0.3);
             cx.stroke();
           }
+          if (e.burnT > 0) {
+            cx.fillStyle = "rgba(255,100,20,.5)";
+            cx.beginPath();
+            cx.arc(0, -r * 0.7, r * (0.35 + Math.random() * 0.25), 0, 7);
+            cx.fill();
+          }
+          if (e.stunT > 0) {
+            cx.fillStyle = "rgba(190,235,255,.6)";
+            cx.strokeStyle = "#fff";
+            cx.lineWidth = 2;
+            cx.fillRect(-r, -r, r * 2, r * 2);
+            cx.strokeRect(-r, -r, r * 2, r * 2);
+          }
           if (e.slowT > 0) {
             cx.fillStyle = "rgba(170,225,255,.45)";
             cx.beginPath();
@@ -1349,10 +1490,7 @@
             );
           }
           for (const t of G.tw) {
-            if (
-              t.fused ||
-              (G.fusing && G.sel && t !== G.sel && t.type === G.sel.type)
-            ) {
+            if (t.fused || (G.fusing && G.sel && canFuse(G.sel, t))) {
               cx.fillStyle = t.fused
                 ? "rgba(255,215,64,.45)"
                 : "rgba(120,255,160,.4)";
@@ -1367,15 +1505,38 @@
               t.ang,
               t.x,
               t.y,
-              t.type === "toaster" ? t.cd < 0.4 : t.flash > 0,
+              baseOf(t.type) === "toaster" ? t.cd < 0.4 : t.flash > 0,
             );
           }
           for (const e of [...G.en].sort((a, b) => a.y - b.y)) drawGummy(e);
           for (const p of G.pr) {
-            if (p.k === "pel") {
+            if (p.k === "pel" && p.slow) {
+              cx.fillStyle = "#bfe9ff";
+              cx.fillRect(p.x - 5, p.y - 5, 10, 10);
+            } else if (p.k === "pel") {
               cx.fillStyle = "#2b2320";
               cx.beginPath();
               cx.arc(p.x, p.y, 3.5, 0, 7);
+              cx.fill();
+            } else if (p.kind === "icecube") {
+              cx.save();
+              cx.translate(p.x, p.y);
+              cx.rotate(p.rot);
+              cx.fillStyle = "#bfe9ff";
+              rr(cx, -15, -15, 30, 30, 6);
+              cx.fill();
+              cx.fillStyle = "#fff";
+              rr(cx, -10, -10, 8, 8, 2);
+              cx.fill();
+              cx.restore();
+            } else if (p.kind === "fire") {
+              cx.fillStyle = "#ff6a1f";
+              cx.beginPath();
+              cx.arc(p.x, p.y, 11, 0, 7);
+              cx.fill();
+              cx.fillStyle = "#ffd23f";
+              cx.beginPath();
+              cx.arc(p.x, p.y, 5, 0, 7);
               cx.fill();
             } else {
               cx.save();
@@ -1408,7 +1569,7 @@
               cx.stroke();
             } else if (f.k === "zap") {
               cx.globalAlpha = a;
-              cx.strokeStyle = "#fff2a8";
+              cx.strokeStyle = f.c || "#fff2a8";
               cx.lineWidth = 3;
               cx.beginPath();
               cx.moveTo(f.x1, f.y1);
@@ -1535,6 +1696,8 @@
           if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
           if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
           if (s.chains) rows.push(["Targets", s.chains]);
+          if (s.stun) rows.push(["Stuns for", s.stun.toFixed(1) + "s"]);
+          if (s.burn) rows.push(["Burn per sec", s.burn.toFixed(1)]);
           info.innerHTML =
             `<div class="ih"><b>${T.name}</b><span class="pips">${"●".repeat(t.lvl + 1)}${"○".repeat(MAXL - t.lvl)}</span></div><dl>${rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>` +
             (t.lvl < MAXL
@@ -1544,7 +1707,7 @@
             (t.fused
               ? '<p class="upn">⭐ Fused super gadget!</p>'
               : G.fusing
-                ? `<p class="upn">Tap another ${T.name} to fuse. Green glow = can fuse. Esc cancels.</p>`
+                ? '<p class="upn">Tap a green glowing gadget to fuse. Esc cancels.</p>'
                 : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < FUSE_COST ? "disabled" : ""}>Fuse $${FUSE_COST}</button></div>`);
         }
         $("info").addEventListener("click", (e) => {
@@ -1648,14 +1811,10 @@
             if (Math.hypot(t.x - p.x, t.y - p.y) < 24) near = t;
           if (G.fusing && G.sel) {
             const a = G.sel;
-            if (
-              near &&
-              near !== a &&
-              near.type === a.type &&
-              !near.fused &&
-              G.coins >= FUSE_COST
-            ) {
+            if (near && canFuse(a, near) && G.coins >= FUSE_COST) {
               G.coins -= FUSE_COST;
+              if (a.type !== near.type) a.type = mixOf(a.type, near.type);
+              a.cd = 0;
               a.spent += near.spent + FUSE_COST;
               a.lvl = Math.max(a.lvl, near.lvl);
               a.fused = true;
