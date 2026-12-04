@@ -517,6 +517,34 @@
             split: "green",
             n: 2,
           },
+          sour: {
+            hp: 8,
+            spd: 60,
+            r: 13,
+            col: "#c8e620",
+            bounty: 5,
+            leak: 3,
+            regen: 2, // health it grows back every second
+          },
+          zoom: { hp: 2, spd: 165, r: 8, col: "#ffe135", bounty: 3, leak: 1 },
+          rainbow: {
+            hp: 7,
+            spd: 70,
+            r: 14,
+            col: "#ff5fa2",
+            bounty: 5,
+            leak: 4,
+            split: "orange",
+            n: 4,
+          },
+          bear: {
+            hp: 45,
+            spd: 30,
+            r: 20,
+            col: "#a8622d",
+            bounty: 14,
+            leak: 8,
+          },
           boss: {
             hp: 320,
             spd: 24,
@@ -857,7 +885,11 @@
           };
           add("red", 6 + n * 2);
           if (n >= 3) add("orange", Math.floor(n * 1.2), gap * 0.7);
+          if (n >= 4) add("zoom", Math.floor(n * 0.7), gap * 0.6);
           if (n >= 5) add("green", Math.floor((n - 3) * 1.3));
+          if (n >= 6) add("sour", Math.floor((n - 4) * 0.7));
+          if (n >= 9) add("bear", Math.floor((n - 7) * 0.4), gap * 2);
+          if (n >= 11) add("rainbow", Math.floor((n - 9) * 0.6));
           if (n >= 8) add("purple", Math.floor((n - 6) * 0.9));
           if (n >= 12) add("jaw", Math.floor((n - 10) * 0.6), gap * 1.6);
           if (n >= 15) add("red", n * 2, gap * 0.35);
@@ -1002,6 +1034,9 @@
           for (const e of G.en) {
             if (e.dead) continue;
             const T = ET[e.type];
+            // Sour gummies grow their health back, unless they are on fire.
+            if (T.regen && !(e.burnT > 0) && e.hp < e.max)
+              e.hp = Math.min(e.max, e.hp + T.regen * G.hpMul * dt);
             if (e.burnT > 0) {
               e.burnT -= dt;
               e.hp -= e.burnD * dt;
@@ -1691,6 +1726,14 @@
           cx.ellipse(0, r * 0.85, r, r * 0.32, 0, 0, 7);
           cx.fill();
           cx.scale(1 + b, 1 - b);
+          if (e.type === "bear") {
+            cx.fillStyle = T.col;
+            for (const s of [-1, 1]) {
+              cx.beginPath();
+              cx.arc(s * r * 0.65, -r * 0.75, r * 0.38, 0, 7);
+              cx.fill();
+            }
+          }
           cx.fillStyle = e.flash > 0 ? "#fff" : T.col;
           cx.beginPath();
           cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
@@ -1732,6 +1775,36 @@
           cx.beginPath();
           cx.arc(ex, r * 0.22, r * 0.2, 0.2, Math.PI - 0.2);
           cx.stroke();
+          const dot = (color, x, y, size) => {
+            cx.fillStyle = color;
+            cx.beginPath();
+            cx.arc(x, y, size, 0, 7);
+            cx.fill();
+          };
+          if (e.type === "sour") {
+            // sugar crystals, plus a green + while it heals
+            for (let i = 0; i < 9; i++)
+              dot(
+                "#fff",
+                Math.cos(i * 2.4) * r * 0.8,
+                Math.sin(i * 2.4) * r * 0.7,
+                1.7,
+              );
+            if (e.hp < e.max && !(e.burnT > 0)) {
+              const up = (G.t * 18 + e.id * 5) % 12;
+              cx.fillStyle = "#1f9d3a";
+              cx.fillRect(r - 2, -r - up, 9, 3);
+              cx.fillRect(r + 1, -r - up - 3, 3, 9);
+            }
+          }
+          if (e.type === "zoom") {
+            cx.fillStyle = "rgba(255,225,53,.7)";
+            for (const y of [-4, 2]) cx.fillRect(-e.dx * r * 2.4 - 5, y, 10, 2);
+          }
+          if (e.type === "rainbow")
+            ["#e2453c", "#f39a2b", "#ffe135", "#46b35a", "#4f9be6"].forEach(
+              (c, i) => dot(c, (i - 2) * r * 0.36, r * 0.65 - (i % 2) * 2, 2.8),
+            );
           if (e.type === "boss") {
             cx.fillStyle = "#f6c744";
             cx.beginPath();
