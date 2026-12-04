@@ -23,7 +23,7 @@ Change one number, save, and watch what happens. Pause with the speed button set
 
 ## Sharing a change
 
-Try things on a branch so the public link stays playable:
+Try things on a branch so the public link stays playable. (If you are working with Claude, just say "share this with dad" and it does these steps for you.)
 
 ```sh
 git checkout -b my-changes
