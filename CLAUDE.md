@@ -9,6 +9,7 @@ This project is a tower defense game. It is mostly worked on by Zenon, who is 11
 - Search `index.html` for `TWEAK ME`. Those are the three easiest places to change things: gummy stats (`ET`), gadget stats (`TT`) and wave contents (`makeWave`).
 - `node dev.js` runs a local server at http://localhost:5173 that reloads the page on every save. Check whether it is already running. If not, start it in the background and tell Zenon to open that address in Chrome.
 - `node check.js` checks the file for typos. Run it after every change.
+- `npm run test:smoke` runs the deterministic Playwright browser smoke tests in `tests/smoke.test.js`.
 
 ## Start of every session
 
@@ -39,14 +40,14 @@ Do these quietly, before saying anything to Zenon. Do not explain the git steps 
 
 ## Before saying it works
 
-- Run `node check.js`. If the game shows a red error box, or you cannot tell it works, fix it first.
+- Run `node check.js` and `npm run test:smoke` (after installing the development dependencies). If either check fails, or the game shows a red error box, fix it before saying it works.
 - Keep the game playable at all times. Do not leave it half-changed between replies.
 
 ## Safety and saving
 
 - Edit only files inside this folder. Do not install anything, change settings elsewhere on the computer, or delete files.
-- Do not edit anything in `.github/`, `.claude/`, `CLAUDE.md`, `check.js` or `dev.js`. Those are Brandon's.
+- Zenon must not edit `.github/`, `.claude/`, `CLAUDE.md`, `check.js` or `dev.js`; those are Brandon's. Brandon/maintainer sessions may update them when explicitly requested.
 - `main` is protected and every change to it needs Brandon's review. All of Zenon's work happens on his own `zenon-` branch, set up at the start of every session.
 - After each change that works, make a save point (a git commit on his branch) with a short plain-English message such as "Added a pink toaster". If he says "undo that", go back to the last save point.
 - Do not push or merge anything yourself, and never touch `main` or force-push. The one exception is when Zenon asks to share his work ("show dad", "share this", "I'm done"): use the `share-with-dad` skill, which pushes his branch and opens a pull request for his dad to review.
-- Do not add libraries, tools or build steps. It stays one HTML file.
+- Keep the game itself in one HTML file with no runtime dependencies or build step. Playwright is an approved development-only dependency for automated smoke tests; keep it out of the game.
