@@ -253,7 +253,7 @@
           }
           @media (max-width: 899px) and (min-width: 560px) {
             .shop {
-              grid-template-columns: repeat(4, minmax(0, 1fr));
+              grid-template-columns: repeat(5, minmax(0, 1fr));
             }
           }
           .shop button {
@@ -347,6 +347,62 @@
           .pop[hidden] {
             display: none;
           }
+          .gmenu {
+            width: min(720px, 94vw);
+            max-height: 90vh;
+            padding: 18px;
+            background: var(--panel);
+            color: var(--ink);
+            border: 3px solid var(--line);
+            border-radius: 20px;
+          }
+          .gmenu::backdrop {
+            background: rgba(28, 22, 19, 0.6);
+          }
+          .gmenu header {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+          }
+          .gmenu header div {
+            flex: 1;
+          }
+          .gmenu header canvas {
+            width: 80px;
+            height: 80px;
+          }
+          .gmenu h2,
+          .gmenu p {
+            margin: 0;
+          }
+          .gmenu h3 {
+            margin: 12px 0 6px;
+          }
+          .gmenu .cols {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+          }
+          .gmenu ul {
+            list-style: none;
+            margin: 0 0 8px;
+            padding: 0;
+          }
+          .gmenu li {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--line);
+            font-size: 14px;
+          }
+          .gmenu li small {
+            display: block;
+            color: var(--mute);
+          }
+          .gmenu li.ready b {
+            color: #2e9e4f;
+          }
         </style>
         <aside class="side">
           <div class="box">
@@ -362,9 +418,9 @@
             </div>
           </div>
           <p class="hint">
-            Tap a placed gadget for its popup (upgrade, sell, fuse). Keys: 1 to
-            4 pick a gadget, Space starts a wave, Esc cancels. Clear wave 30 to
-            win, then keep going.
+            Tap a placed gadget for its popup, double-tap for the full menu.
+            Keys: 1 to 5 pick a gadget, Space starts a wave, Esc cancels. Clear
+            wave 30 to win, then keep going.
           </p>
         </aside>
       </div>
@@ -514,7 +570,80 @@
             up: ["Popcorn setting", "Turbo defrost", "Overclocked magnetron"],
           },
         };
+        // TWEAK ME: the Bakery makes money. income = coins it bakes every 3 seconds during a wave.
+        TT.bakery = {
+          name: "Bakery",
+          cost: 300,
+          range: 0,
+          rate: 3,
+          dmg: 0,
+          income: 10,
+          desc: "Bakes coins",
+          up: ["Bigger oven", "Extra baker", "Golden recipe"],
+        };
         const KEYS = Object.keys(TT);
+        Object.assign(TT, {
+          factory: {
+            name: "Cookie Factory",
+            base: "bakery",
+            mix: ["bakery", "bakery"],
+            orb: "#ffc928",
+            cost: 600,
+            range: 0,
+            rate: 3,
+            dmg: 0,
+            income: 35,
+            up: ["Conveyor belt", "Night shift", "Cookie empire"],
+          },
+          coincannon: {
+            name: "Coin Cannon",
+            base: "pepper",
+            mix: ["bakery", "pepper"],
+            orb: "#ffd23f",
+            cost: 600,
+            range: 150,
+            rate: 0.45,
+            dmg: 3,
+            income: 14,
+            up: ["Shiny coins", "Coin spray", "Jackpot"],
+          },
+          donut: {
+            name: "Donut Launcher",
+            base: "toaster",
+            mix: ["bakery", "toaster"],
+            orb: "#ff8cc6",
+            cost: 600,
+            range: 170,
+            rate: 1.3,
+            dmg: 6,
+            income: 14,
+            up: ["Sprinkles", "Double glaze", "Giant donut"],
+          },
+          icecream: {
+            name: "Ice Cream Truck",
+            base: "freezer",
+            mix: ["bakery", "freezer"],
+            orb: "#ffb3d9",
+            cost: 600,
+            range: 120,
+            rate: 1,
+            dmg: 2,
+            income: 16,
+            up: ["Extra scoop", "Waffle cone", "Sundae supreme"],
+          },
+          goldzap: {
+            name: "Golden Zapper",
+            base: "micro",
+            mix: ["bakery", "micro"],
+            orb: "#ffe45c",
+            cost: 600,
+            range: 145,
+            rate: 1.2,
+            dmg: 5,
+            income: 14,
+            up: ["Gold coil", "Treasure spark", "Midas touch"],
+          },
+        });
         // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
         Object.assign(TT, {
           iceshooter: {
@@ -649,6 +778,11 @@
           if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
           if (t.type === "micro") s.chains = 2 + 2 * L;
+          if (b.income) s.income = Math.round(b.income * Math.pow(1.55, L));
+          if (t.type === "icecream") s.slow = [0.5, 0.4, 0.3, 0.22][L];
+          if (t.type === "coincannon") s.pierce = 2 + L;
+          if (t.type === "donut") s.splash = 70 * (1 + 0.2 * L);
+          if (t.type === "goldzap") s.chains = 3 + 2 * L;
           if (t.type === "gatling") s.pierce = 2 + L;
           if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
           if (t.type === "blizzard") s.slow = [0.4, 0.32, 0.24, 0.16][L];
@@ -958,7 +1092,23 @@
             const s = st(t);
             t.cd -= dt;
             if (t.flash > 0) t.flash -= dt;
-            if (t.cd > 0) continue;
+            // Bakeries only bake while a wave is running.
+            if (s.income && G.running) {
+              t.icd = (t.icd || 3) - dt;
+              if (t.icd <= 0) {
+                t.icd = 3;
+                G.coins += s.income;
+                G.fx.push({
+                  k: "txt",
+                  x: t.x,
+                  y: t.y - 30,
+                  s: "+" + s.income,
+                  life: 0.9,
+                  max: 0.9,
+                });
+              }
+            }
+            if (baseOf(t.type) === "bakery" || t.cd > 0) continue;
             const base = baseOf(t.type);
             if (base === "pepper" || base === "toaster") {
               const e = firstIn(t.x, t.y, s.range);
@@ -1319,6 +1469,66 @@
             }
             dot("#1d3b5c", -9, 11, 3);
             dot("#1d3b5c", 9, 11, 3);
+          } else if (type === "bakery") {
+            box("#f2d3a0", -18, -6, 36, 24, 4);
+            spike("#b8322b", -23, -5, 0, -24, 23, -5);
+            box("#6b4020", -5, 4, 10, 14, 3);
+            dot("#c98a44", 0, -11, 6);
+            for (const a of [-2, 2]) dot("#4a2c17", a, -11 + a / 2, 1.4);
+          } else if (type === "factory") {
+            box("#8a8f98", -25, -6, 50, 25, 3);
+            for (const a of [-22, -8]) {
+              box("#b8322b", a, -28, 9, 24, 2);
+              dot("#eee", a + 5, -33 - ((time * 9 + a) % 8), 5);
+            }
+            dot("#c98a44", 12, -8, 12);
+            for (const a of [8, 15, 11])
+              dot("#4a2c17", a, -16 + ((a * 3) % 13), 2);
+            box("#2b211b", -20, 7, 40, 7, 3);
+            for (let i = 0; i < 4; i++)
+              dot("#ffc928", -18 + ((time * 15 + i * 10) % 36), 10, 3);
+          } else if (type === "coincannon") {
+            dot("#6b4020", -12, 11, 8);
+            dot("#6b4020", 12, 11, 8);
+            c.save();
+            c.rotate(ang);
+            box("#c79300", -10, -10, 40, 20, 8);
+            box("#ffd23f", 25, -13, 8, 26, 3);
+            c.restore();
+            dot("#ffd23f", 0, 0, 10);
+            box("#8a5a00", -2, -6, 4, 12, 1);
+          } else if (type === "donut") {
+            box("#8a4b8f", -22, 0, 44, 18, 7);
+            dot("#d9a05b", 0, -8, 20);
+            dot("#ff8cc6", 0, -9, 16);
+            dot("#8a4b8f", 0, -8, 6);
+            for (let i = 0; i < 8; i++)
+              box(
+                ["#fff", "#5bd16d", "#fff23d", "#4db8ff"][i % 4],
+                Math.cos(i * 0.8) * 11 - 2,
+                -10 + Math.sin(i * 0.8) * 11,
+                5,
+                2,
+                1,
+              );
+          } else if (type === "icecream") {
+            box("#fff", -25, -8, 50, 24, 6);
+            box("#ff8cc6", -25, 3, 50, 6, 1);
+            box("#4db8ff", 9, -4, 12, 8, 2);
+            dot("#2b211b", -14, 17, 6);
+            dot("#2b211b", 14, 17, 6);
+            spike("#d9a05b", -15, -18, -7, -4, 1, -18);
+            dot("#ffb3d9", -7, -22, 9);
+            dot("#e2453c", -7, -31, 3.5);
+          } else if (type === "goldzap") {
+            box("#c79300", -23, -15, 46, 33, 7);
+            box("#2b211b", -17, -9, 25, 20, 4);
+            dot("#ffe45c", -5, 1, 6 + Math.sin(time * 9) * 2);
+            for (const a of [-7, 1, 9]) dot("#fff1a8", 16, a, 3);
+            for (let i = 0; i < 3; i++) {
+              const a = time * 2 + i * 2.1;
+              dot("#ffd23f", Math.cos(a) * 18, -24 + Math.sin(a) * 5, 4.5);
+            }
           } else if (type === "gatling") {
             box("#3f6b1f", -20, -2, 40, 20, 8);
             c.save();
@@ -1445,7 +1655,7 @@
           }
         }
         function drawTower(c, type, lvl, ang, x, y, hot) {
-          if (TT[type].mix) {
+          if (TT[type].mix || type === "bakery") {
             drawMix(c, type, ang, x, y, hot);
             return;
           }
@@ -2051,19 +2261,8 @@
             T = TT[t.type],
             c = upCost(t),
             sv = Math.round(t.spent * 0.7);
-          const rows = [
-            ["Damage", s.dmg.toFixed(1)],
-            ["Range", Math.round(s.range)],
-            ["Shots per sec", (1 / s.rate).toFixed(1)],
-          ];
-          if (s.pierce) rows.push(["Pierce", s.pierce]);
-          if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
-          if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
-          if (s.chains) rows.push(["Targets", s.chains]);
-          if (s.stun) rows.push(["Stuns for", s.stun.toFixed(1) + "s"]);
-          if (s.burn) rows.push(["Burn per sec", s.burn.toFixed(1)]);
           info.innerHTML =
-            `<div class="ih"><b>${T.name}</b><span class="pips">${"●".repeat(t.lvl + 1)}${"○".repeat(MAXL - t.lvl)}</span></div><dl>${rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>` +
+            `<div class="ih"><b>${T.name}</b><span class="pips">${pips(t)}</span></div>${statList(s)}` +
             (t.lvl < MAXL
               ? `<p class="upn">Next: ${T.up[t.lvl]}</p>`
               : '<p class="upn">Fully upgraded</p>') +
@@ -2072,19 +2271,99 @@
               ? '<p class="upn">⭐ Fused super gadget!</p>'
               : G.fusing
                 ? '<p class="upn">Tap a green glowing gadget to fuse. Esc cancels.</p>'
-                : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < FUSE_COST ? "disabled" : ""}>Fuse $${FUSE_COST}</button></div>`);
+                : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < FUSE_COST ? "disabled" : ""}>Fuse $${FUSE_COST}</button></div>`) +
+            '<p class="hint">Double-tap the gadget for the full menu.</p>';
+        }
+        const pips = (t) => "●".repeat(t.lvl + 1) + "○".repeat(MAXL - t.lvl);
+        function statList(s) {
+          const rows = [];
+          if (s.dmg)
+            rows.push(
+              ["Damage", s.dmg.toFixed(1)],
+              ["Range", Math.round(s.range)],
+              ["Shots per sec", (1 / s.rate).toFixed(1)],
+            );
+          if (s.income) rows.push(["Bakes every 3s", "$" + s.income]);
+          if (s.pierce) rows.push(["Pierce", s.pierce]);
+          if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
+          if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
+          if (s.chains) rows.push(["Targets", s.chains]);
+          if (s.stun) rows.push(["Stuns for", s.stun.toFixed(1) + "s"]);
+          if (s.burn) rows.push(["Burn per sec", s.burn.toFixed(1)]);
+          return `<dl>${rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`;
+        }
+        // ---------- the full gadget menu (double-click a gadget)
+        const menu = document.createElement("dialog");
+        menu.className = "gmenu";
+        document.body.appendChild(menu);
+        let menuT = null,
+          wasPaused = false;
+        function drawMenu() {
+          const t = menuT,
+            T = TT[t.type],
+            c = upCost(t);
+          const ups = T.up
+            .map((name, i) => {
+              const mark = i < t.lvl ? "✅" : i === t.lvl ? "👉" : "🔒";
+              const price = Math.round(T.cost * (0.75 + 0.5 * i));
+              return `<li><span>${mark} ${name}</span><b>${i < t.lvl ? "Done" : "$" + price}</b></li>`;
+            })
+            .join("");
+          const fusions = t.fused
+            ? `<p>⭐ Made from ${T.mix.map((k) => TT[k].name).join(" + ")}</p>`
+            : "<ul>" +
+              KEYS.map((k) => {
+                const have = G.tw.some((o) => o.type === k && canFuse(t, o));
+                return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+              }).join("") +
+              `</ul><button data-act="fuse" ${G.coins < FUSE_COST || !G.tw.some((o) => canFuse(t, o)) ? "disabled" : ""}>Fuse $${FUSE_COST}</button>`;
+          menu.innerHTML =
+            `<header><canvas width="160" height="160"></canvas><div><h2>${T.name}</h2><span class="pips">${pips(t)}</span><p>Coins: $${Math.floor(G.coins)}</p></div><button data-act="close">✕</button></header>` +
+            `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
+            `<section><h3>Upgrades</h3><ul>${ups}</ul><button data-act="up" ${t.lvl >= MAXL || G.coins < c ? "disabled" : ""}>${t.lvl >= MAXL ? "Fully upgraded" : "Upgrade $" + c}</button></section>` +
+            `<section><h3>Fusions</h3>${fusions}</section></div>`;
+          const icon = menu.querySelector("canvas").getContext("2d");
+          icon.scale(2, 2);
+          drawTower(icon, t.type, t.lvl, -0.6, 40, 48, true);
+        }
+        function openMenu(t) {
+          menuT = G.sel = t;
+          wasPaused = G.paused;
+          G.paused = true;
+          drawMenu();
+          menu.showModal();
+        }
+        menu.addEventListener("close", () => {
+          G.paused = wasPaused;
+          lastKey = "";
+        });
+        menu.addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          if (b.dataset.act === "up") {
+            upgrade(menuT);
+            drawMenu();
+          }
+          if (b.dataset.act === "fuse") {
+            G.fusing = true;
+            G.place = null;
+            menu.close();
+          }
+          if (b.dataset.act === "close") menu.close();
+        });
+        function upgrade(t) {
+          if (t.lvl >= MAXL || G.coins < upCost(t)) return;
+          const c = upCost(t);
+          G.coins -= c;
+          t.spent += c;
+          t.lvl++;
+          snd(660, 0.15, "triangle", 0.06, 1.5);
+          celebrate(t, 30, [PLATE[t.lvl - 1], "#fff"], "LEVEL UP!");
         }
         $("info").addEventListener("click", (e) => {
           const t = G.sel;
           if (!t) return;
-          if (e.target.id === "up" && t.lvl < MAXL && G.coins >= upCost(t)) {
-            const c = upCost(t);
-            G.coins -= c;
-            t.spent += c;
-            t.lvl++;
-            snd(660, 0.15, "triangle", 0.06, 1.5);
-            celebrate(t, 30, [PLATE[t.lvl - 1], "#fff"], "LEVEL UP!");
-          }
+          if (e.target.id === "up") upgrade(t);
           if (e.target.id === "fuse" && !t.fused && G.coins >= FUSE_COST) {
             G.fusing = true;
             G.place = null;
@@ -2131,6 +2410,12 @@
         }
         cv.addEventListener("pointermove", (e) => {
           ptr = toL(e);
+        });
+        cv.addEventListener("dblclick", (e) => {
+          const p = toL(e);
+          if (G.paused || G.fusing || G.place) return;
+          const t = G.tw.find((o) => Math.hypot(o.x - p.x, o.y - p.y) < 24);
+          if (t) openMenu(t);
         });
         cv.addEventListener("pointerleave", (e) => {
           if (e.pointerType === "mouse") ptr = null;
@@ -2195,7 +2480,7 @@
           if (e.target.closest && e.target.closest("button") && e.key === " ")
             return;
           const i = +e.key - 1;
-          if (i >= 0 && i < 4) {
+          if (i >= 0 && i < KEYS.length) {
             audioInit();
             pick(KEYS[i]);
           }
