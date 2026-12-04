@@ -14,7 +14,7 @@ This project is a tower defense game. It is mostly worked on by Zenon, who is 11
 
 Do these quietly, before saying anything to Zenon. Do not explain the git steps to him.
 
-1. Run `git fetch origin main`. Reading from the public repo needs no sign-in.
+1. Run `git fetch origin +refs/heads/main:refs/remotes/origin/main`. This updates `origin/main` whatever the clone's settings are, and reading from the public repo needs no sign-in.
 2. Find his branch. Run `git branch --list 'zenon-*'` and look at the newest one.
    - If it has work that is not in `main` yet (`git log origin/main..<branch>` shows save points, or `git diff origin/main <branch>` shows changes), switch to it and keep going. This also covers work he has shared whose pull request is still open.
    - If it has nothing new (none exists, its pull request is merged per `gh pr list --head <branch> --state merged`, or it matches `origin/main`), start a fresh branch from the latest main: `git checkout -b zenon-YYYY-MM-DD origin/main`, using today's date. If that name exists, add `-2`.
