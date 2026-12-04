@@ -216,6 +216,7 @@
           </div>
           <div class="board" id="board">
             <canvas id="cv" aria-label="Game board"></canvas>
+            <div class="box pop" id="info" hidden></div>
             <div class="msg" id="msg">
               <div class="card">
                 <h2 id="mt">Gummies incoming</h2>
@@ -336,6 +337,16 @@
             margin: 4px 0 0;
             font-size: 14px;
           }
+          .pop {
+            position: absolute;
+            width: 210px;
+            max-width: 90%;
+            z-index: 2;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.2);
+          }
+          .pop[hidden] {
+            display: none;
+          }
         </style>
         <aside class="side">
           <div class="box">
@@ -350,10 +361,10 @@
               ><button id="snd">Sound on</button>
             </div>
           </div>
-          <div class="box" id="info"></div>
           <p class="hint">
-            Keys: 1 to 4 pick a gadget, Space starts a wave, Esc cancels. Clear
-            wave 30 to win, then keep going.
+            Tap a placed gadget for its popup (upgrade, sell, fuse). Keys: 1 to
+            4 pick a gadget, Space starts a wave, Esc cancels. Clear wave 30 to
+            win, then keep going.
           </p>
         </aside>
       </div>
@@ -1500,10 +1511,17 @@
           lastKey = key;
           const info = $("info");
           if (!t) {
-            info.innerHTML =
-              '<h2>Tips</h2><p class="hint">Tap a placed gadget to upgrade or sell it. Ice Trays slow gummies so everything else hits more. Blue jawbreakers are armoured, so big hits work best. Every 10th wave brings a crowned boss.</p>';
+            info.hidden = true;
             return;
           }
+          info.hidden = false;
+          // Popup sits above the gadget, or below it if the gadget is near the top.
+          const above = t.y > H * 0.45;
+          info.style.left = `clamp(105px, ${(t.x / W) * 100}%, calc(100% - 105px))`;
+          info.style.top = `calc(${(t.y / H) * 100}% ${above ? "- 36px" : "+ 36px"})`;
+          info.style.transform = above
+            ? "translate(-50%, -100%)"
+            : "translate(-50%, 0)";
           const s = st(t),
             T = TT[t.type],
             c = upCost(t),
