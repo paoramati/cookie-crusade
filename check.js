@@ -1,29 +1,15 @@
-// Syntax check for the game's inline <script>. Run: node check.js
-const fs = require('fs'), vm = require('vm'), path = require('path');
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
 
-function check(file) {
-  const html = fs.readFileSync(file, 'utf8');
-  const re = /<script>([\s\S]*?)<\/script>/g;
-  let m;
-  while ((m = re.exec(html))) {
-    const startLine = html.slice(0, m.index + '<script>'.length).split('\n').length - 1;
-    try {
-      new vm.Script(m[1], { filename: path.basename(file), lineOffset: startLine });
-    } catch (e) {
-      const line = (e.stack.match(/:(\d+)\n/) || [])[1];
-      return { message: e.message, line };
-    }
+const sourceDir = path.join(__dirname, "src");
+const files = fs.readdirSync(sourceDir).filter((name) => name.endsWith(".js")).sort();
+for (const file of files) {
+  try {
+    new vm.Script(fs.readFileSync(path.join(sourceDir, file), "utf8"), { filename: file });
+  } catch (error) {
+    console.error(`${file}: ${error.message}`);
+    process.exitCode = 1;
   }
-  return null;
 }
-
-module.exports = check;
-
-if (require.main === module) {
-  const err = check(path.join(__dirname, 'index.html'));
-  if (err) {
-    console.error(`Problem in index.html${err.line ? ' on line ' + err.line : ''}: ${err.message}`);
-    process.exit(1);
-  }
-  console.log('index.html looks good');
-}
+if (!process.exitCode) console.log(`Syntax OK (${files.length} source files)`);

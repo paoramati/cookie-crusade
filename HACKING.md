@@ -1,56 +1,22 @@
-# Working on Cookie Crusade
+# Development
 
-The whole game is `index.html`. There is nothing to install except Node.
+## Runtime
 
-## The loop
+The game is plain HTML, CSS and JavaScript. There is no bundler and no runtime dependency. Scripts are classic deferred scripts so the project can run directly from `file://`.
 
-1. In the project folder, run `node dev.js`
-2. Open http://localhost:5173
-3. Edit `index.html` and save. The page reloads by itself.
-4. If you make a mistake, a red box appears at the bottom of the game with the error and the line number. The terminal shows the same thing.
+## Game loop
 
-No Node? Double-click `index.html` and press F5 after each save. You won't get the red error box, but press F12 and open Console to see errors.
+`src/main.js` owns the lifecycle and requestAnimationFrame loop. `src/game.js` owns state, update and rendering. `src/input.js` translates browser events into game actions.
 
-## Good things to change first
+Keep simulation state separate from DOM state. Avoid relying on frame timing for deterministic game rules; use the elapsed-time argument passed to update.
 
-Search `index.html` for `TWEAK ME`. There are three spots:
-
-- **Gummies** (`ET`): speed, toughness, coins, how many cookies they steal.
-- **Gadgets** (`TT`): cost, range, fire rate, damage. Copy one to invent a new gadget.
-- **Waves** (`makeWave`): what shows up and when.
-
-Change one number, save, and watch what happens. Pause with the speed button set to 3x to test late waves quickly.
-
-## Sharing a change
-
-Try things on a branch so the public link stays playable. (If you are working with Claude, just say "share this with dad" and it does these steps for you.)
+## Checks
 
 ```sh
-git checkout -b my-changes
-git add -A
-git commit -m "What I changed"
-git push -u origin my-changes
-```
-
-When it works, merge it to `main`. The public game at https://paoramati.github.io/cookie-crusade/ updates a minute or two after `main` changes.
-
-Every push runs the syntax check (`node check.js`) and the Playwright smoke suite. A red cross on GitHub means a check failed; run the matching command locally to find the cause.
-
-## Automated browser checks
-
-The game still runs directly from `index.html` with no build step or runtime dependencies. The Playwright suite is development-only and opens that file through `file://`.
-
-Install the test dependency and Chromium once:
-
-```sh
-npm install
-npx playwright install chromium
-```
-
-Run the smoke tests with:
-
-```sh
+npm run check
 npm run test:smoke
 ```
 
-The suite checks startup, mouse placement and invalid placement, gadget upgrade/sell, wave startup, touch drag-and-drop in portrait and landscape, off-board drops, and the desktop layout.
+The syntax check runs Node's parser over each source file. The Playwright suite checks startup, keyboard input, pointer input, touch input, resizing and absence of browser errors.
+
+Browser tests should be deterministic: do not depend on remote APIs, external assets, random initial state or fixed sleep durations when an observable state can be awaited instead.
