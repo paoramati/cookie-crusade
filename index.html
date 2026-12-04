@@ -790,6 +790,34 @@
             split: "green",
             n: 2,
           },
+          sour: {
+            hp: 8,
+            spd: 60,
+            r: 13,
+            col: "#c8e620",
+            bounty: 5,
+            leak: 3,
+            regen: 2, // health it grows back every second
+          },
+          zoom: { hp: 2, spd: 165, r: 8, col: "#ffe135", bounty: 3, leak: 1 },
+          rainbow: {
+            hp: 7,
+            spd: 70,
+            r: 14,
+            col: "#ff5fa2",
+            bounty: 5,
+            leak: 4,
+            split: "orange",
+            n: 4,
+          },
+          bear: {
+            hp: 45,
+            spd: 30,
+            r: 20,
+            col: "#a8622d",
+            bounty: 14,
+            leak: 8,
+          },
           boss: {
             hp: 320,
             spd: 24,
@@ -852,71 +880,59 @@
           dmg: 0,
           income: 10,
           desc: "Bakes coins",
-          up: ["Bigger oven", "Extra baker", "Golden recipe"],
         };
+        // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
+        const PATHS = {
+          coin: {
+            name: "🪙 Coin path",
+            button: "🪙 Coins",
+            up: ["Coin oven", "Cash register", "Gold recipe", "Money mountain"],
+            amount: [18, 28, 42, 65], // coins per bake
+            every: [3, 3, 3, 3], // seconds per bake
+          },
+          cookie: {
+            name: "🍪 Cookie path",
+            button: "🍪 Cookies",
+            up: ["Cookie tray", "Choc chips", "Extra baker", "Cookie mountain"],
+            amount: [1, 2, 3, 4], // cookies added to your jar per bake
+            every: [9, 8, 7, 6],
+          },
+        };
+        const maxLvl = (t) => (t.type === "bakery" ? 4 : MAXL);
+        // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
+        const SPEED_UP = {
+          pepper: ["Quick wrist", "Long spout", "Turbo shaker"],
+          toaster: ["Spring loaded", "High launch", "Rapid toast"],
+          freezer: ["Cold breeze", "Wide freezer", "Frost fan"],
+          micro: ["Quick timer", "Big antenna", "Hyper heat"],
+          gatling: ["Fast spin", "Long barrels", "Bullet blur"],
+          megatoast: ["Quick pop", "Sky launch", "Toast frenzy"],
+          blizzard: ["Gusty wind", "Far snow", "Whirlwind"],
+          thunder: ["Quick charge", "Storm reach", "Lightning speed"],
+          bomber: ["Short fuse", "Long toss", "Bomb rain"],
+          laser: ["Fast beam", "Long lens", "Light speed"],
+          iceshooter: ["Slippery barrel", "Long shot", "Ice stream"],
+          plasma: ["Fast coil", "Wide field", "Warp zap"],
+          icecube: ["Quick chill", "Cube catapult", "Cube storm"],
+          fire: ["Fast flame", "Fire throw", "Wildfire"],
+        };
+        const pathsOf = (type) =>
+          type === "bakery"
+            ? PATHS
+            : {
+                power: {
+                  name: "💪 Power path",
+                  button: "💪 Power",
+                  up: TT[type].up,
+                },
+                speed: {
+                  name: "⚡ Speed path",
+                  button: "⚡ Speed",
+                  up: SPEED_UP[type],
+                },
+              };
+        const upNames = (t, path = t.path) => pathsOf(t.type)[path].up;
         const KEYS = Object.keys(TT);
-        Object.assign(TT, {
-          factory: {
-            name: "Cookie Factory",
-            base: "bakery",
-            mix: ["bakery", "bakery"],
-            orb: "#ffc928",
-            cost: 600,
-            range: 0,
-            rate: 3,
-            dmg: 0,
-            income: 35,
-            up: ["Conveyor belt", "Night shift", "Cookie empire"],
-          },
-          coincannon: {
-            name: "Coin Cannon",
-            base: "pepper",
-            mix: ["bakery", "pepper"],
-            orb: "#ffd23f",
-            cost: 600,
-            range: 150,
-            rate: 0.45,
-            dmg: 3,
-            income: 14,
-            up: ["Shiny coins", "Coin spray", "Jackpot"],
-          },
-          donut: {
-            name: "Donut Launcher",
-            base: "toaster",
-            mix: ["bakery", "toaster"],
-            orb: "#ff8cc6",
-            cost: 600,
-            range: 170,
-            rate: 1.3,
-            dmg: 6,
-            income: 14,
-            up: ["Sprinkles", "Double glaze", "Giant donut"],
-          },
-          icecream: {
-            name: "Ice Cream Truck",
-            base: "freezer",
-            mix: ["bakery", "freezer"],
-            orb: "#ffb3d9",
-            cost: 600,
-            range: 120,
-            rate: 1,
-            dmg: 2,
-            income: 16,
-            up: ["Extra scoop", "Waffle cone", "Sundae supreme"],
-          },
-          goldzap: {
-            name: "Golden Zapper",
-            base: "micro",
-            mix: ["bakery", "micro"],
-            orb: "#ffe45c",
-            cost: 600,
-            range: 145,
-            rate: 1.2,
-            dmg: 5,
-            income: 14,
-            up: ["Gold coil", "Treasure spark", "Midas touch"],
-          },
-        });
         // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
         Object.assign(TT, {
           iceshooter: {
@@ -1047,15 +1063,24 @@
           s.range = b.range * (1 + 0.12 * L);
           s.rate = b.rate * Math.pow(0.8, L);
           s.dmg = b.dmg * Math.pow(1.55, L);
+          // Speed path: shoots much faster and further, but hits less hard than Power.
+          if (t.path === "speed") {
+            s.range = b.range * (1 + 0.22 * L);
+            s.rate = b.rate * Math.pow(0.68, L);
+            s.dmg = b.dmg * Math.pow(1.27, L);
+          }
           if (t.type === "pepper") s.pierce = 1 + L;
           if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
           if (t.type === "micro") s.chains = 2 + 2 * L;
-          if (b.income) s.income = Math.round(b.income * Math.pow(1.55, L));
-          if (t.type === "icecream") s.slow = [0.5, 0.4, 0.3, 0.22][L];
-          if (t.type === "coincannon") s.pierce = 2 + L;
-          if (t.type === "donut") s.splash = 70 * (1 + 0.2 * L);
-          if (t.type === "goldzap") s.chains = 3 + 2 * L;
+          if (t.type === "bakery") {
+            const p = PATHS[t.path];
+            s.every = p ? p.every[L - 1] : 3;
+            if (t.path === "cookie") {
+              s.income = 0;
+              s.cookies = p.amount[L - 1];
+            } else s.income = p ? p.amount[L - 1] : b.income;
+          }
           if (t.type === "gatling") s.pierce = 2 + L;
           if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
           if (t.type === "blizzard") s.slow = [0.4, 0.32, 0.24, 0.16][L];
@@ -1084,8 +1109,26 @@
         const HARD_HP = 1.3; // gummy toughness
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
         const HARD_SPEED = 1.2; // gummy speed
-        // TWEAK ME: fusing price.
-        const FUSE_COST = 600;
+        // TWEAK ME: fusion prices. Stronger fusions cost more.
+        const PRICES = {
+          gatling: 450,
+          iceshooter: 500,
+          blizzard: 550,
+          bomber: 600,
+          megatoast: 650,
+          fire: 700,
+          icecube: 750,
+          laser: 800,
+          plasma: 900,
+          thunder: 1200,
+        };
+        const priceOf = (a, b) => PRICES[mixOf(a, b)];
+        const cheapest = (t) =>
+          Math.min(
+            ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
+              priceOf(t.type, k),
+            ),
+          );
         const upCost = (t) =>
           Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
         let best = 0;
@@ -1179,7 +1222,11 @@
           };
           add("red", 6 + n * 2);
           if (n >= 3) add("orange", Math.floor(n * 1.2), gap * 0.7);
+          if (n >= 4) add("zoom", Math.floor(n * 0.7), gap * 0.6);
           if (n >= 5) add("green", Math.floor((n - 3) * 1.3));
+          if (n >= 6) add("sour", Math.floor((n - 4) * 0.7));
+          if (n >= 9) add("bear", Math.floor((n - 7) * 0.4), gap * 2);
+          if (n >= 11) add("rainbow", Math.floor((n - 9) * 0.6));
           if (n >= 8) add("purple", Math.floor((n - 6) * 0.9));
           if (n >= 12) add("jaw", Math.floor((n - 10) * 0.6), gap * 1.6);
           if (n >= 15) add("red", n * 2, gap * 0.35);
@@ -1324,6 +1371,9 @@
           for (const e of G.en) {
             if (e.dead) continue;
             const T = ET[e.type];
+            // Sour gummies grow their health back, unless they are on fire.
+            if (T.regen && !(e.burnT > 0) && e.hp < e.max)
+              e.hp = Math.min(e.max, e.hp + T.regen * G.hpMul * dt);
             if (e.burnT > 0) {
               e.burnT -= dt;
               e.hp -= e.burnD * dt;
@@ -1374,16 +1424,17 @@
             t.cd -= dt;
             if (t.flash > 0) t.flash -= dt;
             // Bakeries only bake while a wave is running.
-            if (s.income && G.running) {
-              t.icd = (t.icd || 3) - dt;
+            if ((s.income || s.cookies) && G.running) {
+              t.icd = (t.icd || s.every || 3) - dt;
               if (t.icd <= 0) {
-                t.icd = 3;
-                G.coins += s.income;
+                t.icd = s.every || 3;
+                G.coins += s.income || 0;
+                G.lives += s.cookies || 0;
                 G.fx.push({
                   k: "txt",
                   x: t.x,
                   y: t.y - 30,
-                  s: "+" + s.income,
+                  s: s.cookies ? "+" + s.cookies + " cookie" : "+" + s.income,
                   life: 0.9,
                   max: 0.9,
                 });
@@ -1756,60 +1807,6 @@
             box("#6b4020", -5, 4, 10, 14, 3);
             dot("#c98a44", 0, -11, 6);
             for (const a of [-2, 2]) dot("#4a2c17", a, -11 + a / 2, 1.4);
-          } else if (type === "factory") {
-            box("#8a8f98", -25, -6, 50, 25, 3);
-            for (const a of [-22, -8]) {
-              box("#b8322b", a, -28, 9, 24, 2);
-              dot("#eee", a + 5, -33 - ((time * 9 + a) % 8), 5);
-            }
-            dot("#c98a44", 12, -8, 12);
-            for (const a of [8, 15, 11])
-              dot("#4a2c17", a, -16 + ((a * 3) % 13), 2);
-            box("#2b211b", -20, 7, 40, 7, 3);
-            for (let i = 0; i < 4; i++)
-              dot("#ffc928", -18 + ((time * 15 + i * 10) % 36), 10, 3);
-          } else if (type === "coincannon") {
-            dot("#6b4020", -12, 11, 8);
-            dot("#6b4020", 12, 11, 8);
-            c.save();
-            c.rotate(ang);
-            box("#c79300", -10, -10, 40, 20, 8);
-            box("#ffd23f", 25, -13, 8, 26, 3);
-            c.restore();
-            dot("#ffd23f", 0, 0, 10);
-            box("#8a5a00", -2, -6, 4, 12, 1);
-          } else if (type === "donut") {
-            box("#8a4b8f", -22, 0, 44, 18, 7);
-            dot("#d9a05b", 0, -8, 20);
-            dot("#ff8cc6", 0, -9, 16);
-            dot("#8a4b8f", 0, -8, 6);
-            for (let i = 0; i < 8; i++)
-              box(
-                ["#fff", "#5bd16d", "#fff23d", "#4db8ff"][i % 4],
-                Math.cos(i * 0.8) * 11 - 2,
-                -10 + Math.sin(i * 0.8) * 11,
-                5,
-                2,
-                1,
-              );
-          } else if (type === "icecream") {
-            box("#fff", -25, -8, 50, 24, 6);
-            box("#ff8cc6", -25, 3, 50, 6, 1);
-            box("#4db8ff", 9, -4, 12, 8, 2);
-            dot("#2b211b", -14, 17, 6);
-            dot("#2b211b", 14, 17, 6);
-            spike("#d9a05b", -15, -18, -7, -4, 1, -18);
-            dot("#ffb3d9", -7, -22, 9);
-            dot("#e2453c", -7, -31, 3.5);
-          } else if (type === "goldzap") {
-            box("#c79300", -23, -15, 46, 33, 7);
-            box("#2b211b", -17, -9, 25, 20, 4);
-            dot("#ffe45c", -5, 1, 6 + Math.sin(time * 9) * 2);
-            for (const a of [-7, 1, 9]) dot("#fff1a8", 16, a, 3);
-            for (let i = 0; i < 3; i++) {
-              const a = time * 2 + i * 2.1;
-              dot("#ffd23f", Math.cos(a) * 18, -24 + Math.sin(a) * 5, 4.5);
-            }
           } else if (type === "gatling") {
             box("#3f6b1f", -20, -2, 40, 20, 8);
             c.save();
@@ -1895,45 +1892,308 @@
           }
           c.restore();
         }
-        // Extra parts bolted on by upgrades: side tanks, then a flashing light, then a crown.
-        function drawParts(t) {
-          const box = (color, a, b, w, h) => {
-            cx.fillStyle = color;
-            rr(cx, a, b, w, h, 2);
-            cx.fill();
-          };
-          if (t.lvl >= 1)
-            for (const a of [-24, 16]) {
-              box("#e2453c", a, -4, 8, 18);
-              box("#fff", a, 2, 8, 3);
-            }
-          if (t.lvl >= 2) {
-            box("#4a4650", -17, -28, 3, 18);
-            cx.fillStyle = Math.sin(G.t * 8) > 0 ? "#5bff7a" : "#ff4d4d";
-            cx.beginPath();
-            cx.arc(-15.5, -29, 4.5, 0, 7);
-            cx.fill();
+        // TWEAK ME: upgrade looks. Every gadget has its own parts for each path.
+        // Each line in a list is one upgrade: first, second, third (and fourth).
+        // B = box(colour, x, y, width, height)   D = dot(colour, x, y, size)
+        // P = pointy shape(colour, corners...)   L = line(colour, thickness, points...)
+        // O = hoop(colour, x, y, size, thickness)    up is a MINUS y number.
+        let pc;
+        function B(color, x, y, w, h) {
+          pc.fillStyle = color;
+          rr(pc, x, y, w, h, 2);
+          pc.fill();
+        }
+        function D(color, x, y, r) {
+          pc.fillStyle = color;
+          pc.beginPath();
+          pc.arc(x, y, r, 0, 7);
+          pc.fill();
+        }
+        function trace(p) {
+          pc.beginPath();
+          pc.moveTo(p[0], p[1]);
+          for (let i = 2; i < p.length; i += 2) pc.lineTo(p[i], p[i + 1]);
+        }
+        function P(color, ...p) {
+          trace(p);
+          pc.closePath();
+          pc.fillStyle = color;
+          pc.fill();
+        }
+        function L(color, width, ...p) {
+          trace(p);
+          pc.strokeStyle = color;
+          pc.lineWidth = width;
+          pc.stroke();
+        }
+        function O(color, x, y, r, width) {
+          pc.strokeStyle = color;
+          pc.lineWidth = width;
+          pc.beginPath();
+          pc.arc(x, y, r, 0, 7);
+          pc.stroke();
+        }
+        const both = (f) => [-1, 1].forEach(f); // draws on the left and the right
+        const wave = (speed, size) => Math.sin(G.t * speed) * size;
+        function orbit(n, rx, ry, y, speed, f) {
+          for (let i = 0; i < n; i++) {
+            const a = G.t * speed + (i * 6.283) / n;
+            f(Math.cos(a) * rx, y + Math.sin(a) * ry, i);
           }
-          if (t.lvl >= 3) {
-            const y = TT[t.type].mix ? -33 : -19;
-            cx.fillStyle = "#ffc928";
-            cx.strokeStyle = "#4a2c17";
-            cx.lineWidth = 1.5;
-            cx.beginPath();
-            cx.moveTo(-11, y);
-            for (const [a, b] of [
-              [-13, -14],
-              [-5, -7],
-              [0, -17],
-              [5, -7],
-              [13, -14],
-              [11, 0],
-            ])
-              cx.lineTo(a, y + b);
-            cx.closePath();
-            cx.fill();
-            cx.stroke();
-          }
+        }
+        const ART = {
+          pepper: {
+            power: [
+              () => both((s) => D("#2b2320", s * 20, 8, 6)),
+              () => both((s) => B("#8a5a2b", s * 19 - 4, -16, 8, 18)),
+              () => {
+                P("#e2453c", -8, -16, -4, -34, 4, -38, 10, -30, 6, -16);
+                B("#3f9b3f", -3, -19, 6, 5);
+              },
+            ],
+            speed: [
+              () => [-8, 0, 8].forEach((y) => L("#4db8ff", 3, -30, y, -19, y)),
+              () => both((s) => P("#fff", s * 14, -8, s * 36, -26, s * 20, 2)),
+              () => orbit(6, 25, 25, 0, 9, (x, y) => D("#2f2d33", x, y, 3)),
+            ],
+          },
+          toaster: {
+            power: [
+              () => B("#8a5a2b", -22, 12, 44, 7),
+              () => both((s) => P("#e3b071", s * 20, -2, s * 33, -12, s * 31, 10)),
+              () => {
+                B("#d9a05b", -15, -38, 30, 16);
+                B("#7cc44a", -15, -30, 30, 4);
+                B("#e2453c", -15, -26, 30, 3);
+              },
+            ],
+            speed: [
+              () => both((s) => L("#c9d1dc", 3, s * 20, 18, s * 27, 14, s * 20, 10, s * 27, 6)),
+              () => both((s) => D("#2b2320", s * 22, 18, 7)),
+              () => {
+                P("#ff6a1f", -22, 2, -40 - wave(25, 5), 7, -22, 12);
+                P("#ffd23f", -22, 4, -32, 7, -22, 10);
+              },
+            ],
+          },
+          freezer: {
+            power: [
+              () => both((s) => P("#e8f8ff", s * 16, -12, s * 30, -26, s * 24, -6)),
+              () => P("#96d7ff", -9, -17, 0, -39, 9, -17),
+              () => {
+                B("#fff", -22, 12, 44, 8);
+                [-18, -6, 6].forEach((x) => P("#bfe9ff", x, 19, x + 5, 32, x + 10, 19));
+              },
+            ],
+            speed: [
+              () => O("#4a4650", 0, -26, 9, 3),
+              () => orbit(3, 9, 9, -26, 14, (x, y) => L("#4db8ff", 4, 0, -26, x, y)),
+              () => orbit(5, 32, 20, 0, 3, (x, y) => D("#fff", x, y, 3.5)),
+            ],
+          },
+          micro: {
+            power: [
+              () => B("#ffd23f", -20, 14, 40, 6),
+              () => both((s) => P("#fff23d", s * 20, -18, s * 32, -18, s * 24, -6, s * 31, -6, s * 18, 12, s * 23, -2, s * 18, -2)),
+              () => {
+                O("#ff4d4d", 0, -30, 9, 4);
+                D("#ffd23f", 0, -30, 4 + wave(10, 2));
+              },
+            ],
+            speed: [
+              () => L("#4a4650", 3, -8, -15, -16, -30),
+              () => {
+                P("#d3d8df", 4, -32, 24, -26, 12, -18);
+                L("#4a4650", 3, 12, -24, 8, -15);
+              },
+              () => [0, 1, 2].forEach((i) => O("#4db8ff", 0, -4, 25 + ((G.t * 20 + i * 6) % 18), 1.5)),
+            ],
+          },
+          bakery: {
+            coin: [
+              () => [14, 10, 6].forEach((y) => B("#ffd23f", 18, y, 12, 3)),
+              () => {
+                B("#3f9b3f", -33, 2, 15, 17);
+                B("#d8f5c8", -30, 5, 9, 5);
+              },
+              () => {
+                D("#ffd23f", 0, -32, 8);
+                B("#8a5a00", -1.5, -37, 3, 10);
+              },
+              () => {
+                P("#ffd23f", -34, 22, -20, 6, -6, 22);
+                P("#ffe98a", 4, 22, 20, 4, 36, 22);
+                orbit(4, 28, 12, -22, 3, (x, y) => D("#ffd23f", x, y, 4));
+              },
+            ],
+            cookie: [
+              () => {
+                B("#8a8f98", -34, 14, 18, 4);
+                [-30, -21].forEach((x) => D("#c98a44", x, 11, 4.5));
+              },
+              () => {
+                D("#c98a44", 24, 8, 11);
+                [19, 27, 24].forEach((x, i) => D("#4a2c17", x, 3 + i * 5, 2));
+              },
+              () => {
+                D("#fff", 0, -33, 8);
+                both((s) => D("#fff", s * 7, -29, 6));
+                B("#fff", -9, -29, 18, 8);
+              },
+              () => orbit(5, 32, 14, -12, 1.5, (x, y) => (D("#c98a44", x, y, 5), D("#4a2c17", x, y, 1.8))),
+            ],
+          },
+          gatling: {
+            power: [
+              () => both((s) => B("#5a5f68", s * 20 - 5, 6, 10, 15)),
+              () => [-14, -5, 4, 13].forEach((x) => P("#ffd23f", x - 3, -16, x, -27, x + 3, -16)),
+              () => {
+                B("#2f4a1a", -12, -40, 24, 12);
+                D("#e2453c", 0, -34, 4);
+              },
+            ],
+            speed: [
+              () => O("#b6ff3b", 0, 0, 25, 3),
+              () => orbit(4, 25, 25, 0, 7, (x, y) => D("#fff", x, y, 4)),
+              () => both((s) => P("#7be01f", s * 18, -14, s * 40, -24, s * 32, -10, s * 40, -4, s * 20, 2)),
+            ],
+          },
+          megatoast: {
+            power: [
+              () => B("#e2453c", -30, 14, 60, 7),
+              () => {
+                P("#fff", -9, -34, -14, -47, -4, -43, 0, -52, 4, -43, 14, -47, 9, -34);
+              },
+              () => both((s) => (B("#c98a44", s * 30 - 6, -14, 12, 22), B("#f7e2b5", s * 30 - 3, -10, 6, 13))),
+            ],
+            speed: [
+              () => both((s) => D("#4a4650", s * 21, 21, 6)),
+              () => both((s) => B("#8a8f98", s * 32 - 4, -2, 8, 20)),
+              () => both((s) => P("#4db8ff", s * 28, 18, s * 36, 18, s * 32, 32 + wave(30, 4))),
+            ],
+          },
+          blizzard: {
+            power: [
+              () => orbit(6, 26, 26, 0, 0.5, (x, y) => P("#bfe9ff", x - 4, y, x, y - 8, x + 4, y, x, y + 8)),
+              () => {
+                D("#fff", 0, -26, 9);
+                D("#fff", 0, -39, 6);
+                P("#f39a2b", 0, -40, 11, -38, 0, -36);
+              },
+              () => both((s) => P("#5aa9d6", s * 20, 22, s * 30, -16, s * 38, 22)),
+            ],
+            speed: [
+              () => O("#fff", 0, 0, 27, 2),
+              () => orbit(3, 34, 34, 0, -5, (x, y) => O("#e8fbff", x, y, 7, 2)),
+              () => [-28, -34, -40].forEach((y, i) => L("#96d7ff", 4, -18 + i * 5 + wave(8, 5), y, 18 - i * 5 + wave(8, 5), y)),
+            ],
+          },
+          thunder: {
+            power: [
+              () => both((s) => B("#c9772b", s * 25 - 3, -8, 6, 27)),
+              () => both((s) => D("#fff23d", s * 25, -12, 6 + wave(13, 2))),
+              () => L("#fff23d", 4, -25, -12, -14, -42, -3, -32, 6, -50, 12, -34, 25, -12),
+            ],
+            speed: [
+              () => both((s) => D("#8b93ad", s * 27, 4, 8)),
+              () => [-16, -6, 6, 16].forEach((x, i) => L("#4db8ff", 2, x, 20, x - 3, 28 + ((G.t * 30 + i * 4) % 8))),
+              () => ["#e2453c", "#ffd23f", "#46b35a"].forEach((c, i) => L(c, 3, -26 + i * 4, -24, 0, -46 + i * 4, 26 - i * 4, -24)),
+            ],
+          },
+          bomber: {
+            power: [
+              () => both((s) => D("#2b2320", s * 25, 12, 8)),
+              () => {
+                D("#2b2320", 0, -28, 10);
+                L("#c98a44", 2, 0, -38, 7, -44);
+                D("#ffd23f", 8, -45, 3 + wave(25, 2));
+              },
+              () => orbit(8, 30, 30, 0, 1, (x, y) => P("#ff3b3b", x - 4, y + 3, x, y - 6, x + 4, y + 3)),
+            ],
+            speed: [
+              () => B("#ff3b3b", -26, 16, 52, 5),
+              () => both((s) => (B("#c98a44", s * 28 - 5, -10, 10, 24), L("#4a2c17", 2, s * 28 - 5, -2, s * 28 + 5, -2))),
+              () => {
+                L("#4a2c17", 3, -14, -14, -14, -40);
+                P("#ffd23f", -14, -40, 10 + wave(10, 4), -34, -14, -27);
+              },
+            ],
+          },
+          laser: {
+            power: [
+              () => both((s) => P("#ff4fd8", s * 18, 18, s * 32, 22, s * 24, 4)),
+              () => P("#fff", -6, -28, 0, -42, 6, -28, 0, -22),
+              () => O("#ff4fd8", 0, -4, 31 + wave(6, 3), 5),
+            ],
+            speed: [
+              () => both((s) => B("#4db8ff", s * 24 - 3, 0, 6, 18)),
+              () => orbit(2, 28, 9, -4, 8, (x, y) => D("#7df9ff", x, y, 5)),
+              () => orbit(3, 34, 34, 0, 4, (x, y) => L("#7df9ff", 3, x * 0.65, y * 0.65, x, y)),
+            ],
+          },
+          iceshooter: {
+            power: [
+              () => B("#1d5f99", -24, 14, 48, 7),
+              () => both((s) => B("#bfe9ff", s * 27 - 7, 2, 14, 14)),
+              () => P("#e8f8ff", -14, -22, -18, -42, -7, -32, 0, -48, 7, -32, 18, -42, 14, -22),
+            ],
+            speed: [
+              () => B("#4db8ff", -31, -12, 9, 26),
+              () => L("#96d7ff", 4, -27, -12, -20, -30, 0, -26),
+              () => [0, 1, 2].forEach((i) => D("#e8f8ff", -12 + i * 12, -30 - ((G.t * 25 + i * 7) % 20), 4)),
+            ],
+          },
+          plasma: {
+            power: [
+              () => both((s) => D("#d58cff", s * 26, 10, 7)),
+              () => O("#d58cff", 0, -12, 21, 3),
+              () => orbit(3, 29, 13, -22, 3, (x, y) => (D("#fff", x, y, 6), D("#a53dff", x, y, 3.5))),
+            ],
+            speed: [
+              () => both((s) => P("#7dffb0", s * 20, -4, s * 36, 4, s * 20, 12)),
+              () => L("#7dffb0", 3, -17, -23, -10, -40, 0, -30, 10, -40, 17, -23),
+              () => orbit(8, 33, 33, -4, -6, (x, y, i) => B(i % 2 ? "#7dffb0" : "#d58cff", x - 3, y - 3, 6, 6)),
+            ],
+          },
+          icecube: {
+            power: [
+              () => both((s) => B("#1d3b5c", s * 26 - 4, -6, 8, 26)),
+              () => both((s) => P("#e8f8ff", s * 22, -6, s * 28, -30, s * 34, -6)),
+              () => {
+                D("#2b2320", 0, 20, 8);
+                D("#fff", 0, 19, 6);
+                both((s) => D("#2b2320", s * 2.5, 18, 1.5));
+              },
+            ],
+            speed: [
+              () => B("#4a4650", -28, 18, 56, 8),
+              () => [-20, -7, 7, 20].forEach((x) => D("#c9d1dc", x, 22, 3)),
+              () => both((s) => (B("#bfe9ff", s * 31 - 6, -22 + wave(12, 4) * s, 12, 12), L("#4a4650", 3, s * 31, -10, s * 22, 4))),
+            ],
+          },
+          fire: {
+            power: [
+              () => [-20, -7, 7, 20].forEach((x) => D("#8a8f98", x, 20, 6)),
+              () => both((s) => P("#ff6a1f", s * 23, 14, s * 34, -14 - wave(11, 5), s * 38, 14)),
+              () => {
+                both((s) => P("#2b211b", s * 18, -14, s * 32, -36, s * 8, -16));
+                both((s) => D("#fff23d", s * 7, -9, 3));
+              },
+            ],
+            speed: [
+              () => B("#2b211b", -33, -2, 12, 14),
+              () => L("#c9772b", 4, -27, -2, -27, -24, -10, -22),
+              () => orbit(7, 33, 25, -2, 6, (x, y, i) => D(i % 2 ? "#ffd23f" : "#ff3b3b", x, y, 4)),
+            ],
+          },
+        };
+        // Draws the upgrade parts a gadget has earned so far.
+        function drawParts(t, c = cx) {
+          if (!t.path) return;
+          pc = c;
+          pc.save();
+          for (const part of ART[t.type][t.path].slice(0, t.lvl)) part();
+          pc.restore();
         }
         function drawTower(c, type, lvl, ang, x, y, hot) {
           if (TT[type].mix || type === "bakery") {
@@ -2067,6 +2327,14 @@
           cx.ellipse(0, r * 0.85, r, r * 0.32, 0, 0, 7);
           cx.fill();
           cx.scale(1 + b, 1 - b);
+          if (e.type === "bear") {
+            cx.fillStyle = T.col;
+            for (const s of [-1, 1]) {
+              cx.beginPath();
+              cx.arc(s * r * 0.65, -r * 0.75, r * 0.38, 0, 7);
+              cx.fill();
+            }
+          }
           cx.fillStyle = e.flash > 0 ? "#fff" : T.col;
           cx.beginPath();
           cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
@@ -2108,6 +2376,36 @@
           cx.beginPath();
           cx.arc(ex, r * 0.22, r * 0.2, 0.2, Math.PI - 0.2);
           cx.stroke();
+          const dot = (color, x, y, size) => {
+            cx.fillStyle = color;
+            cx.beginPath();
+            cx.arc(x, y, size, 0, 7);
+            cx.fill();
+          };
+          if (e.type === "sour") {
+            // sugar crystals, plus a green + while it heals
+            for (let i = 0; i < 9; i++)
+              dot(
+                "#fff",
+                Math.cos(i * 2.4) * r * 0.8,
+                Math.sin(i * 2.4) * r * 0.7,
+                1.7,
+              );
+            if (e.hp < e.max && !(e.burnT > 0)) {
+              const up = (G.t * 18 + e.id * 5) % 12;
+              cx.fillStyle = "#1f9d3a";
+              cx.fillRect(r - 2, -r - up, 9, 3);
+              cx.fillRect(r + 1, -r - up - 3, 3, 9);
+            }
+          }
+          if (e.type === "zoom") {
+            cx.fillStyle = "rgba(255,225,53,.7)";
+            for (const y of [-4, 2]) cx.fillRect(-e.dx * r * 2.4 - 5, y, 10, 2);
+          }
+          if (e.type === "rainbow")
+            ["#e2453c", "#f39a2b", "#ffe135", "#46b35a", "#4f9be6"].forEach(
+              (c, i) => dot(c, (i - 2) * r * 0.36, r * 0.65 - (i % 2) * 2, 2.8),
+            );
           if (e.type === "boss") {
             cx.fillStyle = "#f6c744";
             cx.beginPath();
@@ -2162,7 +2460,7 @@
           }
         }
         // TWEAK ME: upgrade colours. First upgrade, second, third.
-        const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928"];
+        const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928", "#7df0ff"];
         const auraColor = (t) => TT[t.type].orb || "#ffd740";
         function star(x, y, points, outer, inner, turn) {
           cx.beginPath();
@@ -2242,7 +2540,7 @@
           G.fx.push({ k: "big", s: label, life: 1.3, max: 1.3 });
         }
         function drawJar() {
-          const n = Math.ceil(Math.max(0, G.lives) / 10);
+          const n = Math.min(5, Math.ceil(Math.max(0, G.lives) / 10)); // jar shows 5 at most
           cx.save();
           cx.translate(922, 104);
           cx.fillStyle = "rgba(0,0,0,.2)";
@@ -2352,6 +2650,18 @@
             cx.restore();
             if (t.fused) drawSparks(t);
           }
+          if (G.fusing && G.sel)
+            for (const t of G.tw) {
+              if (!canFuse(G.sel, t)) continue;
+              const price = priceOf(G.sel.type, t.type);
+              cx.font = "800 16px Nunito, sans-serif";
+              cx.textAlign = "center";
+              cx.lineWidth = 4;
+              cx.strokeStyle = "#fff";
+              cx.strokeText("$" + price, t.x, t.y + 36);
+              cx.fillStyle = G.coins >= price ? "#18793a" : "#c9302c";
+              cx.fillText("$" + price, t.x, t.y + 36);
+            }
           for (const e of [...G.en].sort((a, b) => a.y - b.y)) drawGummy(e);
           for (const p of G.pr) {
             if (p.k === "pel" && p.slow) {
@@ -2534,7 +2844,7 @@
                   G.coins >= upCost(t),
                   t.fused,
                   G.fusing,
-                  G.coins >= FUSE_COST,
+                  G.sel && Math.floor(G.coins / 50),
                   armed,
                 ].join()
               : "none";
@@ -2559,19 +2869,54 @@
             sv = Math.round(t.spent * 0.7);
           info.innerHTML =
             `<div class="ih"><b>${T.name}</b><span class="pips">${pips(t)}</span></div>${statList(s)}` +
-            (t.lvl < MAXL
-              ? `<p class="upn">Next: ${T.up[t.lvl]}</p>`
-              : '<p class="upn">Fully upgraded</p>') +
-            `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= MAXL || G.coins < c ? "disabled" : ""}>${t.lvl >= MAXL ? "Max" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>` +
+            (needsPath(t)
+              ? `<p class="upn">Pick a path. You can only choose one!</p><div class="row">${Object.entries(
+                  pathsOf(t.type),
+                )
+                  .map(
+                    ([k, p]) =>
+                      `<button id="up-${k}" ${G.coins < c ? "disabled" : ""}>${p.button} $${c}</button>`,
+                  )
+                  .join(
+                    "",
+                  )}</div><div class="row" style="margin-top:8px"><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`
+              : (t.lvl < maxLvl(t)
+                  ? `<p class="upn">Next: ${upNames(t)[t.lvl]}</p>`
+                  : '<p class="upn">Fully upgraded</p>') +
+                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
             (t.fused
               ? '<p class="upn">⭐ Fused super gadget!</p>'
-              : G.fusing
-                ? '<p class="upn">Tap a green glowing gadget to fuse.<span class="only-mouse"> Esc cancels.</span></p>'
-                : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < FUSE_COST ? "disabled" : ""}>Fuse $${FUSE_COST}</button></div>`) +
+              : !partners(t).length
+                ? ""
+                : G.fusing
+                  ? '<p class="upn">Tap a green glowing gadget to fuse.<span class="only-mouse"> Esc cancels.</span></p>'
+                  : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < cheapest(t) ? "disabled" : ""}>Fuse from $${cheapest(t)}</button></div>`) +
             '<p class="hint only-mouse">Double-tap the gadget for the full menu.</p>' +
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
-        const pips = (t) => "●".repeat(t.lvl + 1) + "○".repeat(MAXL - t.lvl);
+        const partners = (t) => KEYS.filter((k) => mixOf(t.type, k));
+        const needsPath = (t) => !t.path;
+        const pips = (t) =>
+          "●".repeat(t.lvl + 1) + "○".repeat(maxLvl(t) - t.lvl);
+        // One list of upgrades for the big menu. The Bakery shows one list per path.
+        function upList(t, path) {
+          const locked = t.path && t.path !== path;
+          const lvl = locked ? -1 : t.lvl;
+          const items = upNames(t, path)
+            .map((name, i) => {
+              const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
+              const price = Math.round(TT[t.type].cost * (0.75 + 0.5 * i));
+              return `<li><span>${mark} ${name}</span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
+            })
+            .join("");
+          const max = t.lvl >= maxLvl(t);
+          const label = locked
+            ? "Other path chosen"
+            : max
+              ? "Fully upgraded"
+              : "Upgrade $" + upCost(t);
+          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${locked || max || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
+        }
         function statList(s) {
           const rows = [];
           if (s.dmg)
@@ -2580,7 +2925,10 @@
               ["Range", Math.round(s.range)],
               ["Shots per sec", (1 / s.rate).toFixed(1)],
             );
-          if (s.income) rows.push(["Bakes every 3s", "$" + s.income]);
+          if (s.income)
+            rows.push([`Bakes every ${s.every || 3}s`, "$" + s.income]);
+          if (s.cookies)
+            rows.push([`Cookies every ${s.every}s`, "+" + s.cookies]);
           if (s.pierce) rows.push(["Pierce", s.pierce]);
           if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
           if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
@@ -2597,31 +2945,34 @@
           wasPaused = false;
         function drawMenu() {
           const t = menuT,
-            T = TT[t.type],
-            c = upCost(t);
-          const ups = T.up
-            .map((name, i) => {
-              const mark = i < t.lvl ? "✅" : i === t.lvl ? "👉" : "🔒";
-              const price = Math.round(T.cost * (0.75 + 0.5 * i));
-              return `<li><span>${mark} ${name}</span><b>${i < t.lvl ? "Done" : "$" + price}</b></li>`;
-            })
+            T = TT[t.type];
+          const ups = Object.keys(pathsOf(t.type))
+            .map((k) => upList(t, k))
             .join("");
           const fusions = t.fused
             ? `<p>⭐ Made from ${T.mix.map((k) => TT[k].name).join(" + ")}</p>`
-            : "<ul>" +
-              KEYS.map((k) => {
-                const have = G.tw.some((o) => o.type === k && canFuse(t, o));
-                return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
-              }).join("") +
-              `</ul><button data-act="fuse" ${G.coins < FUSE_COST || !G.tw.some((o) => canFuse(t, o)) ? "disabled" : ""}>Fuse $${FUSE_COST}</button>`;
+            : !partners(t).length
+              ? "<p>This gadget can't be fused.</p>"
+              : "<ul>" +
+                partners(t)
+                  .map((k) => {
+                    const have = G.tw.some(
+                      (o) => o.type === k && canFuse(t, o),
+                    );
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name} for $${priceOf(t.type, k)}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                  })
+                  .join("") +
+                `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= priceOf(t.type, o.type)) ? "" : "disabled"}>Choose partner</button>`;
           menu.innerHTML =
             `<header><canvas width="160" height="160"></canvas><div><h2>${T.name}</h2><span class="pips">${pips(t)}</span><p>Coins: $${Math.floor(G.coins)}</p></div><button data-act="close">✕</button></header>` +
             `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
-            `<section><h3>Upgrades</h3><ul>${ups}</ul><button data-act="up" ${t.lvl >= MAXL || G.coins < c ? "disabled" : ""}>${t.lvl >= MAXL ? "Fully upgraded" : "Upgrade $" + c}</button></section>` +
+            `<section><h3>Upgrades</h3>${ups}</section>` +
             `<section><h3>Fusions</h3>${fusions}</section></div>`;
           const icon = menu.querySelector("canvas").getContext("2d");
           icon.scale(2, 2);
           drawTower(icon, t.type, t.lvl, -0.6, 40, 48, true);
+          icon.translate(40, 48);
+          drawParts(t, icon);
         }
         function openMenu(t) {
           if (menu.open) return;
@@ -2639,7 +2990,7 @@
           const b = e.target.closest("button");
           if (!b) return;
           if (b.dataset.act === "up") {
-            upgrade(menuT);
+            upgrade(menuT, b.dataset.path);
             drawMenu();
           }
           if (b.dataset.act === "fuse") {
@@ -2649,8 +3000,12 @@
           }
           if (b.dataset.act === "close") menu.close();
         });
-        function upgrade(t) {
-          if (t.lvl >= MAXL || G.coins < upCost(t)) return;
+        function upgrade(t, path) {
+          if (t.lvl >= maxLvl(t) || G.coins < upCost(t)) return;
+          if (needsPath(t)) {
+            if (!path) return;
+            t.path = path;
+          }
           const c = upCost(t);
           G.coins -= c;
           t.spent += c;
@@ -2669,7 +3024,8 @@
             G.sel = null;
             G.fusing = false;
           }
-          if (e.target.id === "fuse" && !t.fused && G.coins >= FUSE_COST) {
+          if (e.target.id.startsWith("up-")) upgrade(t, e.target.id.slice(3));
+          if (e.target.id === "fuse" && !t.fused && G.coins >= cheapest(t)) {
             G.fusing = true;
             G.place = null;
           }
@@ -2875,11 +3231,17 @@
               if (Math.hypot(t.x - p.x, t.y - p.y) < 24) near = t;
           if (G.fusing && G.sel) {
             const a = G.sel;
-            if (near && canFuse(a, near) && G.coins >= FUSE_COST) {
-              G.coins -= FUSE_COST;
+            if (
+              near &&
+              canFuse(a, near) &&
+              G.coins >= priceOf(a.type, near.type)
+            ) {
+              const price = priceOf(a.type, near.type);
+              G.coins -= price;
               a.type = mixOf(a.type, near.type);
               a.cd = 0;
-              a.spent += near.spent + FUSE_COST;
+              a.spent += near.spent + price;
+              if (near.lvl > a.lvl) a.path = near.path;
               a.lvl = Math.max(a.lvl, near.lvl);
               a.fused = true;
               G.tw = G.tw.filter((x) => x !== near);
