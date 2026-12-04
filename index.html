@@ -579,8 +579,25 @@
           dmg: 0,
           income: 10,
           desc: "Bakes coins",
-          up: ["Bigger oven", "Extra baker", "Golden recipe"],
         };
+        // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
+        const PATHS = {
+          coin: {
+            name: "Coin path",
+            up: ["Coin oven", "Cash register", "Gold recipe", "Money mountain"],
+            amount: [18, 28, 42, 65], // coins per bake
+            every: [3, 3, 3, 3], // seconds per bake
+          },
+          cookie: {
+            name: "Cookie path",
+            up: ["Cookie tray", "Choc chips", "Extra baker", "Cookie mountain"],
+            amount: [1, 2, 3, 4], // cookies added to your jar per bake
+            every: [9, 8, 7, 6],
+          },
+        };
+        const maxLvl = (t) => (t.type === "bakery" ? 4 : MAXL);
+        const upNames = (t, path = t.path) =>
+          t.type === "bakery" ? PATHS[path].up : TT[t.type].up;
         const KEYS = Object.keys(TT);
         // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
         Object.assign(TT, {
@@ -716,7 +733,14 @@
           if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
           if (t.type === "micro") s.chains = 2 + 2 * L;
-          if (b.income) s.income = Math.round(b.income * Math.pow(1.55, L));
+          if (t.type === "bakery") {
+            const p = PATHS[t.path];
+            s.every = p ? p.every[L - 1] : 3;
+            if (t.path === "cookie") {
+              s.income = 0;
+              s.cookies = p.amount[L - 1];
+            } else s.income = p ? p.amount[L - 1] : b.income;
+          }
           if (t.type === "gatling") s.pierce = 2 + L;
           if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
           if (t.type === "blizzard") s.slow = [0.4, 0.32, 0.24, 0.16][L];
@@ -1027,16 +1051,17 @@
             t.cd -= dt;
             if (t.flash > 0) t.flash -= dt;
             // Bakeries only bake while a wave is running.
-            if (s.income && G.running) {
-              t.icd = (t.icd || 3) - dt;
+            if ((s.income || s.cookies) && G.running) {
+              t.icd = (t.icd || s.every || 3) - dt;
               if (t.icd <= 0) {
-                t.icd = 3;
-                G.coins += s.income;
+                t.icd = s.every || 3;
+                G.coins += s.income || 0;
+                G.lives += s.cookies || 0;
                 G.fx.push({
                   k: "txt",
                   x: t.x,
                   y: t.y - 30,
-                  s: "+" + s.income,
+                  s: s.cookies ? "+" + s.cookies + " cookie" : "+" + s.income,
                   life: 0.9,
                   max: 0.9,
                 });
@@ -1761,7 +1786,7 @@
           }
         }
         // TWEAK ME: upgrade colours. First upgrade, second, third.
-        const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928"];
+        const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928", "#7df0ff"];
         const auraColor = (t) => TT[t.type].orb || "#ffd740";
         function star(x, y, points, outer, inner, turn) {
           cx.beginPath();
@@ -1841,7 +1866,7 @@
           G.fx.push({ k: "big", s: label, life: 1.3, max: 1.3 });
         }
         function drawJar() {
-          const n = Math.ceil(Math.max(0, G.lives) / 10);
+          const n = Math.min(5, Math.ceil(Math.max(0, G.lives) / 10)); // jar shows 5 at most
           cx.save();
           cx.translate(922, 104);
           cx.fillStyle = "rgba(0,0,0,.2)";
@@ -2143,10 +2168,12 @@
             sv = Math.round(t.spent * 0.7);
           info.innerHTML =
             `<div class="ih"><b>${T.name}</b><span class="pips">${pips(t)}</span></div>${statList(s)}` +
-            (t.lvl < MAXL
-              ? `<p class="upn">Next: ${T.up[t.lvl]}</p>`
-              : '<p class="upn">Fully upgraded</p>') +
-            `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= MAXL || G.coins < c ? "disabled" : ""}>${t.lvl >= MAXL ? "Max" : "Upgrade $" + c}</button><button id="sell">Sell +$${sv}</button></div>` +
+            (needsPath(t)
+              ? `<p class="upn">Pick a path. You can only choose one!</p><div class="row"><button id="up-coin" ${G.coins < c ? "disabled" : ""}>🪙 Coins $${c}</button><button id="up-cookie" ${G.coins < c ? "disabled" : ""}>🍪 Cookies $${c}</button></div><div class="row" style="margin-top:8px"><button id="sell">Sell +$${sv}</button></div>`
+              : (t.lvl < maxLvl(t)
+                  ? `<p class="upn">Next: ${upNames(t)[t.lvl]}</p>`
+                  : '<p class="upn">Fully upgraded</p>') +
+                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : "Upgrade $" + c}</button><button id="sell">Sell +$${sv}</button></div>`) +
             (t.fused
               ? '<p class="upn">⭐ Fused super gadget!</p>'
               : !partners(t).length
@@ -2157,7 +2184,28 @@
             '<p class="hint">Double-tap the gadget for the full menu.</p>';
         }
         const partners = (t) => KEYS.filter((k) => mixOf(t.type, k));
-        const pips = (t) => "●".repeat(t.lvl + 1) + "○".repeat(MAXL - t.lvl);
+        const needsPath = (t) => t.type === "bakery" && !t.path;
+        const pips = (t) =>
+          "●".repeat(t.lvl + 1) + "○".repeat(maxLvl(t) - t.lvl);
+        // One list of upgrades for the big menu. The Bakery shows one list per path.
+        function upList(t, path) {
+          const locked = t.path && t.path !== path;
+          const lvl = locked ? -1 : t.lvl;
+          const items = upNames(t, path)
+            .map((name, i) => {
+              const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
+              const price = Math.round(TT[t.type].cost * (0.75 + 0.5 * i));
+              return `<li><span>${mark} ${name}</span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
+            })
+            .join("");
+          const max = t.lvl >= maxLvl(t);
+          const label = locked
+            ? "Other path chosen"
+            : max
+              ? "Fully upgraded"
+              : "Upgrade $" + upCost(t);
+          return `${path ? `<h4>${PATHS[path].name}</h4>` : ""}<ul>${items}</ul><button data-act="up" data-path="${path || ""}" ${locked || max || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
+        }
         function statList(s) {
           const rows = [];
           if (s.dmg)
@@ -2166,7 +2214,10 @@
               ["Range", Math.round(s.range)],
               ["Shots per sec", (1 / s.rate).toFixed(1)],
             );
-          if (s.income) rows.push(["Bakes every 3s", "$" + s.income]);
+          if (s.income)
+            rows.push([`Bakes every ${s.every || 3}s`, "$" + s.income]);
+          if (s.cookies)
+            rows.push([`Cookies every ${s.every}s`, "+" + s.cookies]);
           if (s.pierce) rows.push(["Pierce", s.pierce]);
           if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
           if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
@@ -2183,15 +2234,11 @@
           wasPaused = false;
         function drawMenu() {
           const t = menuT,
-            T = TT[t.type],
-            c = upCost(t);
-          const ups = T.up
-            .map((name, i) => {
-              const mark = i < t.lvl ? "✅" : i === t.lvl ? "👉" : "🔒";
-              const price = Math.round(T.cost * (0.75 + 0.5 * i));
-              return `<li><span>${mark} ${name}</span><b>${i < t.lvl ? "Done" : "$" + price}</b></li>`;
-            })
-            .join("");
+            T = TT[t.type];
+          const ups =
+            t.type === "bakery"
+              ? upList(t, "coin") + upList(t, "cookie")
+              : upList(t);
           const fusions = t.fused
             ? `<p>⭐ Made from ${T.mix.map((k) => TT[k].name).join(" + ")}</p>`
             : !partners(t).length
@@ -2209,7 +2256,7 @@
           menu.innerHTML =
             `<header><canvas width="160" height="160"></canvas><div><h2>${T.name}</h2><span class="pips">${pips(t)}</span><p>Coins: $${Math.floor(G.coins)}</p></div><button data-act="close">✕</button></header>` +
             `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
-            `<section><h3>Upgrades</h3><ul>${ups}</ul><button data-act="up" ${t.lvl >= MAXL || G.coins < c ? "disabled" : ""}>${t.lvl >= MAXL ? "Fully upgraded" : "Upgrade $" + c}</button></section>` +
+            `<section><h3>Upgrades</h3>${ups}</section>` +
             `<section><h3>Fusions</h3>${fusions}</section></div>`;
           const icon = menu.querySelector("canvas").getContext("2d");
           icon.scale(2, 2);
@@ -2230,7 +2277,7 @@
           const b = e.target.closest("button");
           if (!b) return;
           if (b.dataset.act === "up") {
-            upgrade(menuT);
+            upgrade(menuT, b.dataset.path);
             drawMenu();
           }
           if (b.dataset.act === "fuse") {
@@ -2240,8 +2287,12 @@
           }
           if (b.dataset.act === "close") menu.close();
         });
-        function upgrade(t) {
-          if (t.lvl >= MAXL || G.coins < upCost(t)) return;
+        function upgrade(t, path) {
+          if (t.lvl >= maxLvl(t) || G.coins < upCost(t)) return;
+          if (needsPath(t)) {
+            if (!path) return;
+            t.path = path;
+          }
           const c = upCost(t);
           G.coins -= c;
           t.spent += c;
@@ -2253,6 +2304,8 @@
           const t = G.sel;
           if (!t) return;
           if (e.target.id === "up") upgrade(t);
+          if (e.target.id === "up-coin") upgrade(t, "coin");
+          if (e.target.id === "up-cookie") upgrade(t, "cookie");
           if (e.target.id === "fuse" && !t.fused && G.coins >= FUSE_COST) {
             G.fusing = true;
             G.place = null;
