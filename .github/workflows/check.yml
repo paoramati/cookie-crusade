@@ -9,7 +9,7 @@ jobs:
         with:
           node-version: 20
       - run: node check.js
-  playwright:
+  smoke-tests:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
