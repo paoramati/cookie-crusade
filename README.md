@@ -1,4 +1,4 @@
-# Pantry Siege
+# Cookie Crusade
 
 A browser tower defense game. Kitchen gadgets defend the cookie jar from waves of gummy blobs crawling along a cutting-board path.
 
