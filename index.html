@@ -1092,7 +1092,9 @@
         const pathsOf = (type) =>
           type === "bakery"
             ? PATHS
-            : type === "annihilator"
+            : type === "megablender"
+              ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up } }
+              : type === "annihilator"
               ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up } }
               : {
                 power: {
@@ -1308,6 +1310,20 @@
         };
         const NUKE_FUSE = 80000; // price to fuse
         const NUKE_UP = [20000, 30000, 50000, 80000]; // upgrade prices
+        // TWEAK ME: the Blend-o-Tron. Made by fusing THREE Blenders.
+        TT.megablender = {
+          name: "Blend-o-Tron",
+          base: "blender",
+          mix: ["blender", "blender"],
+          orb: "#ff4fd8",
+          cost: 600,
+          range: 115,
+          rate: 0.15,
+          dmg: 4,
+          desc: "Needs 3 Blenders on the board",
+          up: ["Wide suction", "Witchcraft", "Super maelstrom"],
+        };
+        const BLEND_UP = [3000, 6000, 15000]; // upgrade prices
         const baseOf = (type) => TT[type].base || type;
         const mixOf = (a, b) =>
           Object.keys(TT).find(
@@ -1319,10 +1335,16 @@
         const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
         const isBigPepper = (t) => t.type === "pepper" && t.lvl > 3;
         const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : mixOf(t.type, type));
+        // The closest other Blender, which also goes into a Blend-o-Tron.
+        const thirdBlender = (a, b) =>
+          G.tw
+            .filter((o) => o !== a && o !== b && o.type === "blender" && !o.fused)
+            .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
         const canFuse = (a, b) =>
           a !== b &&
           !a.fused &&
           !b.fused &&
+          (a.type !== "blender" || b.type !== "blender" || !!thirdBlender(a, b)) &&
           ((isBigPepper(a) && isBigPepper(b)) ||
             (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
         function st(t) {
@@ -1521,6 +1543,29 @@
             if (t.path === "power" && L >= 3) s.dmg *= 2; // mega blender
             if (t.path === "speed" && L >= 3) s.yank = 25; // fruit tornado throws gummies back
           }
+          // TWEAK ME: Blend-o-Tron upgrades.
+          if (t.type === "megablender") {
+            s.chop = true;
+            s.range = b.range * (1 + 0.1 * L);
+            s.rate = b.rate;
+            s.dmg = b.dmg * (1 + 0.3 * L);
+            if (L >= 1) {
+              s.range = 190; // wide suction
+              s.suckEvery = 5; // seconds between big sucks
+              s.launch = 160; // how far gummies fly back
+            }
+            if (L >= 2) s.witch = true; // popped gummies become buff smoothies
+            if (L >= 3) {
+              s.range = 2000; // the whole map is a blender
+              s.dmg = 9;
+              s.storm = true;
+              const magnets = G.tw.filter((o) => TT[o.type].base === "fork" || o.type === "fork");
+              s.magnets = magnets.length;
+              s.dmg *= 1 + 0.25 * magnets.length; // every magnet makes it stronger
+              s.metal = magnets.some((o) => o.type === "fork" && o.path === "power" && o.lvl >= 4);
+              if (s.metal) s.dmg *= 3; // Metal Maelstrom: triple power
+            }
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -1577,6 +1622,7 @@
         const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
         // TWEAK ME: fusion prices. Stronger fusions cost more.
         const PRICES = {
+          megablender: 1500,
           forklauncher: 650,
           vortex: 800,
           frostmag: 700,
@@ -1620,7 +1666,9 @@
           cheaper(
             t.type === "annihilator"
               ? NUKE_UP[Math.min(t.lvl, 3)]
-              : ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
+              : t.type === "megablender"
+                ? BLEND_UP[Math.min(t.lvl, 2)]
+                : ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
               ? ULTIMATE[t.type][t.path]
               : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
             t.x,
@@ -1883,6 +1931,12 @@
         function kill(e) {
           if (e.dead) return;
           e.dead = true;
+          for (const w of G.tw) {
+            if (w.type !== "megablender" || w.lvl < 2) continue;
+            if (Math.hypot(e.x - w.x, e.y - w.y) > st(w).range) continue;
+            w.juice = Math.min(20, (w.juice || 0) + 1);
+            G.fx.push({ k: "zap", c: "#ff4fd8", x1: e.x, y1: e.y, x2: w.x, y2: w.y - 10, life: 0.25, max: 0.25 });
+          }
           const T = ET[e.type];
           G.coins += T.bounty * moneyMult() * (MAPS[mapKey].coins || 1);
           for (let i = 0; i < 10; i++) {
@@ -2187,6 +2241,14 @@
                   s.burn = Math.max(s.burn || 0, f.burn);
                   s.hot = true;
                 }
+            // witch smoothies buff the gadgets around the Blend-o-Tron
+            for (const w of G.tw)
+              if (w.juice > 0 && w.type === "megablender" && Math.hypot(w.x - t.x, w.y - t.y) <= 200) {
+                if (s.dmg) s.dmg *= 1 + 0.05 * w.juice;
+                if (s.rate) s.rate /= 1 + 0.02 * w.juice;
+                break;
+              }
+            if (t.juice > 0) t.juice = Math.max(0, t.juice - 0.4 * dt);
             t.cd -= dt;
             if (t.flash > 0) t.flash -= dt;
             // Bakeries only bake while a wave is running.
@@ -2372,6 +2434,29 @@
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
             } else if (base === "blender") {
+              // Wide suction: drag gummies in, then fling them back down the track
+              if (s.suckEvery && !(t.suck > G.t)) {
+                const caught = G.en.filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= Math.min(s.range, 220));
+                if (caught.length) {
+                  t.suck = G.t + s.suckEvery;
+                  for (const e of caught) {
+                    G.fx.push({ k: "zap", c: "#b45cff", x1: e.x, y1: e.y, x2: t.x, y2: t.y, life: 0.3, max: 0.3 });
+                    if (!power(e, "noslow")) e.d = Math.max(0, e.d - s.launch);
+                    hit(e, s.dmg * 4);
+                  }
+                  G.fx.push({ k: "ring", x: t.x, y: t.y, r: 190, c: "180,92,255", life: 0.5, max: 0.5 });
+                  G.shake = Math.max(G.shake, 0.2);
+                  snd(500, 0.35, "sawtooth", 0.05, 0.25);
+                }
+              }
+              // Metal Maelstrom magnet inside the storm: metal bits fly from the blender
+              if (s.metal && !(t.fling > G.t)) {
+                t.fling = G.t + 0.6;
+                for (let i = 0; i < 12; i++) {
+                  const a = G.t * 2 + (i * 6.283) / 12;
+                  G.pr.push({ k: "pel", kind: "metal", x: t.x, y: t.y, ang: a, pierce: 5, dmg: 30, hits: new Set(), life: 1.2 });
+                }
+              }
               const list = G.en.filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r);
               if (!list.length) continue;
               t.cd = s.rate;
@@ -2718,7 +2803,16 @@
           c.beginPath();
           c.ellipse(2, 17, 24, 8, 0, 0, 7);
           c.fill();
-          if (type === "annihilator") {
+          if (type === "megablender") {
+            box("#2f2d33", -25, 6, 50, 14, 5);
+            for (const [jx, jy, size] of [[-17, -2, 0.7], [17, -2, 0.7], [0, -10, 1]]) {
+              spike("rgba(200,235,255,.9)", jx - 12 * size, jy - 18 * size, jx + 12 * size, jy - 18 * size, jx, jy + 18 * size);
+              box("rgba(200,235,255,.9)", jx - 8 * size, jy - 18 * size, 16 * size, 26 * size, 2);
+              box("#b45cff", jx - 7 * size, jy - 6 * size + Math.sin(time * 9 + jx) * 2, 14 * size, 13 * size, 2);
+              box("#2f2d33", jx - 11 * size, jy - 23 * size, 22 * size, 6 * size, 2);
+            }
+            dot("#ff4fd8", 0, 13, 4 + Math.sin(time * 7));
+          } else if (type === "annihilator") {
             dot("#1f2418", 0, 2, 23);
             c.strokeStyle = "rgba(141,255,47," + (0.5 + Math.sin(time * 5) * 0.3) + ")";
             c.lineWidth = 4;
@@ -3394,6 +3488,22 @@
           },
         };
         for (const k of Object.keys(TT)) if (TT[k].base === "fork") ART[k] = ART.fork;
+        ART.megablender = {
+          blend: [
+            () => orbit(3, 36, 28, 0, 6, (x, y) => O("rgba(180,92,255,.85)", x * 0.5, y * 0.5, 16, 3)),
+            () => {
+              // witch hat and bubbling cauldron smoke
+              P("#2b1b3d", -18, -30, 4, -64, 8, -48, 18, -30);
+              B("#2b1b3d", -27, -32, 54, 6);
+              B("#8dff2f", -11, -39, 28, 5);
+              both((s) => D("#ff4fd8", s * 33, 6 - ((G.t * 24 + s * 8 + 16) % 30), 5));
+            },
+            () => {
+              [46, 56].forEach((r, i) => O("rgba(255,79,216,.7)", wave(7 + i * 4, 4), 0, r, 3));
+              orbit(7, 52, 40, 0, 8, (x, y, i) => D(["#ff3b3b", "#ffd23f", "#7ed67e", "#b45cff"][i % 4], x, y, 6));
+            },
+          ],
+        };
         ART.annihilator = {
           nuke: [
             () => both((s) => (B("#6fd321", s * 31 - 8, 2, 16, 22), B("#2f2d33", s * 31 - 8, 9, 16, 4), D("#d4ff6a", s * 31, -3 - wave(7, 3), 4))),
@@ -3969,6 +4079,22 @@
             }
             cx.globalAlpha = 1;
           }
+          const storm = G.tw.find((t) => t.type === "megablender" && t.lvl >= 3);
+          if (storm) {
+            const metal = st(storm).metal;
+            cx.lineWidth = 6;
+            for (let i = 0; i < 14; i++) {
+              const r = 60 + i * 62,
+                a = G.t * (3.2 - i * 0.18) + i * 1.7;
+              cx.strokeStyle = metal && i % 2 ? "rgba(150,165,190,.5)" : "rgba(180,92,255,.35)";
+              cx.beginPath();
+              cx.arc(storm.x, storm.y, r, a, a + 2.2);
+              cx.stroke();
+              cx.beginPath();
+              cx.arc(storm.x, storm.y, r, a + 3.14, a + 4.3);
+              cx.stroke();
+            }
+          }
           for (const l of G.lava) {
             cx.globalAlpha = Math.min(0.85, l.life);
             for (const [color, size] of [["#b3260f", 1], ["#ff6a1f", 0.72], ["#ffd23f", 0.3 + Math.sin(G.t * 8 + l.x) * 0.08]]) {
@@ -4344,6 +4470,9 @@
         }
         function statList(s) {
           const rows = [];
+          if (s.suckEvery) rows.push(["Big suck every", s.suckEvery + "s"]);
+          if (s.witch) rows.push(["Witch smoothies", "Buff nearby"]);
+          if (s.storm) rows.push(["Magnets helping", s.magnets], ["Metal Maelstrom", s.metal ? "TRIPLE!" : "Not yet"]);
           if (s.toxic) rows.push(["Poison per sec", s.toxic], ["Poisoned take", s.weak + "x"]);
           if (s.endless)
             rows.push(["Ray of doom per sec", s.beam], ["Nuke every", s.nukeEvery + "s"], ["Nuke damage", s.nukeDmg], ["Range", Math.round(s.range)]);
@@ -4424,6 +4553,9 @@
           "blender speed 1": "Turbo spin: chops much faster",
           "blender speed 2": "Wide jug: bigger reach",
           "blender speed 3": "Fruit tornado: throws gummies backwards",
+          "megablender blend 1": "Wide suction: drags gummies in, then launches them back",
+          "megablender blend 2": "Witchcraft: popped gummies become smoothies that power up nearby gadgets",
+          "megablender blend 3": "Super maelstrom: the whole map blends! Magnets make it stronger, Metal Maelstrom most",
           "fork speed 1": "Yanks faster, 1 more gummy",
           "fork speed 2": "Bigger magnet field, more gummies",
           "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
@@ -4474,7 +4606,7 @@
             .map((k) => upList(t, k))
             .join("");
           const fusions = t.fused
-            ? `<p>⭐ Made from ${T.mix.map((k) => TT[k].name).join(" + ")}</p>`
+            ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : T.mix).map((k) => TT[k].name).join(" + ")}</p>`
             : !partners(t).length
               ? "<p>This gadget can't be fused.</p>"
               : "<ul>" +
@@ -4483,7 +4615,7 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || isBigPepper(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
                 `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
@@ -4786,6 +4918,7 @@
             ) {
               const price = fuseCost(a, near.type);
               G.coins -= price;
+              const third = a.type === "blender" && near.type === "blender" && thirdBlender(a, near);
               a.type = resultOf(a, near.type);
               a.cd = 0;
               a.spent += near.spent + price;
@@ -4797,6 +4930,12 @@
                 a.lvl = Math.min(a.lvl, MAXL);
               }
               a.fused = true;
+              if (third) {
+                a.spent += third.spent;
+                a.lvl = 0;
+                a.path = "blend";
+                G.tw = G.tw.filter((x) => x !== third);
+              }
               if (a.type === "annihilator") {
                 // starts fresh on its own upgrade path
                 a.lvl = 0;
