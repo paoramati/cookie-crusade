@@ -2,4 +2,11 @@
 
 Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. Tick the box when it is built.
 
-- [ ] (add the first idea here, in Zenon's own words)
+- [x] pepper shaker strength four, only one per game: pepper castle adds more catapults that launch catastrophic peppercorns dealing high damage splash and a chance to stun, add two high attack speed pepper shakers on the sides, price 14000
+- [x] pepper shaker speed one: speedy wrist, more pierce plus attack speed
+- [x] pepper shaker speed two: double shots shoots out of two cannons
+- [x] pepper shaker speed three: homing shots come back around after piercing
+- [x] pepper shaker speed four, one per round: plasma accelerator around the shaker making it shoot at record speed making a solid line of annihilation before exploding into plasma and reloading again, price 20000
+- [ ] give everything a tier four upgrade with super high price and a style similar to mine (Toast Popper and Ice Tray done)
+- [ ] make more gummie types
+- [ ] different bosses as the rounds go on

@@ -223,6 +223,7 @@
           <div class="board" id="board">
             <canvas id="cv" aria-label="Game board"></canvas>
             <div class="box pop" id="info" hidden></div>
+            <button id="restart" class="restart">🔄 Restart</button>
             <div class="msg" id="msg">
               <div class="card">
                 <h2 id="mt">Gummies incoming</h2>
@@ -408,6 +409,15 @@
           .gmenu li small {
             display: block;
             color: var(--mute);
+          }
+          /* TWEAK ME: restart button. Change bottom/right to move it. */
+          .board .restart {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            z-index: 1;
+            padding: 6px 10px;
+            font-size: 13px;
           }
           .gmenu li.ready b {
             color: #2e9e4f;
@@ -791,13 +801,13 @@
             n: 2,
           },
           sour: {
-            hp: 8,
+            hp: 6,
             spd: 60,
             r: 13,
             col: "#c8e620",
             bounty: 5,
             leak: 3,
-            regen: 2, // health it grows back every second
+            regen: 0.8, // health it grows back every second
           },
           zoom: { hp: 2, spd: 165, r: 8, col: "#ffe135", bounty: 3, leak: 1 },
           rainbow: {
@@ -831,6 +841,9 @@
             n: 4,
           },
         };
+        // TWEAK ME: the first boss (wave 10) is weaker than later ones.
+        const FIRST_BOSS_HP = 0.6; // 0.6 means 60% of normal toughness
+        const FIRST_BOSS_BABIES = 2; // jaws that jump out when it pops
         // TWEAK ME: gadgets. cost, range, rate (seconds between shots, lower is faster), dmg. Add a new gadget by copying one.
         const TT = {
           pepper: {
@@ -840,7 +853,7 @@
             rate: 0.55,
             dmg: 1,
             desc: "Fast peppercorns",
-            up: ["Coarse grind", "Double shake", "Cracked peppercorns"],
+            up: ["Extra spicy", "Super spicy", "Catapult", "Pepper Castle"],
           },
           toaster: {
             name: "Toast Popper",
@@ -850,7 +863,7 @@
             dmg: 2,
             splash: 55,
             desc: "Lobs splash toast",
-            up: ["Sourdough", "Thick-cut slices", "Garlic bread"],
+            up: ["Sourdough", "Thick-cut slices", "Garlic bread", "Toast Fortress"],
           },
           freezer: {
             name: "Ice Tray",
@@ -859,7 +872,7 @@
             rate: 1.1,
             dmg: 0.5,
             desc: "Chills nearby gummies",
-            up: ["Crushed ice", "Deep freeze", "Polar vortex"],
+            up: ["Crushed ice", "Deep freeze", "Polar vortex", "Ice Age"],
           },
           micro: {
             name: "Microwave",
@@ -898,12 +911,26 @@
             every: [9, 8, 7, 6],
           },
         };
-        const maxLvl = (t) => (t.type === "bakery" ? 4 : MAXL);
+        // TWEAK ME: super 4th upgrade prices.
+        const ULTIMATE = {
+          pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
+          toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
+          freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
+        };
+        const maxLvl = (t) =>
+          t.type === "bakery" || ULTIMATE[t.type] ? 4 : MAXL;
+        // Only one of each super upgrade at a time.
+        const castleTaken = (t) =>
+          !!ULTIMATE[t.type] &&
+          t.lvl === 3 &&
+          G.tw.some(
+            (o) => o !== t && o.type === t.type && o.lvl > 3 && o.path === t.path,
+          );
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
-          pepper: ["Quick wrist", "Long spout", "Turbo shaker"],
-          toaster: ["Spring loaded", "High launch", "Rapid toast"],
-          freezer: ["Cold breeze", "Wide freezer", "Frost fan"],
+          pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
+          toaster: ["Spring loaded", "High launch", "Rapid toast", "Toast Tornado"],
+          freezer: ["Cold breeze", "Wide freezer", "Frost fan", "Hailstorm"],
           micro: ["Quick timer", "Big antenna", "Hyper heat"],
           gatling: ["Fast spin", "Long barrels", "Bullet blur"],
           megatoast: ["Quick pop", "Sky launch", "Toast frenzy"],
@@ -1054,8 +1081,9 @@
               ((TT[k].mix[0] === a && TT[k].mix[1] === b) ||
                 (TT[k].mix[0] === b && TT[k].mix[1] === a)),
           );
+        const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
         const canFuse = (a, b) =>
-          a !== b && !a.fused && !b.fused && !!mixOf(a.type, b.type);
+          a !== b && !a.fused && !b.fused && !isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type);
         function st(t) {
           const b = TT[t.type],
             L = t.lvl,
@@ -1069,9 +1097,75 @@
             s.rate = b.rate * Math.pow(0.68, L);
             s.dmg = b.dmg * Math.pow(1.27, L);
           }
-          if (t.type === "pepper") s.pierce = 1 + L;
+          if (t.type === "pepper") {
+            s.pierce = 1 + L;
+            // TWEAK ME: speedy Pepper Shaker (Speed path).
+            if (t.path === "speed") {
+              if (L >= 1) {
+                s.pierce += 2; // speedy wrist: through more gummies
+                s.rate *= 0.85; // and shoots faster
+              }
+              if (L >= 2) s.shots = 2; // double shots
+              if (L >= 3) s.homing = true; // shots come back around
+              // TWEAK ME: Plasma Accelerator.
+              if (L >= 4) {
+                s.range = 260;
+                s.beam = 300; // beam damage every second
+                s.beamTime = 3; // seconds the beam stays on
+                s.blast = 400; // damage of the plasma explosion
+                s.reload = 2; // seconds to reload
+                delete s.pierce;
+                delete s.shots;
+                delete s.homing;
+              }
+            }
+            // TWEAK ME: spicy Pepper Shaker (Power path).
+            if (t.path === "power") {
+              if (L >= 1) s.dmg *= 1.3; // extra spicy
+              if (L >= 2) s.burn = s.dmg * 0.8; // super spicy
+              if (L >= 3) {
+                // catapult: slow, but a huge hit from above
+                s.dmg *= 3;
+                s.burn = s.dmg * 0.3;
+                s.rate = 1.2;
+                s.splash = 40;
+                delete s.pierce;
+              }
+              // TWEAK ME: Pepper Castle.
+              if (L >= 4) {
+                s.dmg *= 2;
+                s.splash = 75;
+                s.catapults = 3;
+                s.stun = 1.2; // seconds
+                s.stunChance = 0.35; // 0.35 means 35 times out of 100
+                s.sideRate = 0.15; // side shakers: seconds between shots
+                s.sideDmg = 6;
+              }
+            }
+          }
           if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
-          if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
+          // TWEAK ME: Toast Fortress and Toast Tornado.
+          if (t.type === "toaster" && L >= 4) {
+            if (t.path === "power") {
+              s.dmg *= 3;
+              s.splash = 130;
+              s.catapults = 3; // loaves thrown at once
+              s.burn = s.dmg * 0.4;
+            } else {
+              s.range = 250;
+              s.rate = 0.12; // seconds between throws
+              s.catapults = 2;
+            }
+          }
+          if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24, 0.18][L];
+          // TWEAK ME: Ice Age and Hailstorm.
+          if (t.type === "freezer" && L >= 4) {
+            if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
+            else {
+              s.hailEvery = 15; // seconds between hailstorms
+              s.hailStun = 3; // seconds everything stays frozen
+            }
+          }
           if (t.type === "micro") s.chains = 2 + 2 * L;
           if (t.type === "bakery") {
             const p = PATHS[t.path];
@@ -1130,7 +1224,9 @@
             ),
           );
         const upCost = (t) =>
-          Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
+          ULTIMATE[t.type] && t.lvl === 3
+            ? ULTIMATE[t.type][t.path]
+            : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
         let best = 0;
         try {
           best = +localStorage.getItem("pantry-best") || 0;
@@ -1234,8 +1330,9 @@
           return q;
         }
         function mk(type, d) {
+          const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = T.hp * G.hpMul;
+            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1);
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -1337,12 +1434,86 @@
             max: 0.7,
           });
           if (T.split)
-            for (let i = 0; i < T.n; i++)
+            for (let i = 0; i < (e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
               G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
           if (e.type === "boss") {
             G.shake = 0.6;
             snd(90, 0.6, "sawtooth", 0.12, 0.3);
           } else popSnd();
+        }
+        // Plasma Accelerator: a solid beam, then a plasma explosion, then reload.
+        function plasmaBeam(t, s, dt) {
+          if (t.reload > 0) {
+            t.reload -= dt;
+            return;
+          }
+          const e = firstIn(t.x, t.y, s.range);
+          if (!(t.beam > 0)) {
+            if (!e) return;
+            t.beam = s.beamTime;
+            t.tick = 0;
+            snd(200, 0.4, "sawtooth", 0.06, 4);
+          }
+          t.beam -= dt;
+          if (e) {
+            t.ang = Math.atan2(e.y - t.y, e.x - t.x);
+            t.bx = e.x;
+            t.by = e.y;
+          }
+          const dx = Math.cos(t.ang),
+            dy = Math.sin(t.ang);
+          t.tick -= dt;
+          if (t.tick <= 0) {
+            t.tick += 0.1;
+            for (const o of G.en) {
+              const along = (o.x - t.x) * dx + (o.y - t.y) * dy,
+                side = Math.abs((o.y - t.y) * dx - (o.x - t.x) * dy);
+              if (along > 0 && along < s.range && side < ET[o.type].r + 8)
+                hit(o, s.beam * 0.1);
+            }
+            snd(1200, 0.05, "sawtooth", 0.015, 0.8);
+          }
+          G.fx.push({
+            k: "beam",
+            x1: t.x + dx * 18,
+            y1: t.y + dy * 18,
+            x2: t.x + dx * s.range,
+            y2: t.y + dy * s.range,
+            life: 0.05,
+            max: 0.05,
+          });
+          if (t.beam <= 0) {
+            t.reload = s.reload;
+            for (const o of G.en)
+              if (Math.hypot(o.x - t.bx, o.y - t.by) <= 90 + ET[o.type].r)
+                hit(o, s.blast);
+            for (const r of [50, 90])
+              G.fx.push({ k: "ring", x: t.bx, y: t.by, r, c: "213,140,255", life: 0.5, max: 0.5 });
+            for (let i = 0; i < 24; i++) {
+              const a = Math.random() * 6.28,
+                v = 80 + Math.random() * 160;
+              G.fx.push({ k: "drop", x: t.bx, y: t.by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: i % 2 ? "#d58cff" : "#7df9ff", r: 4, life: 0.5, max: 0.5 });
+            }
+            G.shake = 0.3;
+            snd(90, 0.4, "square", 0.08, 0.4);
+          }
+        }
+        // Hailstorm: freezes everything on the map, even bosses.
+        function hailstorm(t, s, dt) {
+          if (t.hail > 0) t.hail -= dt;
+          if (t.hail > 0 || !G.en.some((e) => !e.dead)) return;
+          t.hail = s.hailEvery;
+          for (const e of G.en) {
+            if (e.dead) continue;
+            e.stunT = s.hailStun;
+            e.stunCd = s.hailStun + 2;
+            hit(e, s.dmg);
+          }
+          for (let i = 0; i < 90; i++)
+            G.fx.push({ k: "drop", x: Math.random() * W, y: Math.random() * H, vx: -60, vy: 220, c: i % 2 ? "#fff" : "#96d7ff", r: 4, life: 0.8, max: 0.8 });
+          G.fx.push({ k: "txt", x: t.x, y: t.y - 40, s: "HAILSTORM!", life: 1.2, max: 1.2 });
+          G.shake = 0.4;
+          snd(1600, 0.5, "sawtooth", 0.06, 0.3);
         }
         function firstIn(x, y, r) {
           let b = null;
@@ -1368,6 +1539,8 @@
             while (G.queue.length && G.queue[0].at <= G.spawnT)
               G.en.push(mk(G.queue.shift().type, 0));
           }
+          // Ice Age slows every gummy on the whole map.
+          const iceAge = Math.max(0, ...G.tw.map((t) => st(t).iceAge || 0));
           for (const e of G.en) {
             if (e.dead) continue;
             const T = ET[e.type];
@@ -1393,7 +1566,7 @@
               f = 0;
             }
             if (e.flash > 0) e.flash -= dt;
-            e.d += T.spd * HARD_SPEED * f * dt;
+            e.d += T.spd * HARD_SPEED * f * (1 - iceAge) * dt;
             const [x, y] = posAt(e.d);
             if (Math.abs(x - e.x) > 0.01) e.dx = Math.sign(x - e.x);
             e.x = x;
@@ -1440,6 +1613,31 @@
                 });
               }
             }
+            if (s.hailEvery) hailstorm(t, s, dt);
+            if (s.beam) {
+              plasmaBeam(t, s, dt);
+              continue;
+            }
+            if (s.sideRate) {
+              t.scd = (t.scd || 0) - dt;
+              const e = t.scd <= 0 && firstIn(t.x, t.y, s.range);
+              if (e) {
+                t.scd = s.sideRate;
+                for (const dx of [-34, 34])
+                  G.pr.push({
+                    k: "pel",
+                    kind: "pepper",
+                    x: t.x + dx,
+                    y: t.y,
+                    tg: e,
+                    ang: Math.atan2(e.y - t.y, e.x - t.x - dx),
+                    pierce: 2,
+                    dmg: s.sideDmg,
+                    hits: new Set(),
+                    life: 1,
+                  });
+              }
+            }
             if (baseOf(t.type) === "bakery" || t.cd > 0) continue;
             const base = baseOf(t.type);
             if (base === "pepper" || base === "toaster") {
@@ -1447,20 +1645,24 @@
               if (!e) continue;
               t.ang = Math.atan2(e.y - t.y, e.x - t.x);
               t.cd = s.rate;
-              if (base === "pepper") {
-                G.pr.push({
-                  k: "pel",
-                  kind: t.type,
-                  slow: s.slow,
-                  x: t.x + Math.cos(t.ang) * 20,
-                  y: t.y + Math.sin(t.ang) * 20,
-                  tg: e,
-                  ang: t.ang,
-                  pierce: s.pierce,
-                  dmg: s.dmg,
-                  hits: new Set(),
-                  life: 1,
-                });
+              if (base === "pepper" && !(t.type === "pepper" && s.splash)) {
+                // two barrels shoot side by side
+                for (const side of s.shots === 2 ? [-7, 7] : [0])
+                  G.pr.push({
+                    k: "pel",
+                    kind: t.type,
+                    slow: s.slow,
+                    burn: s.burn,
+                    x: t.x + Math.cos(t.ang) * 20 - Math.sin(t.ang) * side,
+                    y: t.y + Math.sin(t.ang) * 20 + Math.cos(t.ang) * side,
+                    tg: e,
+                    ang: t.ang,
+                    pierce: s.pierce,
+                    dmg: s.dmg,
+                    hits: new Set(),
+                    homing: s.homing,
+                    life: s.homing ? 1.6 : 1,
+                  });
                 snd(900, 0.03, "square", 0.02, 0.6);
               } else {
                 const dist = Math.hypot(e.x - t.x, e.y - t.y),
@@ -1473,6 +1675,7 @@
                   k: "toast",
                   kind: t.type,
                   stun: s.stun,
+                  chance: s.stunChance,
                   burn: s.burn,
                   sx: t.x,
                   sy: t.y - 10,
@@ -1486,6 +1689,29 @@
                   splash: s.splash,
                   rot: 0,
                 });
+                // extra castle catapults aim at the next gummies in line
+
+                if (s.catapults) {
+
+                  const shot = G.pr[G.pr.length - 1];
+
+                  const others = G.en
+
+                    .filter((o) => !o.dead && o !== e && Math.hypot(o.x - t.x, o.y - t.y) <= s.range)
+
+                    .sort((a, b) => b.d - a.d);
+
+                  for (let i = 1; i < s.catapults; i++) {
+
+                    const o = others[i - 1] || e;
+
+                    const [ox, oy] = posAt(o.d + ET[o.type].spd * HARD_SPEED * dur - (others[i - 1] ? 0 : i * 40));
+
+                    G.pr.push({ ...shot, sx: t.x + (i === 1 ? -20 : 20), tx: ox, ty: oy });
+
+                  }
+
+                }
                 snd(260, 0.08, "triangle", 0.05, 1.6);
               }
             } else if (base === "freezer") {
@@ -1544,8 +1770,29 @@
           }
           for (const p of G.pr) {
             if (p.k === "pel") {
-              if (p.tg && !p.tg.dead)
-                p.ang = Math.atan2(p.tg.y - p.y, p.tg.x - p.x);
+              if (p.back > 0) {
+                // homing: fly on for a moment, then pick a gummy to swing back to
+                p.back -= dt;
+                if (p.back <= 0) {
+                  p.hits.clear();
+                  p.turning = true;
+                  let near = Infinity;
+                  for (const e of G.en) {
+                    const d = Math.hypot(e.x - p.x, e.y - p.y);
+                    if (!e.dead && d < near) {
+                      near = d;
+                      p.tg = e;
+                    }
+                  }
+                }
+              } else if (p.tg && !p.tg.dead) {
+                const aim = Math.atan2(p.tg.y - p.y, p.tg.x - p.x);
+                if (p.turning) {
+                  // swing round in a curve
+                  const turn = Math.atan2(Math.sin(aim - p.ang), Math.cos(aim - p.ang));
+                  p.ang += Math.max(-16 * dt, Math.min(16 * dt, turn));
+                } else p.ang = aim;
+              }
               p.x += Math.cos(p.ang) * 560 * dt;
               p.y += Math.sin(p.ang) * 560 * dt;
               p.life -= dt;
@@ -1554,12 +1801,20 @@
                 if (Math.hypot(e.x - p.x, e.y - p.y) < ET[e.type].r + 5) {
                   p.hits.add(e.id);
                   if (p.slow) chill(e, p.slow);
+                  if (p.burn) {
+                    e.burnT = Math.max(1.5, e.burnT || 0);
+                    e.burnD = Math.max(p.burn, e.burnD || 0);
+                  }
                   hit(e, p.dmg);
                   if (--p.pierce <= 0) {
                     p.dead = true;
                     break;
                   }
                   if (p.tg === e) p.tg = null;
+                  if (p.homing && !p.turning) {
+                    p.back = 0.12;
+                    p.tg = null;
+                  }
                 }
               }
               if (
@@ -1585,7 +1840,12 @@
                       p.splash + ET[e.type].r
                   ) {
                     // After a stun a gummy gets a short break, so it can't be frozen forever.
-                    if (p.stun && !ET[e.type].noslow && !(e.stunCd > 0)) {
+                    if (
+                      p.stun &&
+                      !ET[e.type].noslow &&
+                      !(e.stunCd > 0) &&
+                      Math.random() < (p.chance || 1)
+                    ) {
                       e.stunT = p.stun;
                       e.stunCd = p.stun + 2;
                     }
@@ -1600,7 +1860,7 @@
                   x: p.tx,
                   y: p.ty,
                   r: p.splash,
-                  c: p.stun
+                  c: p.stun && !p.chance
                     ? "150,215,255"
                     : p.burn
                       ? "255,90,30"
@@ -1947,14 +2207,41 @@
               () => both((s) => D("#2b2320", s * 20, 8, 6)),
               () => both((s) => B("#8a5a2b", s * 19 - 4, -16, 8, 18)),
               () => {
-                P("#e2453c", -8, -16, -4, -34, 4, -38, 10, -30, 6, -16);
-                B("#3f9b3f", -3, -19, 6, 5);
+                L("#8a5a2b", 5, -16, 8, 0, -26);
+                B("#8a5a2b", -11, -30, 22, 6);
+                P("#e2453c", -8, -30, -4, -44, 4, -48, 10, -40, 6, -30);
+                B("#3f9b3f", -3, -33, 6, 4);
+              },
+              () => {
+                // the castle: wall, two towers with mini shakers, flag
+                B("#9aa0aa", -26, 10, 52, 14);
+                [-24, -12, 0, 12].forEach((x) => B("#9aa0aa", x + 2, 5, 8, 7));
+                B("#2b2320", -6, 15, 12, 9);
+                both((s) => {
+                  B("#7d838e", s * 34 - 10, -2, 20, 28);
+                  [-10, -3, 4].forEach((x) => B("#7d838e", s * 34 + x, -7, 6, 6));
+                  D("#2f2d33", s * 34, -13, 8);
+                  D("#d3d8df", s * 34, -14, 5);
+                  L("#8a5a2b", 3, s * 34, 6, s * 40, 18);
+                });
+                L("#8a5a2b", 3, 0, -46, 0, -64);
+                P("#e2453c", 1, -64, 20 + wave(6, 2), -59, 1, -53);
               },
             ],
             speed: [
               () => [-8, 0, 8].forEach((y) => L("#4db8ff", 3, -30, y, -19, y)),
               () => both((s) => P("#fff", s * 14, -8, s * 36, -26, s * 20, 2)),
               () => orbit(6, 25, 25, 0, 9, (x, y) => D("#2f2d33", x, y, 3)),
+              () => {
+                // the accelerator: a spinning plasma ring
+                O("#4a4650", 0, 0, 31, 7);
+                O("#d58cff", 0, 0, 31, 2.5);
+                [0, 1, 2, 3, 4, 5].forEach((i) => {
+                  const a = (i * 6.283) / 6;
+                  D("#2f2d33", Math.cos(a) * 31, Math.sin(a) * 31, 5);
+                });
+                orbit(3, 31, 31, 0, 12, (x, y) => (D("#7df9ff", x, y, 4.5), D("#fff", x, y, 2)));
+              },
             ],
           },
           toaster: {
@@ -1966,6 +2253,19 @@
                 B("#7cc44a", -15, -30, 30, 4);
                 B("#e2453c", -15, -26, 30, 3);
               },
+              () => {
+                // the fortress: brick wall, towers with toast cannons, flag
+                B("#b5653a", -26, 12, 52, 13);
+                [-24, -12, 0, 12].forEach((x) => B("#b5653a", x + 2, 7, 8, 7));
+                both((s) => {
+                  B("#8f4b2a", s * 34 - 10, -4, 20, 30);
+                  [-10, -3, 4].forEach((x) => B("#8f4b2a", s * 34 + x, -9, 6, 6));
+                  B("#d9a05b", s * 34 - 7, -22, 14, 13);
+                  B("#2b2320", s * 34 - 3, 6, 6, 9);
+                });
+                L("#8a5a2b", 3, 0, -38, 0, -58);
+                P("#ffb02e", 1, -58, 20 + wave(6, 2), -53, 1, -47);
+              },
             ],
             speed: [
               () => both((s) => L("#c9d1dc", 3, s * 20, 18, s * 27, 14, s * 20, 10, s * 27, 6)),
@@ -1973,6 +2273,14 @@
               () => {
                 P("#ff6a1f", -22, 2, -40 - wave(25, 5), 7, -22, 12);
                 P("#ffd23f", -22, 4, -32, 7, -22, 10);
+              },
+              () => {
+                // the tornado: spinning wind rings and flying toast
+                [0, 1, 2].forEach((i) => O("rgba(255,255,255,.7)", wave(8 + i, 4), 10 - i * 12, 22 + i * 6, 2.5));
+                orbit(5, 38, 22, -8, 7, (x, y) => {
+                  B("#8a5a2b", x - 6, y - 6, 12, 12);
+                  B("#e3b071", x - 4, y - 4, 8, 8);
+                });
               },
             ],
           },
@@ -1984,11 +2292,30 @@
                 B("#fff", -22, 12, 44, 8);
                 [-18, -6, 6].forEach((x) => P("#bfe9ff", x, 19, x + 5, 32, x + 10, 19));
               },
+              () => {
+                // ice age: ice castle with crystal towers and a snowy flag
+                B("#8fd0f5", -26, 12, 52, 13);
+                [-24, -12, 0, 12].forEach((x) => B("#bfe9ff", x + 2, 7, 8, 7));
+                both((s) => {
+                  B("#6fb8e8", s * 34 - 10, -4, 20, 30);
+                  P("#e8f8ff", s * 34 - 11, -4, s * 34, -30, s * 34 + 11, -4);
+                  D("#fff", s * 34, 8, 4);
+                });
+                L("#4a4650", 3, 0, -38, 0, -60);
+                P("#fff", 1, -60, 20 + wave(6, 2), -55, 1, -49);
+              },
             ],
             speed: [
               () => O("#4a4650", 0, -26, 9, 3),
               () => orbit(3, 9, 9, -26, 14, (x, y) => L("#4db8ff", 4, 0, -26, x, y)),
               () => orbit(5, 32, 20, 0, 3, (x, y) => D("#fff", x, y, 3.5)),
+              () => {
+                // hailstorm: dark cloud raining hailstones
+                [-14, 0, 14].forEach((x, i) => D("#6b7c93", x, i === 1 ? -42 : -37, 12));
+                B("#6b7c93", -22, -39, 44, 11);
+                [-18, -6, 6, 18].forEach((x, i) => D("#e8f8ff", x, -26 + ((G.t * 45 + i * 11) % 30), 3.5));
+                orbit(6, 36, 28, 0, -5, (x, y) => D("#96d7ff", x, y, 4));
+              },
             ],
           },
           micro: {
@@ -2682,10 +3009,21 @@
               cx.fillStyle = "#3f9b3f";
               cx.fillRect(p.x - 2, p.y - 15, 4, 7);
             } else if (p.k === "pel") {
-              cx.fillStyle = "#2b2320";
+              cx.fillStyle = p.homing ? "#1677d9" : "#2b2320";
               cx.beginPath();
               cx.arc(p.x, p.y, 3.5, 0, 7);
               cx.fill();
+            } else if (p.kind === "pepper") {
+              cx.save();
+              cx.translate(p.x, p.y);
+              cx.rotate(p.rot);
+              cx.fillStyle = "#e2453c";
+              cx.beginPath();
+              cx.ellipse(0, 0, 12, 7, 0, 0, 7);
+              cx.fill();
+              cx.fillStyle = "#3f9b3f";
+              cx.fillRect(-16, -2, 6, 4);
+              cx.restore();
             } else if (p.kind === "icecube") {
               cx.save();
               cx.translate(p.x, p.y);
@@ -2735,6 +3073,22 @@
               cx.beginPath();
               cx.arc(f.x, f.y, f.r * (1 - a * 0.6), 0, 7);
               cx.stroke();
+            } else if (f.k === "beam") {
+              cx.globalAlpha = 1;
+              cx.lineCap = "round";
+              for (const [color, width] of [
+                ["rgba(165,61,255,.45)", 18 + Math.random() * 6],
+                ["#d58cff", 10],
+                ["#fff", 4],
+              ]) {
+                cx.strokeStyle = color;
+                cx.lineWidth = width;
+                cx.beginPath();
+                cx.moveTo(f.x1, f.y1);
+                cx.lineTo(f.x2, f.y2);
+                cx.stroke();
+              }
+              cx.lineCap = "butt";
             } else if (f.k === "zap") {
               cx.globalAlpha = a;
               cx.strokeStyle = f.c || "#fff2a8";
@@ -2881,9 +3235,9 @@
                     "",
                   )}</div><div class="row" style="margin-top:8px"><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`
               : (t.lvl < maxLvl(t)
-                  ? `<p class="upn">Next: ${upNames(t)[t.lvl]}</p>`
+                  ? `<p class="upn">Next: ${upNames(t)[t.lvl]}<br><small>${upDesc(t.type, t.path, t.lvl)}</small></p>`
                   : '<p class="upn">Fully upgraded</p>') +
-                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
+                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one allowed!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
             (t.fused
               ? '<p class="upn">⭐ Fused super gadget!</p>'
               : !partners(t).length
@@ -2894,7 +3248,8 @@
             '<p class="hint only-mouse">Double-tap the gadget for the full menu.</p>' +
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
-        const partners = (t) => KEYS.filter((k) => mixOf(t.type, k));
+        const partners = (t) =>
+          isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(t.lvl + 1) + "○".repeat(maxLvl(t) - t.lvl);
@@ -2905,21 +3260,31 @@
           const items = upNames(t, path)
             .map((name, i) => {
               const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
-              const price = Math.round(TT[t.type].cost * (0.75 + 0.5 * i));
-              return `<li><span>${mark} ${name}</span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
+              const price = upCost({ type: t.type, lvl: i, path });
+              return `<li><span>${mark} ${name}<small>${upDesc(t.type, path, i)}</small></span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
             })
             .join("");
           const max = t.lvl >= maxLvl(t);
-          const label = locked
+          const taken = !locked && castleTaken(t);
+          const label = taken
+            ? "Only one allowed!"
+            : locked
             ? "Other path chosen"
             : max
               ? "Fully upgraded"
               : "Upgrade $" + upCost(t);
-          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${locked || max || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
+          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${locked || max || taken || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
         }
         function statList(s) {
           const rows = [];
-          if (s.dmg)
+          if (s.beam)
+            rows.push(
+              ["Beam damage per sec", s.beam],
+              ["Explosion", s.blast],
+              ["Reload", s.reload + "s"],
+              ["Range", s.range],
+            );
+          else if (s.dmg)
             rows.push(
               ["Damage", s.dmg.toFixed(1)],
               ["Range", Math.round(s.range)],
@@ -2930,12 +3295,58 @@
           if (s.cookies)
             rows.push([`Cookies every ${s.every}s`, "+" + s.cookies]);
           if (s.pierce) rows.push(["Pierce", s.pierce]);
+          if (s.shots) rows.push(["Shots at once", s.shots]);
+          if (s.homing) rows.push(["Homing", "Yes"]);
+          if (s.catapults) rows.push(["Catapults", s.catapults]);
+          if (s.stunChance) rows.push(["Stun chance", Math.round(s.stunChance * 100) + "%"]);
+          if (s.sideRate) rows.push(["Side shakers", 2]);
           if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
+          if (s.iceAge) rows.push(["Slows ALL gummies", s.iceAge * 100 + "%"]);
+          if (s.hailEvery) rows.push(["Hailstorm every", s.hailEvery + "s"]);
           if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
           if (s.chains) rows.push(["Targets", s.chains]);
           if (s.stun) rows.push(["Stuns for", s.stun.toFixed(1) + "s"]);
           if (s.burn) rows.push(["Burn per sec", s.burn.toFixed(1)]);
           return `<dl>${rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`;
+        }
+        // TWEAK ME: upgrade descriptions for the special ones. Others are worked out from the stats.
+        // The name is gadget, path, upgrade number.
+        const UP_DESC = {
+          "pepper power 1": "Spicier peppercorns: much more damage",
+          "pepper power 2": "Peppercorns set gummies on fire for a moment",
+          "pepper power 3": "Lobs a giant chilli from above. Slow but HUGE damage",
+          "pepper power 4": "A castle! 3 catapults, side shakers, big splash, can stun",
+          "pepper speed 1": "Shoots faster and goes through more gummies",
+          "pepper speed 2": "Two peppercorns at once",
+          "pepper speed 3": "Shots swing back around to hit again",
+          "pepper speed 4": "Solid plasma beam, then a giant explosion, then reload",
+          "toaster power 4": "A fortress! 3 huge burning loaves at once",
+          "toaster speed 4": "A tornado of toast: 2 at once, super fast",
+          "freezer power 4": "Ice Age: EVERY gummy on the map is slower",
+          "freezer speed 4": "Hailstorm freezes everything, even bosses",
+        };
+        function upDesc(type, path, i) {
+          if (type === "bakery") {
+            const p = PATHS[path];
+            return `Bakes ${path === "cookie" ? p.amount[i] + (p.amount[i] === 1 ? " cookie" : " cookies") : "$" + p.amount[i]} every ${p.every[i]}s`;
+          }
+          const special = UP_DESC[`${type} ${path} ${i + 1}`];
+          if (special) return special;
+          const a = st({ type, path, lvl: i }),
+            b = st({ type, path, lvl: i + 1 }),
+            more = (x, y) => Math.round((y / x - 1) * 100) + "%",
+            list = [
+              "+" + more(a.dmg, b.dmg) + " damage",
+              "+" + more(b.rate, a.rate) + " shooting speed",
+              "more range",
+            ];
+          if (b.pierce > a.pierce) list.push("goes through more gummies");
+          if (b.splash > a.splash) list.push("bigger splash");
+          if (b.chains > a.chains) list.push("+" + (b.chains - a.chains) + " targets");
+          if (b.slow < a.slow) list.push("slows more");
+          if (b.stun > a.stun) list.push("longer stun");
+          if (b.burn > a.burn) list.push("hotter burn");
+          return list.join(", ");
         }
         // ---------- the full gadget menu (double-click a gadget)
         const menu = document.createElement("dialog");
@@ -3001,7 +3412,7 @@
           if (b.dataset.act === "close") menu.close();
         });
         function upgrade(t, path) {
-          if (t.lvl >= maxLvl(t) || G.coins < upCost(t)) return;
+          if (t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < upCost(t)) return;
           if (needsPath(t)) {
             if (!path) return;
             t.path = path;
@@ -3044,6 +3455,25 @@
             snd(300, 0.1, "square", 0.04, 0.6);
           }
           lastKey = "";
+        });
+        // Restart takes two taps, so you can't wipe your game by accident.
+        let restartArm = 0;
+        $("restart").addEventListener("click", () => {
+          const b = $("restart");
+          if (performance.now() > restartArm) {
+            restartArm = performance.now() + 2500;
+            b.textContent = "Sure? Tap again";
+            setTimeout(() => {
+              if (performance.now() >= restartArm) b.textContent = "🔄 Restart";
+            }, 2600);
+            return;
+          }
+          restartArm = 0;
+          b.textContent = "🔄 Restart";
+          b.blur();
+          reset();
+          lastKey = "";
+          $("msg").hidden = true;
         });
         $("go").addEventListener("click", () => {
           audioInit();
