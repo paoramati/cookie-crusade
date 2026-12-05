@@ -827,7 +827,7 @@
           easy: { name: "😊 Easy", about: "More coins and cookies, weaker gummies", coins: 700, cookies: 100, hp: 0.7, speed: 0.85 },
           normal: { name: "🍪 Normal", about: "The usual game", coins: 450, cookies: 50, hp: 1, speed: 1 },
           hard: { name: "🔥 Hard", about: "Fewer coins and cookies, tough fast gummies", coins: 400, cookies: 30, hp: 1.5, speed: 1.15 },
-          one: { name: "☝️ One Cookie", about: "Just ONE cookie. Let nothing through!", coins: 600, cookies: 1, hp: 1, speed: 1 },
+          one: { name: "☝️ One Cookie No More", about: "Just ONE cookie, and nothing can make more!", coins: 600, cookies: 1, hp: 1, speed: 1 },
           sandbox: { name: "🏖️ Sandbox", about: "Endless coins and cookies. Try anything!", coins: 1e9, cookies: 999, hp: 1, speed: 1 },
         };
         let modeKey = "normal";
@@ -1501,6 +1501,12 @@
             s.burn = s.dmg;
           }
           if (s.range) s.range *= MAPS[mapKey].range || 1;
+          // One Cookie No More: nothing can make cookies
+          if (modeKey === "one") {
+            delete s.cookies;
+            delete s.cookieEvery;
+            if (s.roundCookies) s.roundCookies = 0;
+          }
           return s;
         }
         // TWEAK ME: difficulty. Bigger numbers = harder.
@@ -1703,7 +1709,7 @@
             const coins = Math.round(s.roundCoins * moneyMult());
             G.coins += coins;
             G.lives += s.roundCookies;
-            G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + " +" + s.roundCookies + " cookies", life: 1.5, max: 1.5 });
+            G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + (s.roundCookies ? " +" + s.roundCookies + " cookies" : ""), life: 1.5, max: 1.5 });
           }
           const bonus = 40 + G.wave * 6;
           G.coins += Math.round(bonus * moneyMult());
@@ -4007,6 +4013,7 @@
               ? `<p class="upn">Pick a path. You can only choose one!</p><div class="row">${Object.entries(
                   pathsOf(t.type),
                 )
+                  .filter(([k]) => !noCookies(k))
                   .map(
                     ([k, p]) =>
                       `<button id="up-${k}" ${G.coins < c ? "disabled" : ""}>${p.button} $${c}</button>`,
@@ -4046,14 +4053,17 @@
             .join("");
           const max = t.lvl >= maxLvl(t);
           const taken = !locked && castleTaken(t);
-          const label = taken
+          const banned = noCookies(path);
+          const label = banned
+            ? "No cookies in this mode"
+            : taken
             ? "Only one allowed!"
             : locked
             ? "Other path chosen"
             : max
               ? "Fully upgraded"
               : "Upgrade $" + upCost(t);
-          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${locked || max || taken || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
+          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${banned || locked || max || taken || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
         }
         function statList(s) {
           const rows = [];
@@ -4224,7 +4234,9 @@
           }
           if (b.dataset.act === "close") menu.close();
         });
+        const noCookies = (path) => modeKey === "one" && path === "cookie";
         function upgrade(t, path) {
+          if (noCookies(path || t.path)) return;
           if (t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < upCost(t)) return;
           if (needsPath(t)) {
             if (!path) return;
