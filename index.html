@@ -226,11 +226,13 @@
             <button id="restart" class="restart">🔄 Restart</button>
             <div class="msg" id="msg">
               <div class="card">
+                <div class="brand" id="brand" hidden>🏠 Main Menu</div>
                 <h2 id="mt">Gummies incoming</h2>
                 <p id="mp">
                   They're crawling across the counter toward the cookie jar.
                   <span class="only-mouse">Pick a gadget, tap the counter to place it, then start wave 1.</span><span class="only-touch">Pick a gadget, drag it onto the counter, then start wave 1.</span>
                 </p>
+                <div class="maps" id="maps" hidden></div>
                 <button class="big" id="mb">Let's cook</button>
               </div>
             </div>
@@ -409,6 +411,48 @@
           .gmenu li small {
             display: block;
             color: var(--mute);
+          }
+          .msg.main {
+            position: fixed;
+            z-index: 40;
+            background: rgba(28, 22, 19, 0.9);
+          }
+          .msg.main .card {
+            max-width: 640px;
+            max-height: calc(100dvh - 32px);
+            overflow: auto;
+          }
+          .brand {
+            font-weight: 800;
+          }
+          .maps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: 0 0 14px;
+          }
+          .maps[hidden] {
+            display: none;
+          }
+          .maps button {
+            width: 170px;
+            padding: 6px;
+          }
+          .maps button[aria-pressed="true"] {
+            outline: 4px solid var(--red);
+          }
+          .board .maps canvas {
+            position: static;
+            height: auto;
+            aspect-ratio: 8 / 5;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+            border-radius: 8px;
+          }
+          .maps small {
+            display: block;
           }
           /* TWEAK ME: restart button. Change bottom/right to move it. */
           .board .restart {
@@ -694,7 +738,7 @@
           </p>
           <p class="hint only-mouse">
             Tap a placed gadget for its popup, double-tap for the full menu.
-            Keys: 1 to 5 pick a gadget, Space starts a wave, Esc cancels. Clear
+            Keys: 1 to 6 pick a gadget, Space starts a wave, Esc cancels. Clear
             wave 30 to win, then keep going.
           </p>
         </aside>
@@ -719,29 +763,75 @@
           cx = cv.getContext("2d");
         cv.width = W * S;
         cv.height = H * S;
-        const PATH = [
-          [-30, 110],
-          [210, 110],
-          [210, 270],
-          [90, 270],
-          [90, 490],
-          [410, 490],
-          [410, 190],
-          [630, 190],
-          [630, 430],
-          [850, 430],
-          [850, 110],
-          [905, 110],
-        ];
+        // TWEAK ME: maps. path = the corners the gummies walk through, as [across, down].
+        // Every path should end at [905, 110], where the cookie jar is.
+        const MAPS = {
+          kitchen: {
+            name: "🍳 Kitchen",
+            level: "Normal",
+            tiles: ["#cde7da", "#c1dfd0"],
+            road: ["#9a6234", "#cf9358", "#d9a46c"],
+            path: [[-30, 110], [210, 110], [210, 270], [90, 270], [90, 490], [410, 490], [410, 190], [630, 190], [630, 430], [850, 430], [850, 110], [905, 110]],
+          },
+          freezer: {
+            name: "❄️ Freezer",
+            level: "Easy: long path",
+            tiles: ["#e4f4ff", "#cfe9fb"],
+            road: ["#4f86ad", "#8cc3e8", "#b9ddf4"],
+            path: [[-30, 90], [150, 90], [150, 500], [310, 500], [310, 90], [470, 90], [470, 500], [630, 500], [630, 90], [740, 90], [740, 420], [850, 420], [850, 110], [905, 110]],
+          },
+          volcano: {
+            name: "🌋 Volcano",
+            level: "Hard: short path",
+            tiles: ["#4a3432", "#3f2b2a"],
+            road: ["#a8321a", "#e8641f", "#6b4a42"],
+            path: [[-30, 420], [260, 420], [260, 210], [600, 210], [600, 360], [850, 360], [850, 110], [905, 110]],
+          },
+          // Special maps. coins, speed, hp and range are multipliers: 2 means double.
+          candy: {
+            name: "🍭 Candy Land",
+            level: "Special: double coins, faster gummies",
+            coins: 2,
+            speed: 1.25,
+            tiles: ["#ffe0ef", "#ffd0e6"],
+            road: ["#a8438c", "#ff8cc6", "#ffc2e0"],
+            path: [[-30, 300], [150, 300], [150, 130], [330, 130], [330, 470], [530, 470], [530, 130], [700, 130], [700, 300], [850, 300], [850, 110], [905, 110]],
+          },
+          space: {
+            name: "🚀 Space Kitchen",
+            level: "Special: +30% range, tougher gummies",
+            range: 1.3,
+            hp: 1.3,
+            tiles: ["#1b1d3f", "#161834"],
+            road: ["#4b3a9c", "#8473e0", "#31285f"],
+            path: [[-30, 520], [760, 520], [760, 330], [130, 330], [130, 110], [905, 110]],
+          },
+          honey: {
+            name: "🍯 Honey Swamp",
+            level: "Special: sticky slow gummies, but very tough",
+            speed: 0.65,
+            hp: 1.6,
+            tiles: ["#d9e6a3", "#cfdd92"],
+            road: ["#a86a0c", "#f2ac1f", "#ffcf55"],
+            path: [[-30, 200], [300, 200], [300, 420], [560, 420], [560, 110], [905, 110]],
+          },
+        };
+        let mapKey = "kitchen",
+          PATH = MAPS[mapKey].path;
         const segs = [];
         let PLEN = 0;
-        for (let i = 0; i < PATH.length - 1; i++) {
-          const [x1, y1] = PATH[i],
-            [x2, y2] = PATH[i + 1],
-            l = Math.hypot(x2 - x1, y2 - y1);
-          segs.push({ x1, y1, x2, y2, l, s: PLEN });
-          PLEN += l;
+        function buildPath() {
+          segs.length = 0;
+          PLEN = 0;
+          for (let i = 0; i < PATH.length - 1; i++) {
+            const [x1, y1] = PATH[i],
+              [x2, y2] = PATH[i + 1],
+              l = Math.hypot(x2 - x1, y2 - y1);
+            segs.push({ x1, y1, x2, y2, l, s: PLEN });
+            PLEN += l;
+          }
         }
+        buildPath();
         function posAt(d) {
           for (const g of segs) {
             if (d <= g.s + g.l) {
@@ -881,7 +971,7 @@
             rate: 1.3,
             dmg: 3,
             desc: "Zaps several at once",
-            up: ["Popcorn setting", "Turbo defrost", "Overclocked magnetron"],
+            up: ["Oven", "Lava Oven", "Forge", "Fiery Forge"],
           },
         };
         // TWEAK ME: the Bakery makes money. income = coins it bakes every 3 seconds during a wave.
@@ -893,6 +983,17 @@
           dmg: 0,
           income: 10,
           desc: "Bakes coins",
+        };
+        // TWEAK ME: the Fork Magnet. It yanks armor and coins off gummies.
+        TT.fork = {
+          name: "Fork Magnet",
+          cost: 350,
+          range: 125,
+          rate: 1.2,
+          dmg: 2,
+          orb: "#ff5a5a",
+          desc: "Yanks armor and coins",
+          up: ["Sharper prongs", "Super magnet", "Mega pull", "Metal Maelstrom"],
         };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
@@ -916,9 +1017,14 @@
           pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
           toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
           freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
+          fork: { power: 11000, speed: 13000 }, // Metal Maelstrom, Magnet Scam
+          micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
         };
         const maxLvl = (t) =>
-          t.type === "bakery" || ULTIMATE[t.type] ? 4 : MAXL;
+          t.type === "bakery" ||
+          (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
+            ? 4
+            : MAXL;
         // Only one of each super upgrade at a time.
         const castleTaken = (t) =>
           !!ULTIMATE[t.type] &&
@@ -928,10 +1034,17 @@
           );
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
+          forklauncher: ["Quick fling", "Far fling", "Fork rain"],
+          vortex: ["Fast spin", "Wide aim", "Twin spin"],
+          frostmag: ["Quick frost", "Wide frost", "Frost frenzy"],
+          stormmag: ["Quick spark", "Long spark", "Spark storm"],
+          megamag: ["Quick pulse", "Huge field", "Pulse storm"],
+          piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
+          fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
           toaster: ["Spring loaded", "High launch", "Rapid toast", "Toast Tornado"],
           freezer: ["Cold breeze", "Wide freezer", "Frost fan", "Hailstorm"],
-          micro: ["Quick timer", "Big antenna", "Hyper heat"],
+          micro: ["Air Fry", "Heavy Duty", "Deep Fry", "Restaurant Chain"],
           gatling: ["Fast spin", "Long barrels", "Bullet blur"],
           megatoast: ["Quick pop", "Sky launch", "Toast frenzy"],
           blizzard: ["Gusty wind", "Far snow", "Whirlwind"],
@@ -962,6 +1075,78 @@
         const KEYS = Object.keys(TT);
         // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
         Object.assign(TT, {
+          forklauncher: {
+            name: "Fork Launcher",
+            base: "fork",
+            mix: ["fork", "pepper"],
+            orb: "#ff8a3d",
+            cost: 600,
+            range: 150,
+            rate: 0.5,
+            dmg: 5,
+            desc: "Flings forks that pin gummies in place",
+            up: ["Long forks", "Steel forks", "Pitchfork"],
+          },
+          vortex: {
+            name: "Vortex Toaster",
+            base: "fork",
+            mix: ["fork", "toaster"],
+            orb: "#b46bff",
+            cost: 600,
+            range: 165,
+            rate: 1.8,
+            dmg: 8,
+            desc: "Magnet toast sucks a crowd into a clump",
+            up: ["Stronger pull", "Heavy toast", "Black hole"],
+          },
+          frostmag: {
+            name: "Frost Magnet",
+            base: "fork",
+            mix: ["fork", "freezer"],
+            orb: "#7fe3ff",
+            cost: 600,
+            range: 135,
+            rate: 1,
+            dmg: 3,
+            desc: "Yanks, chills and freezes gummies solid",
+            up: ["Cold forks", "Deep chill", "Absolute zero"],
+          },
+          stormmag: {
+            name: "Lightning Magnet",
+            base: "fork",
+            mix: ["fork", "micro"],
+            orb: "#fff23d",
+            cost: 600,
+            range: 170,
+            rate: 1,
+            dmg: 6,
+            desc: "Lightning jumps along, hitting harder each jump",
+            up: ["High voltage", "Magnet coil", "Super charge"],
+          },
+          megamag: {
+            name: "Mega Magnet",
+            base: "fork",
+            mix: ["fork", "fork"],
+            orb: "#ff2f5e",
+            cost: 600,
+            range: 180,
+            rate: 1.4,
+            dmg: 6,
+            desc: "Pulls EVERY gummy in range backwards",
+            up: ["Bigger poles", "Iron grip", "Planet pull"],
+          },
+          piggy: {
+            name: "Piggy Magnet",
+            base: "fork",
+            mix: ["fork", "bakery"],
+            orb: "#ff9ccb",
+            cost: 600,
+            range: 140,
+            rate: 0.9,
+            dmg: 3,
+            desc: "Grabs big coins and saves up cookies",
+            up: ["Fat piggy", "Gold piggy", "Treasure hog"],
+          },
           iceshooter: {
             name: "Ice Shooter",
             base: "pepper",
@@ -1158,6 +1343,102 @@
             }
           }
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24, 0.18][L];
+          // TWEAK ME: the Microwave's Power path: Oven, Lava Oven, Forge, Fiery Forge.
+          if (t.type === "micro" && t.path === "power" && L >= 1) {
+            s.dmg = b.dmg * 2.5 * Math.pow(1.55, L); // way more damage
+            s.rate = 2; // slower
+            s.range = b.range * (1.2 + 0.1 * L);
+            s.splash = 70;
+            s.oven = true;
+            delete s.chains;
+            if (L >= 2) {
+              s.burn = s.dmg * 0.4;
+              s.lava = s.dmg * 0.5; // lava puddle damage every second
+            }
+            if (L >= 3) {
+              s.discount = 0.1; // 0.1 means 10% off
+              s.money = 0.25; // 25% more money
+            }
+            if (L >= 4) {
+              s.forge = true; // stops normal attacks
+              s.global = true; // discount everywhere
+              s.discount = 0.25;
+              s.money = 0.5;
+              s.range = 220;
+              s.lava = 150; // super hot
+              s.burn = 30; // burn given to nearby gadgets
+            }
+          }
+          // TWEAK ME: the Microwave's Speed path: Air Fry, Heavy Duty, Deep Fry, Restaurant Chain.
+          if (t.type === "micro" && t.path === "speed" && L >= 1) {
+            s.rate = b.rate * 0.4 * Math.pow(0.85, L - 1); // way faster
+            s.range = b.range * 0.85; // less range
+            s.chains = 6; // gummies zapped at once
+            if (L >= 2) {
+              s.chains = 24;
+              s.range = b.range * 1.25;
+            }
+            if (L >= 3) s.fry = true; // removes special powers
+            if (L >= 4) {
+              s.chains = Infinity;
+              s.rate = 0.1;
+              s.range = 2000; // the whole map
+              s.roundCookies = 10;
+              s.roundCoins = 200;
+            }
+          }
+          // TWEAK ME: Fork Magnet. pulls = gummies yanked at once, steal = coins grabbed from each.
+          if (t.type === "fork") {
+            s.pulls = 2 + L;
+            s.steal = 2 + L;
+            if (t.path === "power" && L >= 3) s.yank = 45; // drags gummies backwards
+            if (t.path === "speed" && L >= 3) s.steal *= 2; // coin vacuum
+            // TWEAK ME: Magnet Scam.
+            if (t.path === "speed" && L >= 4) {
+              s.scam = 1.5; // ALL cash is multiplied by this
+              s.steal *= 3; // this magnet grabs 3 times as much
+            }
+            // TWEAK ME: Metal Maelstrom.
+            if (t.path === "power" && L >= 4) {
+              s.range = 230;
+              s.rate = 0.8;
+              s.shards = 18; // bits of metal flung each time
+              s.shardDmg = 20;
+              s.shardStun = 1; // seconds
+            }
+          }
+          // TWEAK ME: the Fork Magnet fusions. Each one has its own special trick.
+          if (t.type === "forklauncher") {
+            s.pulls = 4 + L;
+            s.steal = 4 + L;
+            s.pin = 0.7 + 0.1 * L; // seconds a gummy is pinned
+          }
+          if (t.type === "vortex") {
+            s.pulls = 1;
+            s.steal = 4 + L;
+            s.vortex = 90 + 15 * L; // size of the sucking circle
+          }
+          if (t.type === "frostmag") {
+            s.pulls = 8 + 2 * L;
+            s.steal = 3 + L;
+            s.slow = 0.35 - 0.05 * L;
+            s.pin = 0.5 + 0.2 * L;
+          }
+          if (t.type === "stormmag") {
+            s.pulls = 7 + 2 * L;
+            s.steal = 4 + L;
+            s.jump = 0.3; // each jump hits 30% harder
+          }
+          if (t.type === "megamag") {
+            s.pulls = Infinity;
+            s.steal = 6 + 2 * L;
+            s.yank = 30 + 8 * L;
+          }
+          if (t.type === "piggy") {
+            s.pulls = 4 + L;
+            s.steal = 12 + 4 * L;
+            s.cookieEvery = 20 - 3 * L; // gummies robbed for 1 cookie
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -1166,7 +1447,8 @@
               s.hailStun = 3; // seconds everything stays frozen
             }
           }
-          if (t.type === "micro") s.chains = 2 + 2 * L;
+          if (t.type === "micro" && !s.oven && !(t.path === "speed" && L >= 1))
+            s.chains = 2 + 2 * L;
           if (t.type === "bakery") {
             const p = PATHS[t.path];
             s.every = p ? p.every[L - 1] : 3;
@@ -1197,14 +1479,22 @@
             s.splash = 70 * (1 + 0.2 * L);
             s.burn = s.dmg;
           }
+          if (s.range) s.range *= MAPS[mapKey].range || 1;
           return s;
         }
         // TWEAK ME: difficulty. Bigger numbers = harder.
         const HARD_HP = 1.3; // gummy toughness
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
         const HARD_SPEED = 1.2; // gummy speed
+        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1);
         // TWEAK ME: fusion prices. Stronger fusions cost more.
         const PRICES = {
+          forklauncher: 650,
+          vortex: 800,
+          frostmag: 700,
+          stormmag: 950,
+          megamag: 1100,
+          piggy: 750,
           gatling: 450,
           iceshooter: 500,
           blizzard: 550,
@@ -1220,13 +1510,32 @@
         const cheapest = (t) =>
           Math.min(
             ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
-              priceOf(t.type, k),
+              fuseCost(t, k),
             ),
           );
+        // A Forge makes things cheaper nearby. The Fiery Forge makes everything cheaper.
+        function cheaper(price, x, y) {
+          let off = 0;
+          for (const o of G.tw) {
+            const s = st(o);
+            if (s.discount && (s.global || Math.hypot(o.x - x, o.y - y) <= s.range))
+              off = Math.max(off, s.discount);
+          }
+          return Math.round(price * (1 - off));
+        }
+        // Extra money from the best Forge.
+        const moneyMult = () =>
+          (1 + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
+          Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
+        const fuseCost = (t, type) => cheaper(priceOf(t.type, type), t.x, t.y);
         const upCost = (t) =>
-          ULTIMATE[t.type] && t.lvl === 3
-            ? ULTIMATE[t.type][t.path]
-            : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
+          cheaper(
+            ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
+              ? ULTIMATE[t.type][t.path]
+              : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
+            t.x,
+            t.y,
+          );
         let best = 0;
         try {
           best = +localStorage.getItem("pantry-best") || 0;
@@ -1246,6 +1555,7 @@
             tw: [],
             pr: [],
             fx: [],
+            lava: [],
             sel: null,
             place: null,
             speed: G ? G.speed : 1,
@@ -1332,7 +1642,7 @@
         function mk(type, d) {
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1);
+            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1);
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -1360,11 +1670,19 @@
         }
         function endWave() {
           G.running = false;
+          for (const t of G.tw) {
+            const s = st(t);
+            if (!s.roundCoins) continue;
+            const coins = Math.round(s.roundCoins * moneyMult());
+            G.coins += coins;
+            G.lives += s.roundCookies;
+            G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + " +" + s.roundCookies + " cookies", life: 1.5, max: 1.5 });
+          }
           const bonus = 40 + G.wave * 6;
-          G.coins += bonus;
+          G.coins += Math.round(bonus * moneyMult());
           G.fx.push({
             k: "big",
-            s: "+" + bonus + " bonus",
+            s: "+" + Math.round(bonus * moneyMult()) + " bonus",
             life: 1.2,
             max: 1.2,
           });
@@ -1385,7 +1703,41 @@
           }
           if (G.auto) G.autoT = 1.2;
         }
+        const INTRO = $("mp").innerHTML;
+        // The main menu: pick a map, then start cooking.
+        function mainMenu() {
+          show("Gummies incoming", "", "Let's cook");
+          $("mp").innerHTML = INTRO;
+          $("msg").classList.add("main");
+          $("brand").hidden = $("maps").hidden = false;
+          drawMapButtons();
+        }
+        function drawMapButtons() {
+          const box = $("maps"),
+            chosen = mapKey;
+          box.innerHTML = "";
+          for (const [key, m] of Object.entries(MAPS)) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.dataset.map = key;
+            b.setAttribute("aria-pressed", String(key === chosen));
+            b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}</b><small>${m.level}</small>`;
+            loadMap(key);
+            b.querySelector("canvas").getContext("2d").drawImage(bg, 0, 0, 320, 200);
+            b.addEventListener("click", () => {
+              loadMap(key);
+              reset();
+              G.paused = true;
+              lastKey = "";
+              for (const o of box.children) o.setAttribute("aria-pressed", String(o === b));
+            });
+            box.appendChild(b);
+          }
+          loadMap(chosen);
+        }
         function show(t, p, b) {
+          $("msg").classList.remove("main");
+          $("brand").hidden = $("maps").hidden = true;
           $("mt").textContent = t;
           $("mp").textContent = p;
           $("mb").textContent = b;
@@ -1393,15 +1745,17 @@
           G.paused = true;
         }
         // ---------- combat
+        // A deep fried gummy loses its special powers (armor, healing, splitting, no-slow).
+        const power = (e, name) => !e.fried && ET[e.type][name];
         function hit(e, dmg) {
           if (e.dead) return;
-          if (ET[e.type].armor) dmg = Math.max(dmg * 0.34, dmg - 1);
+          if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
           e.hp -= dmg;
           e.flash = 0.08;
           if (e.hp <= 0) kill(e);
         }
         function chill(e, slow) {
-          if (ET[e.type].noslow) return;
+          if (power(e, "noslow")) return;
           e.slowT = 1.6;
           e.slowF = slow;
         }
@@ -1409,7 +1763,7 @@
           if (e.dead) return;
           e.dead = true;
           const T = ET[e.type];
-          G.coins += T.bounty;
+          G.coins += T.bounty * moneyMult() * (MAPS[mapKey].coins || 1);
           for (let i = 0; i < 10; i++) {
             const a = Math.random() * 6.28,
               v = 40 + Math.random() * 120;
@@ -1433,7 +1787,7 @@
             life: 0.7,
             max: 0.7,
           });
-          if (T.split)
+          if (T.split && !e.fried)
             for (let i = 0; i < (e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
               G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
           if (e.type === "boss") {
@@ -1469,7 +1823,10 @@
               const along = (o.x - t.x) * dx + (o.y - t.y) * dy,
                 side = Math.abs((o.y - t.y) * dx - (o.x - t.x) * dy);
               if (along > 0 && along < s.range && side < ET[o.type].r + 8)
-                hit(o, s.beam * 0.1);
+                {
+                  if (s.hot) ignite(o, s.burn);
+                  hit(o, s.beam * 0.1);
+                }
             }
             snd(1200, 0.05, "sawtooth", 0.015, 0.8);
           }
@@ -1515,6 +1872,32 @@
           G.shake = 0.4;
           snd(1600, 0.5, "sawtooth", 0.06, 0.3);
         }
+        function ignite(e, dps, time = 2) {
+          if (!dps || e.dead) return;
+          if (!(e.burnT > 0)) e.burnD = 0;
+          e.burnT = Math.max(time, e.burnT || 0);
+          e.burnD = Math.max(dps, e.burnD);
+        }
+        const puddle = (x, y, dps, life) => G.lava.push({ x, y, dps, life, r: 38 });
+        // Fiery Forge: no normal attack, it spits lava onto the track nearby.
+        function fieryForge(t, s, dt) {
+          t.spit = (t.spit || 0) - dt;
+          if (t.spit > 0 || !G.running) return;
+          const spots = [];
+          for (let d = 0; d < PLEN; d += 20) {
+            const [x, y] = posAt(d);
+            if (Math.hypot(x - t.x, y - t.y) <= s.range) spots.push([x, y]);
+          }
+          if (!spots.length) return;
+          t.spit = 0.5;
+          // every other spit aims at the front gummy
+          t.aimed = !t.aimed;
+          const e = t.aimed && firstIn(t.x, t.y, s.range);
+          const [x, y] = e ? [e.x, e.y] : spots[Math.floor(Math.random() * spots.length)];
+          puddle(x, y, s.lava, 5);
+          G.fx.push({ k: "zap", c: "#ff6a1f", x1: t.x, y1: t.y - 10, x2: x, y2: y, life: 0.2, max: 0.2 });
+          snd(90, 0.15, "sawtooth", 0.03, 1.8);
+        }
         function firstIn(x, y, r) {
           let b = null;
           for (const e of G.en) {
@@ -1545,7 +1928,7 @@
             if (e.dead) continue;
             const T = ET[e.type];
             // Sour gummies grow their health back, unless they are on fire.
-            if (T.regen && !(e.burnT > 0) && e.hp < e.max)
+            if (T.regen && !e.fried && !(e.burnT > 0) && e.hp < e.max)
               e.hp = Math.min(e.max, e.hp + T.regen * G.hpMul * dt);
             if (e.burnT > 0) {
               e.burnT -= dt;
@@ -1566,7 +1949,7 @@
               f = 0;
             }
             if (e.flash > 0) e.flash -= dt;
-            e.d += T.spd * HARD_SPEED * f * (1 - iceAge) * dt;
+            e.d += T.spd * gummySpeed() * f * (1 - iceAge) * dt;
             const [x, y] = posAt(e.d);
             if (Math.abs(x - e.x) > 0.01) e.dx = Math.sign(x - e.x);
             e.x = x;
@@ -1592,8 +1975,23 @@
               }
             }
           }
+          for (const l of G.lava) {
+            l.life -= dt;
+            for (const e of G.en)
+              if (!e.dead && Math.hypot(e.x - l.x, e.y - l.y) <= l.r + ET[e.type].r)
+                ignite(e, l.dps, 0.3);
+          }
+          G.lava = G.lava.filter((l) => l.life > 0);
+          const forges = G.tw.map((o) => [o, st(o)]).filter(([, s]) => s.forge);
           for (const t of G.tw) {
             const s = st(t);
+            // a Fiery Forge gives nearby gadgets burning attacks
+            if (!s.forge)
+              for (const [o, f] of forges)
+                if (Math.hypot(o.x - t.x, o.y - t.y) <= f.range) {
+                  s.burn = Math.max(s.burn || 0, f.burn);
+                  s.hot = true;
+                }
             t.cd -= dt;
             if (t.flash > 0) t.flash -= dt;
             // Bakeries only bake while a wave is running.
@@ -1601,7 +1999,7 @@
               t.icd = (t.icd || s.every || 3) - dt;
               if (t.icd <= 0) {
                 t.icd = s.every || 3;
-                G.coins += s.income || 0;
+                G.coins += (s.income || 0) * moneyMult();
                 G.lives += s.cookies || 0;
                 G.fx.push({
                   k: "txt",
@@ -1612,6 +2010,10 @@
                   max: 0.9,
                 });
               }
+            }
+            if (s.forge) {
+              fieryForge(t, s, dt);
+              continue;
             }
             if (s.hailEvery) hailstorm(t, s, dt);
             if (s.beam) {
@@ -1632,6 +2034,7 @@
                     tg: e,
                     ang: Math.atan2(e.y - t.y, e.x - t.x - dx),
                     pierce: 2,
+                    burn: s.hot ? s.burn : 0,
                     dmg: s.sideDmg,
                     hits: new Set(),
                     life: 1,
@@ -1640,7 +2043,7 @@
             }
             if (baseOf(t.type) === "bakery" || t.cd > 0) continue;
             const base = baseOf(t.type);
-            if (base === "pepper" || base === "toaster") {
+            if (base === "pepper" || base === "toaster" || s.oven) {
               const e = firstIn(t.x, t.y, s.range);
               if (!e) continue;
               t.ang = Math.atan2(e.y - t.y, e.x - t.x);
@@ -1669,11 +2072,12 @@
                   dur = Math.max(0.3, dist / 320);
                 const f = e.slowT > 0 ? e.slowF : 1;
                 const [tx, ty] = posAt(
-                  e.d + ET[e.type].spd * HARD_SPEED * f * dur,
+                  e.d + ET[e.type].spd * gummySpeed() * f * dur,
                 );
                 G.pr.push({
                   k: "toast",
-                  kind: t.type,
+                  kind: s.oven ? "fire" : t.type,
+                  lava: s.lava,
                   stun: s.stun,
                   chance: s.stunChance,
                   burn: s.burn,
@@ -1705,7 +2109,7 @@
 
                     const o = others[i - 1] || e;
 
-                    const [ox, oy] = posAt(o.d + ET[o.type].spd * HARD_SPEED * dur - (others[i - 1] ? 0 : i * 40));
+                    const [ox, oy] = posAt(o.d + ET[o.type].spd * gummySpeed() * dur - (others[i - 1] ? 0 : i * 40));
 
                     G.pr.push({ ...shot, sx: t.x + (i === 1 ? -20 : 20), tx: ox, ty: oy });
 
@@ -1723,10 +2127,11 @@
                   Math.hypot(e.x - t.x, e.y - t.y) > s.range + ET[e.type].r
                 )
                   continue;
-                if (!ET[e.type].noslow) {
+                if (!power(e, "noslow")) {
                   e.slowT = 1.6;
                   e.slowF = s.slow;
                 }
+                ignite(e, s.burn);
                 hit(e, s.dmg);
               }
               G.fx.push({
@@ -1763,9 +2168,74 @@
                   max: 0.16,
                 });
                 if (s.slow) chill(e, s.slow);
+                if (s.fry) e.fried = true;
+                ignite(e, s.burn);
                 hit(e, s.dmg);
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
+            } else if (base === "fork") {
+              const list = G.en
+                .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
+                .sort((a, b) => b.d - a.d)
+                .slice(0, s.pulls);
+              if (!list.length) continue;
+              t.cd = s.rate;
+              t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
+              // Vortex Toaster: suck everything near the front gummy into one clump
+              if (s.vortex) {
+                const front = list[0],
+                  spot = Math.max(0, front.d - 20);
+                for (const e of G.en)
+                  if (!e.dead && e !== front && Math.hypot(e.x - front.x, e.y - front.y) <= s.vortex) {
+                    if (!power(e, "noslow") && !(e.yankCd > G.t)) {
+                      e.yankCd = G.t + 4;
+                      e.d += (spot - e.d) * 0.8;
+                    }
+                    list.push(e);
+                  }
+                G.fx.push({ k: "ring", x: front.x, y: front.y, r: s.vortex, c: "180,107,255", life: 0.45, max: 0.45 });
+              }
+              let from = [t.x, t.y - 8],
+                jumps = 0;
+              for (const e of list) {
+                e.stripped = true; // armor yanked off
+                // each gummy can only be robbed once
+                if (!e.robbed) {
+                  e.robbed = true;
+                  const loot = Math.round(s.steal * moneyMult() * (MAPS[mapKey].coins || 1));
+                  G.coins += loot;
+                  if (s.cookieEvery && (t.robbed = (t.robbed || 0) + 1) >= s.cookieEvery) {
+                    t.robbed = 0;
+                    G.lives++;
+                    G.fx.push({ k: "txt", x: t.x, y: t.y - 34, s: "+1 cookie", life: 1, max: 1 });
+                  }
+                  G.fx.push({ k: "txt", x: e.x, y: e.y - 18, s: "+$" + loot, life: 0.7, max: 0.7 });
+                }
+                if (s.pin && !power(e, "noslow") && !(e.stunCd > 0)) {
+                  e.stunT = s.pin;
+                  e.stunCd = s.pin + 2;
+                }
+                if (s.slow) chill(e, s.slow);
+                if (s.yank && !power(e, "noslow") && !(e.yankCd > G.t)) {
+                  e.yankCd = G.t + 4;
+                  e.d = Math.max(0, e.d - s.yank);
+                }
+                G.fx.push({ k: "zap", c: TT[t.type].orb, x1: from[0], y1: from[1], x2: e.x, y2: e.y, life: 0.18, max: 0.18 });
+                // Lightning Magnet: the spark jumps from gummy to gummy
+                if (s.jump) from = [e.x, e.y];
+                ignite(e, s.burn);
+                hit(e, s.dmg * (1 + (s.jump || 0) * jumps++));
+              }
+              // Metal Maelstrom: fling metal in every direction
+              if (s.shards) {
+                t.spin = (t.spin || 0) + 0.17;
+                for (let i = 0; i < s.shards; i++) {
+                  const a = t.spin + (i * 6.283) / s.shards;
+                  G.pr.push({ k: "pel", kind: "metal", x: t.x, y: t.y, ang: a, rot: a, pierce: 4, dmg: s.shardDmg, stun: s.shardStun, burn: s.hot ? s.burn : 0, hits: new Set(), life: 0.7 });
+                }
+                G.shake = Math.max(G.shake, 0.08);
+              }
+              snd(700, 0.1, "triangle", 0.04, 0.5);
             }
           }
           for (const p of G.pr) {
@@ -1801,6 +2271,10 @@
                 if (Math.hypot(e.x - p.x, e.y - p.y) < ET[e.type].r + 5) {
                   p.hits.add(e.id);
                   if (p.slow) chill(e, p.slow);
+                  if (p.stun && !power(e, "noslow") && !(e.stunCd > 0)) {
+                    e.stunT = p.stun;
+                    e.stunCd = p.stun + 2;
+                  }
                   if (p.burn) {
                     e.burnT = Math.max(1.5, e.burnT || 0);
                     e.burnD = Math.max(p.burn, e.burnD || 0);
@@ -1833,6 +2307,7 @@
               p.y = p.sy + (p.ty - p.sy) * k - Math.sin(Math.PI * k) * 60;
               if (k >= 1) {
                 p.dead = true;
+                if (p.lava) puddle(p.tx, p.ty, p.lava, 4);
                 for (const e of G.en)
                   if (
                     !e.dead &&
@@ -1842,7 +2317,7 @@
                     // After a stun a gummy gets a short break, so it can't be frozen forever.
                     if (
                       p.stun &&
-                      !ET[e.type].noslow &&
+                      !power(e, "noslow") &&
                       !(e.stunCd > 0) &&
                       Math.random() < (p.chance || 1)
                     ) {
@@ -1916,16 +2391,19 @@
         const bg = document.createElement("canvas");
         bg.width = W * S;
         bg.height = H * S;
-        {
-          const c = bg.getContext("2d");
-          c.scale(S, S);
+        function drawBg() {
+          const c = bg.getContext("2d"),
+            theme = MAPS[mapKey];
+          c.setTransform(S, 0, 0, S, 0, 0);
           const ts = 40;
           for (let y = 0; y < H; y += ts)
             for (let x = 0; x < W; x += ts) {
-              c.fillStyle = ((x + y) / ts) % 2 ? "#cde7da" : "#c1dfd0";
+              c.fillStyle = theme.tiles[((x + y) / ts) % 2];
               c.fillRect(x, y, ts, ts);
             }
-          c.strokeStyle = "rgba(255,255,255,.6)";
+          c.strokeStyle = mapKey === "space"
+            ? "rgba(150,160,255,.18)"
+            : mapKey === "volcano" ? "rgba(255,140,60,.18)" : "rgba(255,255,255,.6)";
           c.lineWidth = 2;
           for (let x = 0; x <= W; x += ts) {
             c.beginPath();
@@ -1953,15 +2431,15 @@
           c.stroke();
           c.restore();
           trace();
-          c.strokeStyle = "#9a6234";
+          c.strokeStyle = theme.road[0];
           c.lineWidth = 58;
           c.stroke();
           trace();
-          c.strokeStyle = "#cf9358";
+          c.strokeStyle = theme.road[1];
           c.lineWidth = 50;
           c.stroke();
           trace();
-          c.strokeStyle = "#d9a46c";
+          c.strokeStyle = theme.road[2];
           c.lineWidth = 30;
           c.stroke();
           trace();
@@ -1986,6 +2464,13 @@
             c.restore();
           }
         }
+        function loadMap(key) {
+          mapKey = key;
+          PATH = MAPS[key].path;
+          buildPath();
+          drawBg();
+        }
+        drawBg();
         // Each mixed gadget has its very own look.
         function drawMix(c, type, ang, x, y, hot) {
           const box = (color, a, b, w, h, r) => {
@@ -2015,7 +2500,84 @@
           c.beginPath();
           c.ellipse(2, 17, 24, 8, 0, 0, 7);
           c.fill();
-          if (type === "iceshooter") {
+          if (TT[type].base === "fork") {
+            // all magnet fusions: a big horseshoe, plus their own extra bits
+            const color = TT[type].orb;
+            const fork = (a, b, turn, long = 18) => {
+              c.save();
+              c.translate(a, b);
+              c.rotate(turn);
+              box("#d3d8df", 0, -1.5, long, 3, 1);
+              box("#d3d8df", long - 2, -5, 3, 10, 1);
+              for (const y of [-5, -1, 3]) box("#d3d8df", long, y, 8, 2, 1);
+              c.restore();
+            };
+            const horseshoe = (size) => {
+              c.save();
+              c.rotate(ang);
+              c.strokeStyle = color;
+              c.lineWidth = size * 0.7;
+              c.beginPath();
+              c.arc(0, 0, size, Math.PI / 2, Math.PI * 1.5);
+              c.stroke();
+              for (const y of [-size * 1.35, size * 0.65]) {
+                box(color, 0, y, 8, size * 0.7, 0);
+                box("#fff", 8, y, 5, size * 0.7, 0);
+              }
+              c.restore();
+            };
+            dot("#3a3640", 0, 2, 19);
+            if (type === "forklauncher") {
+              for (const turn of [-0.5, 0, 0.5]) fork(0, 0, ang + turn, 22);
+              horseshoe(9);
+              dot("#2b2320", 0, 0, 4);
+            } else if (type === "vortex") {
+              box("#c9d1dc", -17, -9, 34, 24, 8);
+              c.strokeStyle = color;
+              c.lineWidth = 3;
+              for (let i = 0; i < 3; i++) {
+                c.beginPath();
+                c.arc(0, -8, 8 + i * 6, time * (6 - i) + i, time * (6 - i) + i + 4);
+                c.stroke();
+              }
+              dot("#1a0b2e", 0, -8, 7);
+            } else if (type === "frostmag") {
+              horseshoe(11);
+              for (let i = 0; i < 6; i++) {
+                const a = i * 1.047 + time * 0.7;
+                spike("#e8fbff", Math.cos(a - 0.2) * 18, Math.sin(a - 0.2) * 18, Math.cos(a) * 30, Math.sin(a) * 30, Math.cos(a + 0.2) * 18, Math.sin(a + 0.2) * 18);
+              }
+              dot("#fff", 0, 0, 4);
+            } else if (type === "stormmag") {
+              box("#6b6f7c", -3, -34, 6, 30, 2);
+              for (const y of [-14, -21, -28]) box("#c9772b", -9, y, 18, 4, 2);
+              dot(color, 0, -36, 7 + Math.sin(time * 14) * 2);
+              horseshoe(10);
+              for (const side of [-1, 1]) spike(color, side * 18, -22, side * 32, -12, side * 21, -9);
+            } else if (type === "megamag") {
+              c.strokeStyle = "rgba(255,47,94,.5)";
+              c.lineWidth = 2;
+              for (let i = 0; i < 3; i++) {
+                c.beginPath();
+                c.arc(0, 0, 34 - ((time * 22 + i * 7) % 21), 0, 7);
+                c.stroke();
+              }
+              horseshoe(16);
+              dot("#ffd740", 0, 0, 5);
+            } else {
+              // piggy bank holding a little magnet
+              dot(color, 0, 2, 18);
+              spike(color, -17, -6, -14, -22, -4, -13);
+              spike(color, 17, -6, 14, -22, 4, -13);
+              dot("#ff6fae", 0, 7, 8);
+              dot("#7a2350", -3, 7, 2);
+              dot("#7a2350", 3, 7, 2);
+              dot("#2b2320", -7, -4, 2.5);
+              dot("#2b2320", 7, -4, 2.5);
+              dot("#ffd740", 0, -22 - Math.abs(Math.sin(time * 4)) * 7, 6);
+              box("#7a2350", -6, -15, 12, 3, 1);
+            }
+          } else if (type === "iceshooter") {
             for (let i = 0; i < 6; i++) {
               c.save();
               c.rotate((i * Math.PI) / 3);
@@ -2202,6 +2764,38 @@
           }
         }
         const ART = {
+          fork: {
+            power: [
+              () => both((s) => P("#d3d8df", s * 16, 8, s * 30, 2, s * 18, 18)),
+              () => O("#e2453c", 0, 0, 24, 3),
+              () => orbit(4, 30, 24, 0, 4, (x, y) => (B("#e2453c", x - 4, y - 4, 8, 5), B("#fff", x - 4, y + 1, 8, 3))),
+              () => {
+                // metal maelstrom: whirling steel storm
+                [28, 38].forEach((r, i) => O("rgba(150,165,190,.65)", wave(9 + i * 3, 3), -4, r, 3));
+                orbit(9, 42, 30, -4, 9, (x, y, i) => (i % 2 ? B("#c9d1dc", x - 7, y - 2, 14, 4) : P("#8a94a3", x - 5, y + 5, x, y - 7, x + 5, y + 5)));
+                both((s) => P("#fff23d", s * 14, -26, s * 26, -44, s * 22, -30, s * 33, -34, s * 16, -16));
+              },
+            ],
+            speed: [
+              () => both((s) => L("#4db8ff", 3, s * 18, -6, s * 30, -12)),
+              () => O("#4db8ff", 0, 0, 24 + ((G.t * 18) % 12), 1.5),
+              () => orbit(5, 32, 22, 0, -5, (x, y) => (D("#ffd23f", x, y, 5), D("#c98a1f", x, y, 2))),
+              () => {
+                // magnet scam: sneaky top hat, mask, money bags and flying bills
+                B("#1f1b24", -20, -23, 40, 6);
+                B("#1f1b24", -12, -45, 24, 23);
+                B("#3f9b3f", -12, -29, 24, 5);
+                B("#1f1b24", -13, -12, 26, 7);
+                both((s) => {
+                  D("#fff", s * 6, -8.5, 2.5);
+                  D("#c9a05b", s * 31, 14, 11);
+                  B("#8a5a2b", s * 31 - 5, 0, 10, 5);
+                  B("#3f9b3f", s * 31 - 1.5, 9, 3, 11);
+                });
+                orbit(4, 44, 30, -6, 3, (x, y) => (B("#7ed67e", x - 8, y - 5, 16, 10), D("#2f7d32", x, y, 3)));
+              },
+            ],
+          },
           pepper: {
             power: [
               () => both((s) => D("#2b2320", s * 20, 8, 6)),
@@ -2326,6 +2920,19 @@
                 O("#ff4d4d", 0, -30, 9, 4);
                 D("#ffd23f", 0, -30, 4 + wave(10, 2));
               },
+              () => {
+                // fiery forge: dark stone furnace, glowing mouth, chimneys, anvil
+                B("#3a2f2d", -28, 8, 56, 18);
+                B("#ff6a1f", -12, 13, 24, 11);
+                B("#ffd23f", -6, 17, 12, 7 + wave(9, 2));
+                both((s) => {
+                  B("#3a2f2d", s * 31 - 7, -30, 14, 44);
+                  B("#ff3b3b", s * 31 - 9, -34, 18, 6);
+                  D("#ffb02e", s * 31, -42 - ((G.t * 22 + s * 7 + 14) % 14), 5);
+                });
+                B("#8a8f98", -10, -24, 20, 6);
+                B("#8a8f98", -4, -19, 8, 5);
+              },
             ],
             speed: [
               () => L("#4a4650", 3, -8, -15, -16, -30),
@@ -2334,6 +2941,17 @@
                 L("#4a4650", 3, 12, -24, 8, -15);
               },
               () => [0, 1, 2].forEach((i) => O("#4db8ff", 0, -4, 25 + ((G.t * 20 + i * 6) % 18), 1.5)),
+              () => {
+                // restaurant chain: striped awning, golden chain, neon sign
+                B("#7a1f1f", -27, -33, 54, 8);
+                [-27, -18, -9, 0, 9, 18].forEach((x, i) => {
+                  B(i % 2 ? "#fff" : "#e2453c", x, -26, 9, 9);
+                  D(i % 2 ? "#fff" : "#e2453c", x + 4.5, -17, 4.5);
+                });
+                B("#2b2320", -17, -50, 34, 15);
+                [-9, 0, 9].forEach((x, i) => D((Math.floor(G.t * 5) + i) % 3 ? "#ffd23f" : "#fff", x, -42.5, 3.5));
+                orbit(10, 37, 28, 0, 3, (x, y) => O("#ffd23f", x, y, 4, 2));
+              },
             ],
           },
           bakery: {
@@ -2514,6 +3132,7 @@
             ],
           },
         };
+        for (const k of Object.keys(TT)) if (TT[k].base === "fork") ART[k] = ART.fork;
         // Draws the upgrade parts a gadget has earned so far.
         function drawParts(t, c = cx) {
           if (!t.path) return;
@@ -2610,6 +3229,30 @@
             c.moveTo(8, -16);
             c.lineTo(16, -16);
             c.stroke();
+          } else if (type === "fork") {
+            // red horseshoe magnet with a fork pointing at the gummy
+            c.fillStyle = "#4a4650";
+            c.beginPath();
+            c.arc(0, 2, 15, 0, 7);
+            c.fill();
+            c.save();
+            c.rotate(ang);
+            c.strokeStyle = "#e2453c";
+            c.lineWidth = 8;
+            c.beginPath();
+            c.arc(0, 0, 10, Math.PI / 2, Math.PI * 1.5);
+            c.stroke();
+            c.fillStyle = "#e2453c";
+            c.fillRect(0, -14, 8, 8);
+            c.fillRect(0, 6, 8, 8);
+            c.fillStyle = "#fff";
+            c.fillRect(8, -14, 4, 8);
+            c.fillRect(8, 6, 4, 8);
+            c.fillStyle = "#d3d8df";
+            c.fillRect(-6, -1.5, 20, 3);
+            for (const y of [-5, -1, 3]) c.fillRect(13, y, 9, 2);
+            c.fillRect(12, -5, 3, 10);
+            c.restore();
           } else {
             c.fillStyle = "#f1f0ec";
             rr(c, -20, -14, 40, 28, 6);
@@ -2670,12 +3313,19 @@
           cx.beginPath();
           cx.ellipse(0, r * 0.3, r * 0.85, r * 0.5, 0, 0, Math.PI);
           cx.fill();
-          if (T.armor) {
+          if (T.armor && !e.fried && !e.stripped) {
             cx.strokeStyle = "rgba(255,255,255,.9)";
             cx.lineWidth = 2.5;
             cx.beginPath();
             cx.ellipse(0, 0, r - 2, r * 0.92 - 2, 0, 0, 7);
             cx.stroke();
+          }
+          if (e.fried) {
+            // golden crispy coating
+            cx.fillStyle = "rgba(190,120,20,.55)";
+            cx.beginPath();
+            cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
+            cx.fill();
           }
           cx.fillStyle = "rgba(255,255,255,.55)";
           cx.beginPath();
@@ -2932,6 +3582,16 @@
               (Math.random() - 0.5) * 8 * G.shake,
             );
           cx.drawImage(bg, 0, 0, W, H);
+          for (const l of G.lava) {
+            cx.globalAlpha = Math.min(0.85, l.life);
+            for (const [color, size] of [["#b3260f", 1], ["#ff6a1f", 0.72], ["#ffd23f", 0.3 + Math.sin(G.t * 8 + l.x) * 0.08]]) {
+              cx.fillStyle = color;
+              cx.beginPath();
+              cx.ellipse(l.x, l.y, l.r * size, l.r * size * 0.65, 0, 0, 7);
+              cx.fill();
+            }
+            cx.globalAlpha = 1;
+          }
           const ring = (x, y, r, f, s) => {
             cx.beginPath();
             cx.arc(x, y, r, 0, 7);
@@ -2980,7 +3640,7 @@
           if (G.fusing && G.sel)
             for (const t of G.tw) {
               if (!canFuse(G.sel, t)) continue;
-              const price = priceOf(G.sel.type, t.type);
+              const price = fuseCost(G.sel, t.type);
               cx.font = "800 16px Nunito, sans-serif";
               cx.textAlign = "center";
               cx.lineWidth = 4;
@@ -3008,6 +3668,16 @@
               cx.fill();
               cx.fillStyle = "#3f9b3f";
               cx.fillRect(p.x - 2, p.y - 15, 4, 7);
+            } else if (p.kind === "metal") {
+              cx.save();
+              cx.translate(p.x, p.y);
+              cx.rotate(p.ang + G.t * 18);
+              cx.fillStyle = "#6b7380";
+              cx.fillRect(-9, -3, 18, 6);
+              cx.fillStyle = "#e6ebf2";
+              cx.fillRect(-9, -3, 18, 2.5);
+              cx.fillRect(7, -6, 3, 12);
+              cx.restore();
             } else if (p.k === "pel") {
               cx.fillStyle = p.homing ? "#1677d9" : "#2b2320";
               cx.beginPath();
@@ -3123,7 +3793,7 @@
             cx.globalAlpha = 1;
           }
           if (G.place && ptr) {
-            const ok = valid(ptr.x, ptr.y) && G.coins >= TT[G.place].cost;
+            const ok = valid(ptr.x, ptr.y) && G.coins >= cheaper(TT[G.place].cost, ptr.x, ptr.y);
             ring(
               ptr.x,
               ptr.y,
@@ -3172,8 +3842,11 @@
           $("wave").textContent = G.wave;
           $("best").textContent = best;
           for (const b of shopBtns) {
-            b.disabled =
-              G.coins < TT[b.dataset.t].cost && G.place !== b.dataset.t;
+            // the shop shows the price after a Fiery Forge discount
+            const cost = cheaper(TT[b.dataset.t].cost, -9999, -9999),
+              label = b.querySelector(".p");
+            if (label.textContent !== "$" + cost) label.textContent = "$" + cost;
+            b.disabled = G.coins < cost && G.place !== b.dataset.t;
             b.classList.toggle("on", G.place === b.dataset.t);
           }
           const go = $("go");
@@ -3196,6 +3869,7 @@
                   t.id,
                   t.lvl,
                   G.coins >= upCost(t),
+                  upCost(t),
                   t.fused,
                   G.fusing,
                   G.sel && Math.floor(G.coins / 50),
@@ -3260,7 +3934,7 @@
           const items = upNames(t, path)
             .map((name, i) => {
               const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
-              const price = upCost({ type: t.type, lvl: i, path });
+              const price = upCost({ type: t.type, lvl: i, path, x: t.x, y: t.y });
               return `<li><span>${mark} ${name}<small>${upDesc(t.type, path, i)}</small></span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
             })
             .join("");
@@ -3287,7 +3961,7 @@
           else if (s.dmg)
             rows.push(
               ["Damage", s.dmg.toFixed(1)],
-              ["Range", Math.round(s.range)],
+              ["Range", s.range >= 2000 ? "Everywhere" : Math.round(s.range)],
               ["Shots per sec", (1 / s.rate).toFixed(1)],
             );
           if (s.income)
@@ -3301,10 +3975,24 @@
           if (s.stunChance) rows.push(["Stun chance", Math.round(s.stunChance * 100) + "%"]);
           if (s.sideRate) rows.push(["Side shakers", 2]);
           if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
+          if (s.discount) rows.push([s.global ? "Discount everywhere" : "Discount nearby", Math.round(s.discount * 100) + "%"]);
+          if (s.money) rows.push(["Extra money", Math.round(s.money * 100) + "%"]);
+          if (s.lava) rows.push(["Lava per sec", Math.round(s.lava)]);
+          if (s.pulls) rows.push(["Yanks at once", s.pulls === Infinity ? "ALL" : s.pulls], ["Coins grabbed", "$" + s.steal]);
+          if (s.yank) rows.push(["Drags back", "Yes"]);
+          if (s.scam) rows.push(["ALL cash", s.scam + "x"]);
+          if (s.shards) rows.push(["Metal bits", s.shards], ["Metal damage", s.shardDmg], ["Stuns for", s.shardStun + "s"]);
+          if (s.pin) rows.push(["Pins for", s.pin.toFixed(1) + "s"]);
+          if (s.vortex) rows.push(["Suck circle", s.vortex]);
+          if (s.jump) rows.push(["Harder per jump", s.jump * 100 + "%"]);
+          if (s.cookieEvery) rows.push(["1 cookie per", s.cookieEvery + " robbed"]);
           if (s.iceAge) rows.push(["Slows ALL gummies", s.iceAge * 100 + "%"]);
           if (s.hailEvery) rows.push(["Hailstorm every", s.hailEvery + "s"]);
           if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
-          if (s.chains) rows.push(["Targets", s.chains]);
+          if (s.chains) rows.push(["Targets", s.chains === Infinity ? "ALL" : s.chains]);
+          if (s.fry) rows.push(["Deep fry", "Yes"]);
+          if (s.roundCoins)
+            rows.push(["Every round", "$" + s.roundCoins + " + " + s.roundCookies + " cookies"]);
           if (s.stun) rows.push(["Stuns for", s.stun.toFixed(1) + "s"]);
           if (s.burn) rows.push(["Burn per sec", s.burn.toFixed(1)]);
           return `<dl>${rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`;
@@ -3322,6 +4010,22 @@
           "pepper speed 4": "Solid plasma beam, then a giant explosion, then reload",
           "toaster power 4": "A fortress! 3 huge burning loaves at once",
           "toaster speed 4": "A tornado of toast: 2 at once, super fast",
+          "micro power 1": "Lobs fireballs: slower, WAY more damage, range and splash",
+          "micro power 2": "Burns gummies and leaves lava on the track",
+          "micro power 3": "Cheaper prices nearby and 25% more money",
+          "fork power 1": "Sharper: more damage, yanks 1 more gummy",
+          "fork power 2": "Stronger magnet: even more damage and coins",
+          "fork power 3": "Mega pull: drags gummies backwards!",
+          "fork power 4": "Metal Maelstrom: flings metal everywhere and stuns gummies",
+          "fork speed 4": "Magnet Scam: 1.5x cash from everything, 3x from this magnet",
+          "fork speed 1": "Yanks faster, 1 more gummy",
+          "fork speed 2": "Bigger magnet field, more gummies",
+          "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
+          "micro speed 1": "Zaps 6 at once, way faster, but less range",
+          "micro speed 2": "Zaps 24 at once with more range",
+          "micro speed 3": "Deep fries gummies: their special powers are gone",
+          "micro speed 4": "Zaps EVERY gummy anywhere, super fast, +$200 and +10 cookies a round",
+          "micro power 4": "Spews super lava, nearby gadgets burn, 25% off everywhere",
           "freezer power 4": "Ice Age: EVERY gummy on the map is slower",
           "freezer speed 4": "Hailstorm freezes everything, even bosses",
         };
@@ -3345,6 +4049,9 @@
           if (b.chains > a.chains) list.push("+" + (b.chains - a.chains) + " targets");
           if (b.slow < a.slow) list.push("slows more");
           if (b.stun > a.stun) list.push("longer stun");
+          if (b.pulls > a.pulls) list.push("yanks more gummies");
+          if (b.steal > a.steal) list.push("more coins");
+          if (b.pin > a.pin) list.push("longer pin");
           if (b.burn > a.burn) list.push("hotter burn");
           return list.join(", ");
         }
@@ -3370,10 +4077,10 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name} for $${priceOf(t.type, k)}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name} for $${fuseCost(t, k)}</small><small>${mixOf(t.type, k) && TT[mixOf(t.type, k)].base === "fork" ? TT[mixOf(t.type, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
-                `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= priceOf(t.type, o.type)) ? "" : "disabled"}>Choose partner</button>`;
+                `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
           menu.innerHTML =
             `<header><canvas width="160" height="160"></canvas><div><h2>${T.name}</h2><span class="pips">${pips(t)}</span><p>Coins: $${Math.floor(G.coins)}</p></div><button data-act="close">✕</button></header>` +
             `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
@@ -3473,7 +4180,7 @@
           b.blur();
           reset();
           lastKey = "";
-          $("msg").hidden = true;
+          mainMenu();
         });
         $("go").addEventListener("click", () => {
           audioInit();
@@ -3496,6 +4203,8 @@
           if (G.over) {
             reset();
             lastKey = "";
+            mainMenu(); // pick a map for the next game
+            return;
           }
           G.paused = false;
           if (G.won && G.auto) G.autoT = 1;
@@ -3526,7 +4235,8 @@
         // Puts a gadget down if the spot is free and there are enough coins.
         function tryPlace(type, x, y, keep, say) {
           const T = TT[type];
-          if (!valid(x, y) || G.coins < T.cost) {
+          const cost = cheaper(T.cost, x, y);
+          if (!valid(x, y) || G.coins < cost) {
             snd(120, 0.08, "square", 0.03);
             buzz([20, 40, 20]);
             if (say)
@@ -3534,13 +4244,13 @@
                 k: "txt",
                 x,
                 y,
-                s: G.coins < T.cost ? "Need more coins" : "Not here",
+                s: G.coins < cost ? "Need more coins" : "Not here",
                 life: 0.9,
                 max: 0.9,
               });
             return false;
           }
-          G.coins -= T.cost;
+          G.coins -= cost;
           G.tw.push({
             id: G.nid++,
             type,
@@ -3550,7 +4260,7 @@
             cd: 0,
             ang: 0,
             flash: 0,
-            spent: T.cost,
+            spent: cost,
           });
           snd(520, 0.1, "triangle", 0.06, 1.4);
           buzz(15);
@@ -3664,15 +4374,20 @@
             if (
               near &&
               canFuse(a, near) &&
-              G.coins >= priceOf(a.type, near.type)
+              G.coins >= fuseCost(a, near.type)
             ) {
-              const price = priceOf(a.type, near.type);
+              const price = fuseCost(a, near.type);
               G.coins -= price;
               a.type = mixOf(a.type, near.type);
               a.cd = 0;
               a.spent += near.spent + price;
               if (near.lvl > a.lvl) a.path = near.path;
               a.lvl = Math.max(a.lvl, near.lvl);
+              if (TT[a.type].base === "fork") {
+                if (a.path === "coin") a.path = "power";
+                if (a.path === "cookie") a.path = "speed";
+                a.lvl = Math.min(a.lvl, MAXL);
+              }
               a.fused = true;
               G.tw = G.tw.filter((x) => x !== near);
               snd(880, 0.3, "sawtooth", 0.06, 2);
@@ -3747,6 +4462,7 @@
         addEventListener("pointerdown", keepAwake);
         document.addEventListener("visibilitychange", keepAwake);
         reset();
+        mainMenu();
         let last = performance.now();
         function loop(n) {
           const dt = Math.min(0.05, (n - last) / 1000);
