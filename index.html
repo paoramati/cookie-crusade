@@ -672,7 +672,7 @@
               display: none;
             }
             .shop {
-              grid-template-columns: repeat(3, minmax(0, 1fr));
+              grid-template-columns: repeat(4, minmax(0, 1fr));
               gap: 5px;
             }
             .shop button {
@@ -744,7 +744,7 @@
           </p>
           <p class="hint only-mouse">
             Tap a placed gadget for its popup, double-tap for the full menu.
-            Keys: 1 to 6 pick a gadget, Space starts a wave, Esc cancels. Clear
+            Keys: 1 to 7 pick a gadget, Space starts a wave, Esc cancels. Clear
             wave 30 to win, then keep going.
           </p>
         </aside>
@@ -1016,6 +1016,17 @@
           desc: "Yanks armor and coins",
           up: ["Sharper prongs", "Super magnet", "Mega pull", "Metal Maelstrom"],
         };
+        // TWEAK ME: the Blender. It spins and chops every gummy close by, nonstop.
+        TT.blender = {
+          name: "Blender",
+          cost: 400,
+          range: 75,
+          rate: 0.2,
+          dmg: 0.8,
+          orb: "#b45cff",
+          desc: "Chops everything close",
+          up: ["Sharp blades", "Smoothie goo", "Mega blender"],
+        };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
           coin: {
@@ -1061,6 +1072,7 @@
           stormmag: ["Quick spark", "Long spark", "Spark storm"],
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
+          blender: ["Turbo spin", "Wide jug", "Fruit tornado"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
           toaster: ["Spring loaded", "High launch", "Rapid toast", "Toast Tornado"],
@@ -1501,6 +1513,13 @@
               s.nukeDmg = 6000;
               delete s.pierce;
             }
+          }
+          // TWEAK ME: Blender.
+          if (t.type === "blender") {
+            s.chop = true;
+            if (t.path === "power" && L >= 2) s.slow = 0.55; // smoothie goo is sticky
+            if (t.path === "power" && L >= 3) s.dmg *= 2; // mega blender
+            if (t.path === "speed" && L >= 3) s.yank = 25; // fruit tornado throws gummies back
           }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
@@ -2352,6 +2371,22 @@
                 hit(e, s.dmg);
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
+            } else if (base === "blender") {
+              const list = G.en.filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r);
+              if (!list.length) continue;
+              t.cd = s.rate;
+              t.whirl = G.t + 0.35; // blades spin fast for a moment
+              for (const e of list) {
+                if (s.slow) chill(e, s.slow);
+                if (s.yank && !power(e, "noslow") && !(e.yankCd > G.t)) {
+                  e.yankCd = G.t + 3;
+                  e.d = Math.max(0, e.d - s.yank);
+                }
+                ignite(e, s.burn);
+                hit(e, s.dmg);
+                G.fx.push({ k: "drop", x: e.x, y: e.y, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, c: ["#b45cff", "#ff5fa2", "#ffd23f"][e.id % 3], r: 2.5, life: 0.25, max: 0.25 });
+              }
+              snd(90 + Math.random() * 40, 0.07, "sawtooth", 0.015, 1.4);
             } else if (base === "fork") {
               const list = G.en
                 .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
@@ -2973,6 +3008,23 @@
           }
         }
         const ART = {
+          blender: {
+            power: [
+              () => both((s) => P("#e6ebf2", s * 17, 0, s * 33, -7, s * 25, 6, s * 35, 11, s * 17, 12)),
+              () => [-18, -4, 11].forEach((x, i) => D("#b45cff", x, 21 + wave(6 + i, 2), 6)),
+              () => {
+                B("#e2453c", -20, -33, 40, 9);
+                both((s) => P("#e2453c", s * 9, -33, s * 24, -46, s * 20, -30));
+                D("#fff23d", 0, -28, 3);
+              },
+            ],
+            speed: [
+              () => both((s) => L("#4db8ff", 3, s * 19, -12, s * 31, -8)),
+              () => O("rgba(200,235,255,.9)", 0, -2, 27, 3),
+              () =>
+                orbit(8, 40, 28, -4, 11, (x, y, i) => D(["#ff3b3b", "#ffd23f", "#7ed67e", "#ff9f2e"][i % 4], x, y, 5)),
+            ],
+          },
           fork: {
             power: [
               () => both((s) => P("#d3d8df", s * 16, 8, s * 30, 2, s * 18, 18)),
@@ -3458,6 +3510,43 @@
             c.moveTo(8, -16);
             c.lineTo(16, -16);
             c.stroke();
+          } else if (type === "blender") {
+            const time = G ? G.t : 0,
+              near = G && G.tw.find((o) => o.type === "blender" && o.x === x && o.y === y),
+              spin = time * (near && near.whirl > time ? 22 : 3);
+            c.fillStyle = "#4a4650";
+            rr(c, -15, 6, 30, 12, 4);
+            c.fill();
+            c.fillStyle = "#ffd23f";
+            c.beginPath();
+            c.arc(0, 12, 3, 0, 7);
+            c.fill();
+            c.fillStyle = "rgba(200,235,255,.85)";
+            c.beginPath();
+            c.moveTo(-14, -18);
+            c.lineTo(14, -18);
+            c.lineTo(10, 7);
+            c.lineTo(-10, 7);
+            c.fill();
+            c.fillStyle = "rgba(180,92,255,.8)";
+            c.beginPath();
+            c.moveTo(-11, -6 + Math.sin(spin) * 2);
+            c.lineTo(11, -6 - Math.sin(spin) * 2);
+            c.lineTo(10, 6);
+            c.lineTo(-10, 6);
+            c.fill();
+            c.strokeStyle = "#e6ebf2";
+            c.lineWidth = 3;
+            for (let i = 0; i < 4; i++) {
+              const a = spin + i * 1.571;
+              c.beginPath();
+              c.moveTo(0, 2);
+              c.lineTo(Math.cos(a) * 10, 2 + Math.sin(a) * 4);
+              c.stroke();
+            }
+            c.fillStyle = "#2f2d33";
+            rr(c, -16, -23, 32, 6, 3);
+            c.fill();
           } else if (type === "fork") {
             // red horseshoe magnet with a fork pointing at the gummy
             c.fillStyle = "#4a4650";
@@ -4329,6 +4418,12 @@
           "annihilator nuke 2": "Gatling cannon: way faster shooting",
           "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
           "annihilator nuke 4": "Nukes the whole track every 30s and fires a solid ray of doom",
+          "blender power 1": "Sharp blades: more damage and faster",
+          "blender power 2": "Sticky smoothie goo slows gummies",
+          "blender power 3": "Mega blender: HUGE chopping damage",
+          "blender speed 1": "Turbo spin: chops much faster",
+          "blender speed 2": "Wide jug: bigger reach",
+          "blender speed 3": "Fruit tornado: throws gummies backwards",
           "fork speed 1": "Yanks faster, 1 more gummy",
           "fork speed 2": "Bigger magnet field, more gummies",
           "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
