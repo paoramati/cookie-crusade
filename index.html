@@ -898,21 +898,21 @@
             every: [9, 8, 7, 6],
           },
         };
-        // TWEAK ME: Pepper Castle price. It is the 4th Power upgrade of the Pepper Shaker.
-        const CASTLE_PRICE = 14000;
+        // TWEAK ME: 4th upgrade prices for the Pepper Shaker.
+        const CASTLE_PRICE = 14000; // Power path: Pepper Castle
+        const PLASMA_PRICE = 20000; // Speed path: Plasma Accelerator
         const maxLvl = (t) =>
-          t.type === "bakery" || (t.type === "pepper" && t.path === "power")
-            ? 4
-            : MAXL;
-        // Only one Pepper Castle is allowed at a time.
+          t.type === "bakery" || t.type === "pepper" ? 4 : MAXL;
+        // Only one Pepper Castle and one Plasma Accelerator at a time.
         const castleTaken = (t) =>
           t.type === "pepper" &&
           t.lvl === 3 &&
-          t.path === "power" &&
-          G.tw.some((o) => o !== t && o.type === "pepper" && o.lvl > 3);
+          G.tw.some(
+            (o) => o !== t && o.type === "pepper" && o.lvl > 3 && o.path === t.path,
+          );
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
-          pepper: ["Speedy wrist", "Double shots", "Homing shots"],
+          pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
           toaster: ["Spring loaded", "High launch", "Rapid toast"],
           freezer: ["Cold breeze", "Wide freezer", "Frost fan"],
           micro: ["Quick timer", "Big antenna", "Hyper heat"],
@@ -1091,6 +1091,17 @@
               }
               if (L >= 2) s.shots = 2; // double shots
               if (L >= 3) s.homing = true; // shots come back around
+              // TWEAK ME: Plasma Accelerator.
+              if (L >= 4) {
+                s.range = 260;
+                s.beam = 300; // beam damage every second
+                s.beamTime = 3; // seconds the beam stays on
+                s.blast = 400; // damage of the plasma explosion
+                s.reload = 2; // seconds to reload
+                delete s.pierce;
+                delete s.shots;
+                delete s.homing;
+              }
             }
             // TWEAK ME: spicy Pepper Shaker (Power path).
             if (t.path === "power") {
@@ -1177,7 +1188,9 @@
           );
         const upCost = (t) =>
           t.type === "pepper" && t.lvl === 3
-            ? CASTLE_PRICE
+            ? t.path === "speed"
+              ? PLASMA_PRICE
+              : CASTLE_PRICE
             : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
         let best = 0;
         try {
@@ -1392,6 +1405,63 @@
             snd(90, 0.6, "sawtooth", 0.12, 0.3);
           } else popSnd();
         }
+        // Plasma Accelerator: a solid beam, then a plasma explosion, then reload.
+        function plasmaBeam(t, s, dt) {
+          if (t.reload > 0) {
+            t.reload -= dt;
+            return;
+          }
+          const e = firstIn(t.x, t.y, s.range);
+          if (!(t.beam > 0)) {
+            if (!e) return;
+            t.beam = s.beamTime;
+            t.tick = 0;
+            snd(200, 0.4, "sawtooth", 0.06, 4);
+          }
+          t.beam -= dt;
+          if (e) {
+            t.ang = Math.atan2(e.y - t.y, e.x - t.x);
+            t.bx = e.x;
+            t.by = e.y;
+          }
+          const dx = Math.cos(t.ang),
+            dy = Math.sin(t.ang);
+          t.tick -= dt;
+          if (t.tick <= 0) {
+            t.tick += 0.1;
+            for (const o of G.en) {
+              const along = (o.x - t.x) * dx + (o.y - t.y) * dy,
+                side = Math.abs((o.y - t.y) * dx - (o.x - t.x) * dy);
+              if (along > 0 && along < s.range && side < ET[o.type].r + 8)
+                hit(o, s.beam * 0.1);
+            }
+            snd(1200, 0.05, "sawtooth", 0.015, 0.8);
+          }
+          G.fx.push({
+            k: "beam",
+            x1: t.x + dx * 18,
+            y1: t.y + dy * 18,
+            x2: t.x + dx * s.range,
+            y2: t.y + dy * s.range,
+            life: 0.05,
+            max: 0.05,
+          });
+          if (t.beam <= 0) {
+            t.reload = s.reload;
+            for (const o of G.en)
+              if (Math.hypot(o.x - t.bx, o.y - t.by) <= 90 + ET[o.type].r)
+                hit(o, s.blast);
+            for (const r of [50, 90])
+              G.fx.push({ k: "ring", x: t.bx, y: t.by, r, c: "213,140,255", life: 0.5, max: 0.5 });
+            for (let i = 0; i < 24; i++) {
+              const a = Math.random() * 6.28,
+                v = 80 + Math.random() * 160;
+              G.fx.push({ k: "drop", x: t.bx, y: t.by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: i % 2 ? "#d58cff" : "#7df9ff", r: 4, life: 0.5, max: 0.5 });
+            }
+            G.shake = 0.3;
+            snd(90, 0.4, "square", 0.08, 0.4);
+          }
+        }
         function firstIn(x, y, r) {
           let b = null;
           for (const e of G.en) {
@@ -1487,6 +1557,10 @@
                   max: 0.9,
                 });
               }
+            }
+            if (s.beam) {
+              plasmaBeam(t, s, dt);
+              continue;
             }
             if (s.sideRate) {
               t.scd = (t.scd || 0) - dt;
@@ -2102,6 +2176,16 @@
               () => [-8, 0, 8].forEach((y) => L("#4db8ff", 3, -30, y, -19, y)),
               () => both((s) => P("#fff", s * 14, -8, s * 36, -26, s * 20, 2)),
               () => orbit(6, 25, 25, 0, 9, (x, y) => D("#2f2d33", x, y, 3)),
+              () => {
+                // the accelerator: a spinning plasma ring
+                O("#4a4650", 0, 0, 31, 7);
+                O("#d58cff", 0, 0, 31, 2.5);
+                [0, 1, 2, 3, 4, 5].forEach((i) => {
+                  const a = (i * 6.283) / 6;
+                  D("#2f2d33", Math.cos(a) * 31, Math.sin(a) * 31, 5);
+                });
+                orbit(3, 31, 31, 0, 12, (x, y) => (D("#7df9ff", x, y, 4.5), D("#fff", x, y, 2)));
+              },
             ],
           },
           toaster: {
@@ -2893,6 +2977,22 @@
               cx.beginPath();
               cx.arc(f.x, f.y, f.r * (1 - a * 0.6), 0, 7);
               cx.stroke();
+            } else if (f.k === "beam") {
+              cx.globalAlpha = 1;
+              cx.lineCap = "round";
+              for (const [color, width] of [
+                ["rgba(165,61,255,.45)", 18 + Math.random() * 6],
+                ["#d58cff", 10],
+                ["#fff", 4],
+              ]) {
+                cx.strokeStyle = color;
+                cx.lineWidth = width;
+                cx.beginPath();
+                cx.moveTo(f.x1, f.y1);
+                cx.lineTo(f.x2, f.y2);
+                cx.stroke();
+              }
+              cx.lineCap = "butt";
             } else if (f.k === "zap") {
               cx.globalAlpha = a;
               cx.strokeStyle = f.c || "#fff2a8";
@@ -3041,7 +3141,7 @@
               : (t.lvl < maxLvl(t)
                   ? `<p class="upn">Next: ${upNames(t)[t.lvl]}</p>`
                   : '<p class="upn">Fully upgraded</p>') +
-                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one castle!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
+                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one allowed!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
             (t.fused
               ? '<p class="upn">⭐ Fused super gadget!</p>'
               : !partners(t).length
@@ -3071,7 +3171,7 @@
           const max = t.lvl >= maxLvl(t);
           const taken = !locked && castleTaken(t);
           const label = taken
-            ? "Only one castle!"
+            ? "Only one allowed!"
             : locked
             ? "Other path chosen"
             : max
@@ -3081,7 +3181,14 @@
         }
         function statList(s) {
           const rows = [];
-          if (s.dmg)
+          if (s.beam)
+            rows.push(
+              ["Beam damage per sec", s.beam],
+              ["Explosion", s.blast],
+              ["Reload", s.reload + "s"],
+              ["Range", s.range],
+            );
+          else if (s.dmg)
             rows.push(
               ["Damage", s.dmg.toFixed(1)],
               ["Range", Math.round(s.range)],
