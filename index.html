@@ -226,11 +226,13 @@
             <button id="restart" class="restart">🔄 Restart</button>
             <div class="msg" id="msg">
               <div class="card">
+                <div class="brand" id="brand" hidden>🏠 Main Menu</div>
                 <h2 id="mt">Gummies incoming</h2>
                 <p id="mp">
                   They're crawling across the counter toward the cookie jar.
                   <span class="only-mouse">Pick a gadget, tap the counter to place it, then start wave 1.</span><span class="only-touch">Pick a gadget, drag it onto the counter, then start wave 1.</span>
                 </p>
+                <div class="maps" id="maps" hidden></div>
                 <button class="big" id="mb">Let's cook</button>
               </div>
             </div>
@@ -409,6 +411,48 @@
           .gmenu li small {
             display: block;
             color: var(--mute);
+          }
+          .msg.main {
+            position: fixed;
+            z-index: 40;
+            background: rgba(28, 22, 19, 0.9);
+          }
+          .msg.main .card {
+            max-width: 640px;
+            max-height: calc(100dvh - 32px);
+            overflow: auto;
+          }
+          .brand {
+            font-weight: 800;
+          }
+          .maps {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: 0 0 14px;
+          }
+          .maps[hidden] {
+            display: none;
+          }
+          .maps button {
+            width: 170px;
+            padding: 6px;
+          }
+          .maps button[aria-pressed="true"] {
+            outline: 4px solid var(--red);
+          }
+          .board .maps canvas {
+            position: static;
+            height: auto;
+            aspect-ratio: 8 / 5;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+            border-radius: 8px;
+          }
+          .maps small {
+            display: block;
           }
           /* TWEAK ME: restart button. Change bottom/right to move it. */
           .board .restart {
@@ -719,29 +763,47 @@
           cx = cv.getContext("2d");
         cv.width = W * S;
         cv.height = H * S;
-        const PATH = [
-          [-30, 110],
-          [210, 110],
-          [210, 270],
-          [90, 270],
-          [90, 490],
-          [410, 490],
-          [410, 190],
-          [630, 190],
-          [630, 430],
-          [850, 430],
-          [850, 110],
-          [905, 110],
-        ];
+        // TWEAK ME: maps. path = the corners the gummies walk through, as [across, down].
+        // Every path should end at [905, 110], where the cookie jar is.
+        const MAPS = {
+          kitchen: {
+            name: "🍳 Kitchen",
+            level: "Normal",
+            tiles: ["#cde7da", "#c1dfd0"],
+            road: ["#9a6234", "#cf9358", "#d9a46c"],
+            path: [[-30, 110], [210, 110], [210, 270], [90, 270], [90, 490], [410, 490], [410, 190], [630, 190], [630, 430], [850, 430], [850, 110], [905, 110]],
+          },
+          freezer: {
+            name: "❄️ Freezer",
+            level: "Easy: long path",
+            tiles: ["#e4f4ff", "#cfe9fb"],
+            road: ["#4f86ad", "#8cc3e8", "#b9ddf4"],
+            path: [[-30, 90], [150, 90], [150, 500], [310, 500], [310, 90], [470, 90], [470, 500], [630, 500], [630, 90], [740, 90], [740, 420], [850, 420], [850, 110], [905, 110]],
+          },
+          volcano: {
+            name: "🌋 Volcano",
+            level: "Hard: short path",
+            tiles: ["#4a3432", "#3f2b2a"],
+            road: ["#a8321a", "#e8641f", "#6b4a42"],
+            path: [[-30, 420], [260, 420], [260, 210], [600, 210], [600, 360], [850, 360], [850, 110], [905, 110]],
+          },
+        };
+        let mapKey = "kitchen",
+          PATH = MAPS[mapKey].path;
         const segs = [];
         let PLEN = 0;
-        for (let i = 0; i < PATH.length - 1; i++) {
-          const [x1, y1] = PATH[i],
-            [x2, y2] = PATH[i + 1],
-            l = Math.hypot(x2 - x1, y2 - y1);
-          segs.push({ x1, y1, x2, y2, l, s: PLEN });
-          PLEN += l;
+        function buildPath() {
+          segs.length = 0;
+          PLEN = 0;
+          for (let i = 0; i < PATH.length - 1; i++) {
+            const [x1, y1] = PATH[i],
+              [x2, y2] = PATH[i + 1],
+              l = Math.hypot(x2 - x1, y2 - y1);
+            segs.push({ x1, y1, x2, y2, l, s: PLEN });
+            PLEN += l;
+          }
         }
+        buildPath();
         function posAt(d) {
           for (const g of segs) {
             if (d <= g.s + g.l) {
@@ -1460,7 +1522,41 @@
           }
           if (G.auto) G.autoT = 1.2;
         }
+        const INTRO = $("mp").innerHTML;
+        // The main menu: pick a map, then start cooking.
+        function mainMenu() {
+          show("Gummies incoming", "", "Let's cook");
+          $("mp").innerHTML = INTRO;
+          $("msg").classList.add("main");
+          $("brand").hidden = $("maps").hidden = false;
+          drawMapButtons();
+        }
+        function drawMapButtons() {
+          const box = $("maps"),
+            chosen = mapKey;
+          box.innerHTML = "";
+          for (const [key, m] of Object.entries(MAPS)) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.dataset.map = key;
+            b.setAttribute("aria-pressed", String(key === chosen));
+            b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}</b><small>${m.level}</small>`;
+            loadMap(key);
+            b.querySelector("canvas").getContext("2d").drawImage(bg, 0, 0, 320, 200);
+            b.addEventListener("click", () => {
+              loadMap(key);
+              reset();
+              G.paused = true;
+              lastKey = "";
+              for (const o of box.children) o.setAttribute("aria-pressed", String(o === b));
+            });
+            box.appendChild(b);
+          }
+          loadMap(chosen);
+        }
         function show(t, p, b) {
+          $("msg").classList.remove("main");
+          $("brand").hidden = $("maps").hidden = true;
           $("mt").textContent = t;
           $("mp").textContent = p;
           $("mb").textContent = b;
@@ -2047,16 +2143,17 @@
         const bg = document.createElement("canvas");
         bg.width = W * S;
         bg.height = H * S;
-        {
-          const c = bg.getContext("2d");
-          c.scale(S, S);
+        function drawBg() {
+          const c = bg.getContext("2d"),
+            theme = MAPS[mapKey];
+          c.setTransform(S, 0, 0, S, 0, 0);
           const ts = 40;
           for (let y = 0; y < H; y += ts)
             for (let x = 0; x < W; x += ts) {
-              c.fillStyle = ((x + y) / ts) % 2 ? "#cde7da" : "#c1dfd0";
+              c.fillStyle = theme.tiles[((x + y) / ts) % 2];
               c.fillRect(x, y, ts, ts);
             }
-          c.strokeStyle = "rgba(255,255,255,.6)";
+          c.strokeStyle = mapKey === "volcano" ? "rgba(255,140,60,.18)" : "rgba(255,255,255,.6)";
           c.lineWidth = 2;
           for (let x = 0; x <= W; x += ts) {
             c.beginPath();
@@ -2084,15 +2181,15 @@
           c.stroke();
           c.restore();
           trace();
-          c.strokeStyle = "#9a6234";
+          c.strokeStyle = theme.road[0];
           c.lineWidth = 58;
           c.stroke();
           trace();
-          c.strokeStyle = "#cf9358";
+          c.strokeStyle = theme.road[1];
           c.lineWidth = 50;
           c.stroke();
           trace();
-          c.strokeStyle = "#d9a46c";
+          c.strokeStyle = theme.road[2];
           c.lineWidth = 30;
           c.stroke();
           trace();
@@ -2117,6 +2214,13 @@
             c.restore();
           }
         }
+        function loadMap(key) {
+          mapKey = key;
+          PATH = MAPS[key].path;
+          buildPath();
+          drawBg();
+        }
+        drawBg();
         // Each mixed gadget has its very own look.
         function drawMix(c, type, ang, x, y, hot) {
           const box = (color, a, b, w, h, r) => {
@@ -3663,7 +3767,7 @@
           b.blur();
           reset();
           lastKey = "";
-          $("msg").hidden = true;
+          mainMenu();
         });
         $("go").addEventListener("click", () => {
           audioInit();
@@ -3686,6 +3790,8 @@
           if (G.over) {
             reset();
             lastKey = "";
+            mainMenu(); // pick a map for the next game
+            return;
           }
           G.paused = false;
           if (G.won && G.auto) G.autoT = 1;
@@ -3938,6 +4044,7 @@
         addEventListener("pointerdown", keepAwake);
         document.addEventListener("visibilitychange", keepAwake);
         reset();
+        mainMenu();
         let last = performance.now();
         function loop(n) {
           const dt = Math.min(0.05, (n - last) / 1000);
