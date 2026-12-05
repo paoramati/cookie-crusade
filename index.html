@@ -993,7 +993,7 @@
           dmg: 2,
           orb: "#ff5a5a",
           desc: "Yanks armor and coins",
-          up: ["Sharper prongs", "Super magnet", "Mega pull"],
+          up: ["Sharper prongs", "Super magnet", "Mega pull", "Metal Maelstrom"],
         };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
@@ -1017,6 +1017,7 @@
           pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
           toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
           freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
+          fork: { power: 11000 }, // Metal Maelstrom
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
         };
         const maxLvl = (t) =>
@@ -1392,6 +1393,14 @@
             s.steal = 2 + L;
             if (t.path === "power" && L >= 3) s.yank = 45; // drags gummies backwards
             if (t.path === "speed" && L >= 3) s.steal *= 2; // coin vacuum
+            // TWEAK ME: Metal Maelstrom.
+            if (t.path === "power" && L >= 4) {
+              s.range = 230;
+              s.rate = 0.8;
+              s.shards = 18; // bits of metal flung each time
+              s.shardDmg = 20;
+              s.shardStun = 1; // seconds
+            }
           }
           // TWEAK ME: the Fork Magnet fusions. Each one has its own special trick.
           if (t.type === "forklauncher") {
@@ -2210,6 +2219,15 @@
                 ignite(e, s.burn);
                 hit(e, s.dmg * (1 + (s.jump || 0) * jumps++));
               }
+              // Metal Maelstrom: fling metal in every direction
+              if (s.shards) {
+                t.spin = (t.spin || 0) + 0.17;
+                for (let i = 0; i < s.shards; i++) {
+                  const a = t.spin + (i * 6.283) / s.shards;
+                  G.pr.push({ k: "pel", kind: "metal", x: t.x, y: t.y, ang: a, rot: a, pierce: 4, dmg: s.shardDmg, stun: s.shardStun, burn: s.hot ? s.burn : 0, hits: new Set(), life: 0.7 });
+                }
+                G.shake = Math.max(G.shake, 0.08);
+              }
               snd(700, 0.1, "triangle", 0.04, 0.5);
             }
           }
@@ -2246,6 +2264,10 @@
                 if (Math.hypot(e.x - p.x, e.y - p.y) < ET[e.type].r + 5) {
                   p.hits.add(e.id);
                   if (p.slow) chill(e, p.slow);
+                  if (p.stun && !power(e, "noslow") && !(e.stunCd > 0)) {
+                    e.stunT = p.stun;
+                    e.stunCd = p.stun + 2;
+                  }
                   if (p.burn) {
                     e.burnT = Math.max(1.5, e.burnT || 0);
                     e.burnD = Math.max(p.burn, e.burnD || 0);
@@ -2740,6 +2762,12 @@
               () => both((s) => P("#d3d8df", s * 16, 8, s * 30, 2, s * 18, 18)),
               () => O("#e2453c", 0, 0, 24, 3),
               () => orbit(4, 30, 24, 0, 4, (x, y) => (B("#e2453c", x - 4, y - 4, 8, 5), B("#fff", x - 4, y + 1, 8, 3))),
+              () => {
+                // metal maelstrom: whirling steel storm
+                [28, 38].forEach((r, i) => O("rgba(150,165,190,.65)", wave(9 + i * 3, 3), -4, r, 3));
+                orbit(9, 42, 30, -4, 9, (x, y, i) => (i % 2 ? B("#c9d1dc", x - 7, y - 2, 14, 4) : P("#8a94a3", x - 5, y + 5, x, y - 7, x + 5, y + 5)));
+                both((s) => P("#fff23d", s * 14, -26, s * 26, -44, s * 22, -30, s * 33, -34, s * 16, -16));
+              },
             ],
             speed: [
               () => both((s) => L("#4db8ff", 3, s * 18, -6, s * 30, -12)),
@@ -3619,6 +3647,16 @@
               cx.fill();
               cx.fillStyle = "#3f9b3f";
               cx.fillRect(p.x - 2, p.y - 15, 4, 7);
+            } else if (p.kind === "metal") {
+              cx.save();
+              cx.translate(p.x, p.y);
+              cx.rotate(p.ang + G.t * 18);
+              cx.fillStyle = "#6b7380";
+              cx.fillRect(-9, -3, 18, 6);
+              cx.fillStyle = "#e6ebf2";
+              cx.fillRect(-9, -3, 18, 2.5);
+              cx.fillRect(7, -6, 3, 12);
+              cx.restore();
             } else if (p.k === "pel") {
               cx.fillStyle = p.homing ? "#1677d9" : "#2b2320";
               cx.beginPath();
@@ -3921,6 +3959,7 @@
           if (s.lava) rows.push(["Lava per sec", Math.round(s.lava)]);
           if (s.pulls) rows.push(["Yanks at once", s.pulls === Infinity ? "ALL" : s.pulls], ["Coins grabbed", "$" + s.steal]);
           if (s.yank) rows.push(["Drags back", "Yes"]);
+          if (s.shards) rows.push(["Metal bits", s.shards], ["Metal damage", s.shardDmg], ["Stuns for", s.shardStun + "s"]);
           if (s.pin) rows.push(["Pins for", s.pin.toFixed(1) + "s"]);
           if (s.vortex) rows.push(["Suck circle", s.vortex]);
           if (s.jump) rows.push(["Harder per jump", s.jump * 100 + "%"]);
@@ -3955,6 +3994,7 @@
           "fork power 1": "Sharper: more damage, yanks 1 more gummy",
           "fork power 2": "Stronger magnet: even more damage and coins",
           "fork power 3": "Mega pull: drags gummies backwards!",
+          "fork power 4": "Metal Maelstrom: flings metal everywhere and stuns gummies",
           "fork speed 1": "Yanks faster, 1 more gummy",
           "fork speed 2": "Bigger magnet field, more gummies",
           "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
