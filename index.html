@@ -850,7 +850,7 @@
             dmg: 2,
             splash: 55,
             desc: "Lobs splash toast",
-            up: ["Sourdough", "Thick-cut slices", "Garlic bread"],
+            up: ["Sourdough", "Thick-cut slices", "Garlic bread", "Toast Fortress"],
           },
           freezer: {
             name: "Ice Tray",
@@ -898,22 +898,24 @@
             every: [9, 8, 7, 6],
           },
         };
-        // TWEAK ME: 4th upgrade prices for the Pepper Shaker.
-        const CASTLE_PRICE = 14000; // Power path: Pepper Castle
-        const PLASMA_PRICE = 20000; // Speed path: Plasma Accelerator
+        // TWEAK ME: super 4th upgrade prices.
+        const ULTIMATE = {
+          pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
+          toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
+        };
         const maxLvl = (t) =>
-          t.type === "bakery" || t.type === "pepper" ? 4 : MAXL;
-        // Only one Pepper Castle and one Plasma Accelerator at a time.
+          t.type === "bakery" || ULTIMATE[t.type] ? 4 : MAXL;
+        // Only one of each super upgrade at a time.
         const castleTaken = (t) =>
-          t.type === "pepper" &&
+          !!ULTIMATE[t.type] &&
           t.lvl === 3 &&
           G.tw.some(
-            (o) => o !== t && o.type === "pepper" && o.lvl > 3 && o.path === t.path,
+            (o) => o !== t && o.type === t.type && o.lvl > 3 && o.path === t.path,
           );
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
-          toaster: ["Spring loaded", "High launch", "Rapid toast"],
+          toaster: ["Spring loaded", "High launch", "Rapid toast", "Toast Tornado"],
           freezer: ["Cold breeze", "Wide freezer", "Frost fan"],
           micro: ["Quick timer", "Big antenna", "Hyper heat"],
           gatling: ["Fast spin", "Long barrels", "Bullet blur"],
@@ -1065,7 +1067,7 @@
               ((TT[k].mix[0] === a && TT[k].mix[1] === b) ||
                 (TT[k].mix[0] === b && TT[k].mix[1] === a)),
           );
-        const isCastle = (t) => t.type === "pepper" && t.lvl > 3;
+        const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
         const canFuse = (a, b) =>
           a !== b && !a.fused && !b.fused && !isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type);
         function st(t) {
@@ -1128,6 +1130,19 @@
             }
           }
           if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
+          // TWEAK ME: Toast Fortress and Toast Tornado.
+          if (t.type === "toaster" && L >= 4) {
+            if (t.path === "power") {
+              s.dmg *= 3;
+              s.splash = 130;
+              s.catapults = 3; // loaves thrown at once
+              s.burn = s.dmg * 0.4;
+            } else {
+              s.range = 250;
+              s.rate = 0.12; // seconds between throws
+              s.catapults = 2;
+            }
+          }
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24][L];
           if (t.type === "micro") s.chains = 2 + 2 * L;
           if (t.type === "bakery") {
@@ -1187,10 +1202,8 @@
             ),
           );
         const upCost = (t) =>
-          t.type === "pepper" && t.lvl === 3
-            ? t.path === "speed"
-              ? PLASMA_PRICE
-              : CASTLE_PRICE
+          ULTIMATE[t.type] && t.lvl === 3
+            ? ULTIMATE[t.type][t.path]
             : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
         let best = 0;
         try {
@@ -2197,6 +2210,19 @@
                 B("#7cc44a", -15, -30, 30, 4);
                 B("#e2453c", -15, -26, 30, 3);
               },
+              () => {
+                // the fortress: brick wall, towers with toast cannons, flag
+                B("#b5653a", -26, 12, 52, 13);
+                [-24, -12, 0, 12].forEach((x) => B("#b5653a", x + 2, 7, 8, 7));
+                both((s) => {
+                  B("#8f4b2a", s * 34 - 10, -4, 20, 30);
+                  [-10, -3, 4].forEach((x) => B("#8f4b2a", s * 34 + x, -9, 6, 6));
+                  B("#d9a05b", s * 34 - 7, -22, 14, 13);
+                  B("#2b2320", s * 34 - 3, 6, 6, 9);
+                });
+                L("#8a5a2b", 3, 0, -38, 0, -58);
+                P("#ffb02e", 1, -58, 20 + wave(6, 2), -53, 1, -47);
+              },
             ],
             speed: [
               () => both((s) => L("#c9d1dc", 3, s * 20, 18, s * 27, 14, s * 20, 10, s * 27, 6)),
@@ -2204,6 +2230,14 @@
               () => {
                 P("#ff6a1f", -22, 2, -40 - wave(25, 5), 7, -22, 12);
                 P("#ffd23f", -22, 4, -32, 7, -22, 10);
+              },
+              () => {
+                // the tornado: spinning wind rings and flying toast
+                [0, 1, 2].forEach((i) => O("rgba(255,255,255,.7)", wave(8 + i, 4), 10 - i * 12, 22 + i * 6, 2.5));
+                orbit(5, 38, 22, -8, 7, (x, y) => {
+                  B("#8a5a2b", x - 6, y - 6, 12, 12);
+                  B("#e3b071", x - 4, y - 4, 8, 8);
+                });
               },
             ],
           },
