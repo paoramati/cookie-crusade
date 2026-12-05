@@ -1027,16 +1027,16 @@
           desc: "Chops everything close",
           up: ["Sharp blades", "Smoothie goo", "Mega blender"],
         };
-        // TWEAK ME: the Laser Tower. Its beam gets hotter the longer it stays on one gummy.
+        // TWEAK ME: the Laser Pointer. Weak at first, scary when upgraded.
         TT.lasertower = {
-          name: "Laser Tower",
-          cost: 500,
-          range: 150,
+          name: "Laser Pointer",
+          cost: 200,
+          range: 130,
           rate: 0.15,
-          dmg: 1.2,
+          dmg: 0.5,
           orb: "#ff2b4e",
-          desc: "Beam that heats up",
-          up: ["Focus lens", "Red hot", "Death ray"],
+          desc: "A weak little beam",
+          up: ["Solar panels", "Heated laser", "Fire ray", "Demolition demise"],
         };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
@@ -1057,6 +1057,7 @@
         };
         // TWEAK ME: super 4th upgrade prices.
         const ULTIMATE = {
+          lasertower: { power: 30000, speed: 35000 }, // Demolition demise, Laser frenzy
           pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
           toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
           freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
@@ -1083,7 +1084,7 @@
           stormmag: ["Quick spark", "Long spark", "Spark storm"],
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
-          lasertower: ["Quick charge", "Long beam", "Split beam"],
+          lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
           blender: ["Turbo spin", "Wide jug", "Fruit tornado"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
@@ -1578,13 +1579,49 @@
               if (s.metal) s.dmg *= 3; // Metal Maelstrom: triple power
             }
           }
-          // TWEAK ME: Laser Tower. heat = how many times stronger the beam can get.
+          // TWEAK ME: Laser Pointer. heat = how many times stronger the beam can get.
           if (t.type === "lasertower") {
-            s.heat = 4;
+            s.heat = 2;
             s.beams = 1;
-            if (t.path === "power" && L >= 2) s.burn = s.dmg * 3; // red hot
-            if (t.path === "power" && L >= 3) s.heat = 10; // death ray
-            if (t.path === "speed" && L >= 3) s.beams = 3; // split beam
+            if (t.path === "power") {
+              if (L >= 1) s.heat = 5; // solar panels
+              if (L >= 2) s.burn = s.dmg * 4; // heated laser
+              if (L >= 3) {
+                s.dmg = 4; // fire ray
+                s.burn = 12;
+                s.endlessPierce = true;
+                s.range = 260;
+              }
+              if (L >= 4) {
+                s.dmg = 9;
+                s.burn = 30;
+                s.range = 340;
+                s.demise = 140; // lava damage every second, on the whole track
+              }
+            }
+            if (t.path === "speed") {
+              if (L >= 1) {
+                s.beams = 3; // auto lasers
+                s.dmg = 1.5;
+                s.rate = 0.1;
+              }
+              if (L >= 2) {
+                s.slow = 0.5; // blinding
+                s.stunChance = 0.05; // 0.05 means 5 times out of 100
+                s.dmg = 2;
+              }
+              if (L >= 3) {
+                s.bounces = 5; // how many times the beam bounces off walls
+                s.pierce = 40;
+                s.range = 2000;
+                s.dmg = 3;
+              }
+              if (L >= 4) {
+                s.directions = 14;
+                s.bounces = 4;
+                s.dmg = 7;
+              }
+            }
           }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
@@ -2143,6 +2180,117 @@
           G.shake = 1;
           snd(60, 1, "sawtooth", 0.14, 0.3);
         }
+        // A laser line that can bounce off the walls. Gives back its straight pieces.
+        function laserPath(x, y, ang, bounces, length) {
+          const lines = [];
+          let dx = Math.cos(ang),
+            dy = Math.sin(ang);
+          for (let i = 0; i <= bounces; i++) {
+            const tx = dx > 0 ? (W - x) / dx : dx < 0 ? -x / dx : 1e9,
+              ty = dy > 0 ? (H - y) / dy : dy < 0 ? -y / dy : 1e9,
+              d = Math.max(0, Math.min(tx, ty, length || 1e9)),
+              nx = x + dx * d,
+              ny = y + dy * d;
+            lines.push([x, y, nx, ny]);
+            if (length) break;
+            if (tx <= ty) dx = -dx;
+            if (ty <= tx) dy = -dy;
+            x = nx;
+            y = ny;
+          }
+          return lines;
+        }
+        // Every gummy touching those lines, up to a limit.
+        function onLines(lines, limit, wide) {
+          const found = new Set();
+          for (const [x1, y1, x2, y2] of lines) {
+            const l = Math.hypot(x2 - x1, y2 - y1) || 1,
+              dx = (x2 - x1) / l,
+              dy = (y2 - y1) / l;
+            for (const e of G.en) {
+              if (e.dead || found.size >= limit) continue;
+              const along = (e.x - x1) * dx + (e.y - y1) * dy,
+                side = Math.abs((e.y - y1) * dx - (e.x - x1) * dy);
+              if (along > 0 && along < l && side < ET[e.type].r + wide) found.add(e);
+            }
+          }
+          return found;
+        }
+        function laserHit(e, s, dmg) {
+          if (s.slow) chill(e, s.slow);
+          if (s.stunChance && !power(e, "noslow") && !(e.stunCd > 0) && Math.random() < s.stunChance) {
+            e.stunT = 0.8;
+            e.stunCd = 3;
+          }
+          ignite(e, s.burn);
+          hit(e, dmg);
+        }
+        function laserPointer(t, s) {
+          // Demolition demise: lava over the whole track
+          if (s.demise && !(t.demise > G.t) && G.en.some((e) => !e.dead)) {
+            t.demise = G.t + 4;
+            for (let d = 20; d < PLEN; d += 55) {
+              const [x, y] = posAt(d);
+              puddle(x, y, s.demise, 4.2);
+            }
+            G.shake = Math.max(G.shake, 0.4);
+            snd(70, 0.7, "sawtooth", 0.09, 0.5);
+          }
+          const list = G.en
+            .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
+            .sort((a, b) => b.d - a.d);
+          if (!list.length) {
+            t.hot = 0;
+            t.lock = null;
+            return;
+          }
+          t.cd = s.rate;
+          // staying on the same gummy heats the beam up
+          t.hot = t.lock === list[0].id ? (t.hot || 0) + s.rate : 0;
+          t.lock = list[0].id;
+          t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
+          const boost = Math.min(s.heat, 1 + t.hot * 1.5),
+            ray = (x1, y1, x2, y2, width, color) =>
+              G.fx.push({ k: "ray", x1, y1, x2, y2, width, color, life: s.rate + 0.02, max: s.rate + 0.02 });
+          const shoot = (lines, limit, width, color) => {
+            for (const l of lines) ray(...l, width, color);
+            return onLines(lines, limit, width);
+          };
+          if (s.directions) {
+            // Laser frenzy: every direction, all bouncing
+            t.spin = (t.spin || 0) + 0.045;
+            const struck = new Set();
+            for (let i = 0; i < s.directions; i++) {
+              const lines = laserPath(t.x, t.y, t.spin + (i * 6.283) / s.directions, s.bounces);
+              for (const e of shoot(lines, 99, 3, i % 2 ? "#ff2b4e" : "#ff4fd8")) struck.add(e);
+            }
+            for (const e of struck) laserHit(e, s, s.dmg);
+          } else if (s.bounces) {
+            for (const target of list.slice(0, s.beams)) {
+              const lines = laserPath(t.x, t.y, Math.atan2(target.y - t.y, target.x - t.x), s.bounces);
+              for (const e of shoot(lines, s.pierce, 3, "#35e0ff")) laserHit(e, s, s.dmg);
+            }
+          } else if (s.endlessPierce) {
+            // Fire ray: three lasers join into one giant beam
+            const fx = t.x + Math.cos(t.ang) * 42,
+              fy = t.y + Math.sin(t.ang) * 42;
+            for (const turn of [-2.2, 0, 2.2])
+              ray(t.x + Math.cos(t.ang + turn) * 26, t.y + Math.sin(t.ang + turn) * 26, fx, fy, 3, "#ffb02e");
+            const lines = laserPath(fx, fy, t.ang, 0);
+            for (const e of shoot(lines, 999, 6 + boost * 1.5, "#ff6a1f")) laserHit(e, s, s.dmg * boost);
+            G.fx.push({ k: "drop", x: fx, y: fy, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, c: "#ffd23f", r: 4, life: 0.3, max: 0.3 });
+          } else {
+            list.slice(0, s.beams).forEach((e, i) => {
+              // auto lasers fire from little drones beside the pointer
+              const a = G.t * 2 + i * 3.14,
+                x = i ? t.x + Math.cos(a) * 30 : t.x,
+                y = i ? t.y + Math.sin(a) * 22 : t.y - 4;
+              ray(x, y, e.x, e.y, 1 + boost * 0.7, "#ff2b4e");
+              laserHit(e, s, s.dmg * boost);
+            });
+          }
+          snd(1500 + boost * 80, 0.04, "sine", 0.012, 1.1);
+        }
         function firstIn(x, y, r) {
           let b = null;
           for (const e of G.en) {
@@ -2454,27 +2602,7 @@
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
             } else if (base === "lasertower") {
-              const list = G.en
-                .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
-                .sort((a, b) => b.d - a.d)
-                .slice(0, s.beams);
-              if (!list.length) {
-                t.hot = 0;
-                t.lock = null;
-                continue;
-              }
-              t.cd = s.rate;
-              // staying on the same gummy heats the beam up
-              t.hot = t.lock === list[0].id ? (t.hot || 0) + s.rate : 0;
-              t.lock = list[0].id;
-              t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
-              const boost = Math.min(s.heat, 1 + t.hot * 1.5);
-              for (const e of list) {
-                G.fx.push({ k: "ray", x1: t.x, y1: t.y - 14, x2: e.x, y2: e.y, width: 2 + boost * 0.8, life: s.rate + 0.02, max: s.rate + 0.02 });
-                ignite(e, s.burn);
-                hit(e, s.dmg * boost);
-              }
-              snd(1500 + boost * 80, 0.04, "sine", 0.012, 1.1);
+              laserPointer(t, s);
             } else if (base === "blender") {
               // Wide suction: drag gummies in, then fling them back down the track
               if (s.suckEvery && !(t.suck > G.t)) {
@@ -3146,17 +3274,31 @@
         const ART = {
           lasertower: {
             power: [
-              () => O("#c9d1dc", 0, -17, 12, 3),
-              () => both((s) => P("#ff6a1f", s * 15, 10, s * 28, -8 - wave(10, 4), s * 28, 14)),
+              () =>
+                both((s) => {
+                  P("#1d4f99", s * 16, -12, s * 38, -22, s * 38, 2, s * 16, 8);
+                  L("#9fd0ff", 1.5, s * 27, -17, s * 27, 5);
+                }),
+              () => O("#ff6a1f", 0, 2, 21 + wave(9, 2), 3),
               () => {
-                O("rgba(255,43,78,.85)", 0, -17, 19 + wave(9, 3), 3);
-                both((s) => P("#2b2320", s * 14, -12, s * 34, -42, s * 22, -8));
+                // three focusing crystals around a gold ring
+                O("#ffd23f", 0, 2, 27, 4);
+                orbit(3, 27, 27, 2, 2, (x, y) => (D("#ff6a1f", x, y, 8), D("#fff3b0", x, y, 4)));
+              },
+              () => {
+                both((s) => P("#3a1410", s * 22, 24, s * 36, -40, s * 14, -14));
+                P("#ffd23f", -7, -30, 0, -52 - wave(12, 6), 7, -30);
+                orbit(8, 44, 34, 2, -3, (x, y, i) => D(i % 2 ? "#ff3b3b" : "#ffb02e", x, y, 5));
               },
             ],
             speed: [
-              () => both((s) => B("#4db8ff", s * 18 - 3, -2, 6, 17)),
-              () => L("#4db8ff", 3, -12, -30, 0, -40, 12, -30),
-              () => both((s) => (L("#4a4650", 4, s * 10, -2, s * 27, -14), D("#ff2b4e", s * 28, -16, 6))),
+              () => orbit(2, 30, 22, 0, 2, (x, y) => (D("#4a4650", x, y, 7), D("#ff2b4e", x, y, 3))),
+              () => {
+                B("#fff", -9, -24, 18, 9);
+                D("#35e0ff", 0, -19.5, 4 + wave(8, 1));
+              },
+              () => [0, 1].forEach((i) => O("rgba(53,224,255,.8)", 0, 2, 34 + ((G.t * 20 + i * 8) % 16), 2)),
+              () => orbit(14, 42, 42, 2, 4, (x, y, i) => L(i % 2 ? "#ff2b4e" : "#ff4fd8", 4, x * 0.7, y * 0.7 + 0.6, x, y)),
             ],
           },
           blender: {
@@ -3679,28 +3821,25 @@
             c.stroke();
           } else if (type === "lasertower") {
             c.fillStyle = "#4a4650";
-            rr(c, -15, 4, 30, 13, 4);
-            c.fill();
-            c.fillStyle = "#c9d1dc";
             c.beginPath();
-            c.moveTo(-10, 6);
-            c.lineTo(-5, -14);
-            c.lineTo(5, -14);
-            c.lineTo(10, 6);
+            c.arc(0, 4, 12, 0, 7);
+            c.fill();
+            c.save();
+            c.rotate(ang);
+            c.fillStyle = "#c9d1dc";
+            rr(c, -17, -6, 34, 12, 6);
             c.fill();
             c.fillStyle = "#2f2d33";
-            for (const y of [-8, -2]) {
-              rr(c, -10, y, 20, 3, 1);
-              c.fill();
-            }
+            rr(c, -8, -6, 4, 12, 1);
+            c.fill();
+            c.fillStyle = "#ffd23f";
+            rr(c, 0, -9, 8, 4, 2);
+            c.fill();
             c.fillStyle = "#ff2b4e";
             c.beginPath();
-            c.arc(0, -17, 8, 0, 7);
+            c.arc(18, 0, 4, 0, 7);
             c.fill();
-            c.fillStyle = "#fff";
-            c.beginPath();
-            c.arc(Math.cos(ang) * 3, -17 + Math.sin(ang) * 3, 3, 0, 7);
-            c.fill();
+            c.restore();
           } else if (type === "blender") {
             const time = G ? G.t : 0,
               near = G && G.tw.find((o) => o.type === "blender" && o.x === x && o.y === y),
@@ -4340,7 +4479,7 @@
             } else if (f.k === "ray") {
               cx.globalAlpha = 1;
               cx.lineCap = "round";
-              for (const [color, width] of [["rgba(255,43,78,.4)", f.width * 2.5], ["#ff2b4e", f.width], ["#fff", f.width * 0.35]]) {
+              for (const [color, width] of [["rgba(255,90,60,.3)", f.width * 2.5], [f.color || "#ff2b4e", f.width], ["#fff", f.width * 0.35]]) {
                 cx.strokeStyle = color;
                 cx.lineWidth = width;
                 cx.beginPath();
@@ -4563,7 +4702,10 @@
         }
         function statList(s) {
           const rows = [];
-          if (s.heat) rows.push(["Heats up to", s.heat + "x"], ["Beams", s.beams]);
+          if (s.heat) rows.push(["Heats up to", s.heat + "x"], ["Beams", s.directions || s.beams]);
+          if (s.endlessPierce) rows.push(["Pierce", "Endless"]);
+          if (s.demise) rows.push(["Track lava per sec", s.demise]);
+          if (s.bounces) rows.push(["Wall bounces", s.bounces]);
           if (s.suckEvery) rows.push(["Big suck every", s.suckEvery + "s"]);
           if (s.witch) rows.push(["Witch smoothies", "Buff nearby"]);
           if (s.storm) rows.push(["Magnets helping", s.magnets], ["Metal Maelstrom", s.metal ? "TRIPLE!" : "Not yet"]);
@@ -4650,12 +4792,14 @@
           "megablender blend 1": "Wide suction: drags gummies in, then launches them back",
           "megablender blend 2": "Witchcraft: popped gummies become smoothies that power up nearby gadgets",
           "megablender blend 3": "Super maelstrom: the whole map blends! Magnets make it stronger, Metal Maelstrom most",
-          "lasertower power 1": "Focus lens: stronger beam",
-          "lasertower power 2": "Red hot: sets gummies on fire",
-          "lasertower power 3": "Death ray: heats up to 10x damage",
-          "lasertower speed 1": "Quick charge: ticks faster",
-          "lasertower speed 2": "Long beam: more range",
-          "lasertower speed 3": "Split beam: 3 gummies at once",
+          "lasertower power 1": "Solar panels: the beam can heat up much more",
+          "lasertower power 2": "Heated laser burns gummies",
+          "lasertower power 3": "Fire ray: three lasers join into one, goes through everything",
+          "lasertower power 4": "Demolition demise: fills the whole track with lava",
+          "lasertower speed 1": "Auto lasers shoot on their own, way more damage",
+          "lasertower speed 2": "Blinding laser: slows, and sometimes stuns",
+          "lasertower speed 3": "Bounces off walls, whole map, goes through loads",
+          "lasertower speed 4": "Lasers in every direction, all bouncing",
           "fork speed 1": "Yanks faster, 1 more gummy",
           "fork speed 2": "Bigger magnet field, more gummies",
           "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
