@@ -3225,7 +3225,7 @@
                     "",
                   )}</div><div class="row" style="margin-top:8px"><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`
               : (t.lvl < maxLvl(t)
-                  ? `<p class="upn">Next: ${upNames(t)[t.lvl]}</p>`
+                  ? `<p class="upn">Next: ${upNames(t)[t.lvl]}<br><small>${upDesc(t.type, t.path, t.lvl)}</small></p>`
                   : '<p class="upn">Fully upgraded</p>') +
                 `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one allowed!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
             (t.fused
@@ -3250,8 +3250,8 @@
           const items = upNames(t, path)
             .map((name, i) => {
               const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
-              const price = upCost({ type: t.type, lvl: i });
-              return `<li><span>${mark} ${name}</span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
+              const price = upCost({ type: t.type, lvl: i, path });
+              return `<li><span>${mark} ${name}<small>${upDesc(t.type, path, i)}</small></span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
             })
             .join("");
           const max = t.lvl >= maxLvl(t);
@@ -3298,6 +3298,45 @@
           if (s.stun) rows.push(["Stuns for", s.stun.toFixed(1) + "s"]);
           if (s.burn) rows.push(["Burn per sec", s.burn.toFixed(1)]);
           return `<dl>${rows.map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`;
+        }
+        // TWEAK ME: upgrade descriptions for the special ones. Others are worked out from the stats.
+        // The name is gadget, path, upgrade number.
+        const UP_DESC = {
+          "pepper power 1": "Spicier peppercorns: much more damage",
+          "pepper power 2": "Peppercorns set gummies on fire for a moment",
+          "pepper power 3": "Lobs a giant chilli from above. Slow but HUGE damage",
+          "pepper power 4": "A castle! 3 catapults, side shakers, big splash, can stun",
+          "pepper speed 1": "Shoots faster and goes through more gummies",
+          "pepper speed 2": "Two peppercorns at once",
+          "pepper speed 3": "Shots swing back around to hit again",
+          "pepper speed 4": "Solid plasma beam, then a giant explosion, then reload",
+          "toaster power 4": "A fortress! 3 huge burning loaves at once",
+          "toaster speed 4": "A tornado of toast: 2 at once, super fast",
+          "freezer power 4": "Ice Age: EVERY gummy on the map is slower",
+          "freezer speed 4": "Hailstorm freezes everything, even bosses",
+        };
+        function upDesc(type, path, i) {
+          if (type === "bakery") {
+            const p = PATHS[path];
+            return `Bakes ${path === "cookie" ? p.amount[i] + (p.amount[i] === 1 ? " cookie" : " cookies") : "$" + p.amount[i]} every ${p.every[i]}s`;
+          }
+          const special = UP_DESC[`${type} ${path} ${i + 1}`];
+          if (special) return special;
+          const a = st({ type, path, lvl: i }),
+            b = st({ type, path, lvl: i + 1 }),
+            more = (x, y) => Math.round((y / x - 1) * 100) + "%",
+            list = [
+              "+" + more(a.dmg, b.dmg) + " damage",
+              "+" + more(b.rate, a.rate) + " shooting speed",
+              "more range",
+            ];
+          if (b.pierce > a.pierce) list.push("goes through more gummies");
+          if (b.splash > a.splash) list.push("bigger splash");
+          if (b.chains > a.chains) list.push("+" + (b.chains - a.chains) + " targets");
+          if (b.slow < a.slow) list.push("slows more");
+          if (b.stun > a.stun) list.push("longer stun");
+          if (b.burn > a.burn) list.push("hotter burn");
+          return list.join(", ");
         }
         // ---------- the full gadget menu (double-click a gadget)
         const menu = document.createElement("dialog");
