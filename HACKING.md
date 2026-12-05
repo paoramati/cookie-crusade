@@ -34,4 +34,23 @@ git push -u origin my-changes
 
 When it works, merge it to `main`. The public game at https://paoramati.github.io/cookie-crusade/ updates a minute or two after `main` changes.
 
-Every push also runs a syntax check (`node check.js`). A red cross on GitHub means a typo somewhere. Run `node check.js` yourself to find it.
+Every push runs the syntax check (`node check.js`) and the Playwright smoke suite. A red cross on GitHub means a check failed; run the matching command locally to find the cause.
+
+## Automated browser checks
+
+The game still runs directly from `index.html` with no build step or runtime dependencies. The Playwright suite is development-only and opens that file through `file://`.
+
+Install the test dependency and Chromium once:
+
+```sh
+npm install
+npx playwright install chromium
+```
+
+Run the smoke tests with:
+
+```sh
+npm run test:smoke
+```
+
+The suite checks startup, mouse placement and invalid placement, gadget upgrade/sell, wave startup, touch drag-and-drop in portrait and landscape, off-board drops, and the desktop layout.
