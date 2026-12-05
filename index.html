@@ -791,13 +791,13 @@
             n: 2,
           },
           sour: {
-            hp: 8,
+            hp: 6,
             spd: 60,
             r: 13,
             col: "#c8e620",
             bounty: 5,
             leak: 3,
-            regen: 2, // health it grows back every second
+            regen: 0.8, // health it grows back every second
           },
           zoom: { hp: 2, spd: 165, r: 8, col: "#ffe135", bounty: 3, leak: 1 },
           rainbow: {
@@ -831,6 +831,9 @@
             n: 4,
           },
         };
+        // TWEAK ME: the first boss (wave 10) is weaker than later ones.
+        const FIRST_BOSS_HP = 0.6; // 0.6 means 60% of normal toughness
+        const FIRST_BOSS_BABIES = 2; // jaws that jump out when it pops
         // TWEAK ME: gadgets. cost, range, rate (seconds between shots, lower is faster), dmg. Add a new gadget by copying one.
         const TT = {
           pepper: {
@@ -1317,8 +1320,9 @@
           return q;
         }
         function mk(type, d) {
+          const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = T.hp * G.hpMul;
+            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1);
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -1420,7 +1424,7 @@
             max: 0.7,
           });
           if (T.split)
-            for (let i = 0; i < T.n; i++)
+            for (let i = 0; i < (e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
               G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
           if (e.type === "boss") {
             G.shake = 0.6;
