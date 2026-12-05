@@ -2,6 +2,7 @@
   "name": "cookie-crusade-smoke-tests",
   "private": true,
   "scripts": {
+    "check": "node check.js",
     "test:smoke": "node --test tests/smoke.test.js"
   },
   "devDependencies": {
