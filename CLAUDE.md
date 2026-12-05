@@ -8,7 +8,7 @@ This project is a tower defense game. It is mostly worked on by Zenon, who is 11
 - `HACKING.md` explains the workflow. Read it at the start. `IDEAS.md` is Zenon's wish list of ideas to come back to.
 - Search `index.html` for `TWEAK ME`. Those are the three easiest places to change things: gummy stats (`ET`), gadget stats (`TT`) and wave contents (`makeWave`).
 - `node dev.js` runs a local server at http://localhost:5173 that reloads the page on every save. Check whether it is already running. If not, start it in the background and tell Zenon to open that address in Chrome.
-- `node check.js` checks the file for typos. Run it after every change.
+- Run `npm run check` after every code edit. A Claude Code PostToolUse hook runs it automatically after Edit/Write operations; fix any reported syntax errors before continuing.
 - `npm run test:smoke` runs the deterministic Playwright browser smoke tests in `tests/smoke.test.js`.
 
 ## Start of every session
@@ -40,7 +40,7 @@ Do these quietly, before saying anything to Zenon. Do not explain the git steps 
 
 ## Before saying it works
 
-- Run `node check.js` and `npm run test:smoke` (after installing the development dependencies). If either check fails, or the game shows a red error box, fix it before saying it works.
+- Run `npm run check` and `npm run test:smoke` (after installing the development dependencies). If either check fails, or the game shows a red error box, fix it before saying it works.
 - Keep the game playable at all times. Do not leave it half-changed between replies.
 
 ## Safety and saving
