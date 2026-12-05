@@ -223,6 +223,7 @@
           <div class="board" id="board">
             <canvas id="cv" aria-label="Game board"></canvas>
             <div class="box pop" id="info" hidden></div>
+            <button id="restart" class="restart">🔄 Restart</button>
             <div class="msg" id="msg">
               <div class="card">
                 <h2 id="mt">Gummies incoming</h2>
@@ -408,6 +409,15 @@
           .gmenu li small {
             display: block;
             color: var(--mute);
+          }
+          /* TWEAK ME: restart button. Change bottom/right to move it. */
+          .board .restart {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            z-index: 1;
+            padding: 6px 10px;
+            font-size: 13px;
           }
           .gmenu li.ready b {
             color: #2e9e4f;
@@ -3445,6 +3455,25 @@
             snd(300, 0.1, "square", 0.04, 0.6);
           }
           lastKey = "";
+        });
+        // Restart takes two taps, so you can't wipe your game by accident.
+        let restartArm = 0;
+        $("restart").addEventListener("click", () => {
+          const b = $("restart");
+          if (performance.now() > restartArm) {
+            restartArm = performance.now() + 2500;
+            b.textContent = "Sure? Tap again";
+            setTimeout(() => {
+              if (performance.now() >= restartArm) b.textContent = "🔄 Restart";
+            }, 2600);
+            return;
+          }
+          restartArm = 0;
+          b.textContent = "🔄 Restart";
+          b.blur();
+          reset();
+          lastKey = "";
+          $("msg").hidden = true;
         });
         $("go").addEventListener("click", () => {
           audioInit();
