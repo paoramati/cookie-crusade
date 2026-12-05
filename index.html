@@ -840,7 +840,7 @@
             rate: 0.55,
             dmg: 1,
             desc: "Fast peppercorns",
-            up: ["Extra spicy", "Super spicy", "Catapult"],
+            up: ["Extra spicy", "Super spicy", "Catapult", "Pepper Castle"],
           },
           toaster: {
             name: "Toast Popper",
@@ -898,7 +898,18 @@
             every: [9, 8, 7, 6],
           },
         };
-        const maxLvl = (t) => (t.type === "bakery" ? 4 : MAXL);
+        // TWEAK ME: Pepper Castle price. It is the 4th Power upgrade of the Pepper Shaker.
+        const CASTLE_PRICE = 14000;
+        const maxLvl = (t) =>
+          t.type === "bakery" || (t.type === "pepper" && t.path === "power")
+            ? 4
+            : MAXL;
+        // Only one Pepper Castle is allowed at a time.
+        const castleTaken = (t) =>
+          t.type === "pepper" &&
+          t.lvl === 3 &&
+          t.path === "power" &&
+          G.tw.some((o) => o !== t && o.type === "pepper" && o.lvl > 3);
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
           pepper: ["Speedy wrist", "Double shots", "Homing shots"],
@@ -1054,8 +1065,9 @@
               ((TT[k].mix[0] === a && TT[k].mix[1] === b) ||
                 (TT[k].mix[0] === b && TT[k].mix[1] === a)),
           );
+        const isCastle = (t) => t.type === "pepper" && t.lvl > 3;
         const canFuse = (a, b) =>
-          a !== b && !a.fused && !b.fused && !!mixOf(a.type, b.type);
+          a !== b && !a.fused && !b.fused && !isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type);
         function st(t) {
           const b = TT[t.type],
             L = t.lvl,
@@ -1091,6 +1103,16 @@
                 s.rate = 1.2;
                 s.splash = 40;
                 delete s.pierce;
+              }
+              // TWEAK ME: Pepper Castle.
+              if (L >= 4) {
+                s.dmg *= 2;
+                s.splash = 75;
+                s.catapults = 3;
+                s.stun = 1.2; // seconds
+                s.stunChance = 0.35; // 0.35 means 35 times out of 100
+                s.sideRate = 0.15; // side shakers: seconds between shots
+                s.sideDmg = 6;
               }
             }
           }
@@ -1154,7 +1176,9 @@
             ),
           );
         const upCost = (t) =>
-          Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
+          t.type === "pepper" && t.lvl === 3
+            ? CASTLE_PRICE
+            : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
         let best = 0;
         try {
           best = +localStorage.getItem("pantry-best") || 0;
@@ -1464,6 +1488,26 @@
                 });
               }
             }
+            if (s.sideRate) {
+              t.scd = (t.scd || 0) - dt;
+              const e = t.scd <= 0 && firstIn(t.x, t.y, s.range);
+              if (e) {
+                t.scd = s.sideRate;
+                for (const dx of [-34, 34])
+                  G.pr.push({
+                    k: "pel",
+                    kind: "pepper",
+                    x: t.x + dx,
+                    y: t.y,
+                    tg: e,
+                    ang: Math.atan2(e.y - t.y, e.x - t.x - dx),
+                    pierce: 2,
+                    dmg: s.sideDmg,
+                    hits: new Set(),
+                    life: 1,
+                  });
+              }
+            }
             if (baseOf(t.type) === "bakery" || t.cd > 0) continue;
             const base = baseOf(t.type);
             if (base === "pepper" || base === "toaster") {
@@ -1501,6 +1545,7 @@
                   k: "toast",
                   kind: t.type,
                   stun: s.stun,
+                  chance: s.stunChance,
                   burn: s.burn,
                   sx: t.x,
                   sy: t.y - 10,
@@ -1514,6 +1559,29 @@
                   splash: s.splash,
                   rot: 0,
                 });
+                // extra castle catapults aim at the next gummies in line
+
+                if (s.catapults) {
+
+                  const shot = G.pr[G.pr.length - 1];
+
+                  const others = G.en
+
+                    .filter((o) => !o.dead && o !== e && Math.hypot(o.x - t.x, o.y - t.y) <= s.range)
+
+                    .sort((a, b) => b.d - a.d);
+
+                  for (let i = 1; i < s.catapults; i++) {
+
+                    const o = others[i - 1] || e;
+
+                    const [ox, oy] = posAt(o.d + ET[o.type].spd * HARD_SPEED * dur - (others[i - 1] ? 0 : i * 40));
+
+                    G.pr.push({ ...shot, sx: t.x + (i === 1 ? -20 : 20), tx: ox, ty: oy });
+
+                  }
+
+                }
                 snd(260, 0.08, "triangle", 0.05, 1.6);
               }
             } else if (base === "freezer") {
@@ -1642,7 +1710,12 @@
                       p.splash + ET[e.type].r
                   ) {
                     // After a stun a gummy gets a short break, so it can't be frozen forever.
-                    if (p.stun && !ET[e.type].noslow && !(e.stunCd > 0)) {
+                    if (
+                      p.stun &&
+                      !ET[e.type].noslow &&
+                      !(e.stunCd > 0) &&
+                      Math.random() < (p.chance || 1)
+                    ) {
                       e.stunT = p.stun;
                       e.stunCd = p.stun + 2;
                     }
@@ -1657,7 +1730,7 @@
                   x: p.tx,
                   y: p.ty,
                   r: p.splash,
-                  c: p.stun
+                  c: p.stun && !p.chance
                     ? "150,215,255"
                     : p.burn
                       ? "255,90,30"
@@ -2008,6 +2081,21 @@
                 B("#8a5a2b", -11, -30, 22, 6);
                 P("#e2453c", -8, -30, -4, -44, 4, -48, 10, -40, 6, -30);
                 B("#3f9b3f", -3, -33, 6, 4);
+              },
+              () => {
+                // the castle: wall, two towers with mini shakers, flag
+                B("#9aa0aa", -26, 10, 52, 14);
+                [-24, -12, 0, 12].forEach((x) => B("#9aa0aa", x + 2, 5, 8, 7));
+                B("#2b2320", -6, 15, 12, 9);
+                both((s) => {
+                  B("#7d838e", s * 34 - 10, -2, 20, 28);
+                  [-10, -3, 4].forEach((x) => B("#7d838e", s * 34 + x, -7, 6, 6));
+                  D("#2f2d33", s * 34, -13, 8);
+                  D("#d3d8df", s * 34, -14, 5);
+                  L("#8a5a2b", 3, s * 34, 6, s * 40, 18);
+                });
+                L("#8a5a2b", 3, 0, -46, 0, -64);
+                P("#e2453c", 1, -64, 20 + wave(6, 2), -59, 1, -53);
               },
             ],
             speed: [
@@ -2953,7 +3041,7 @@
               : (t.lvl < maxLvl(t)
                   ? `<p class="upn">Next: ${upNames(t)[t.lvl]}</p>`
                   : '<p class="upn">Fully upgraded</p>') +
-                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
+                `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one castle!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
             (t.fused
               ? '<p class="upn">⭐ Fused super gadget!</p>'
               : !partners(t).length
@@ -2964,7 +3052,8 @@
             '<p class="hint only-mouse">Double-tap the gadget for the full menu.</p>' +
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
-        const partners = (t) => KEYS.filter((k) => mixOf(t.type, k));
+        const partners = (t) =>
+          isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(t.lvl + 1) + "○".repeat(maxLvl(t) - t.lvl);
@@ -2975,17 +3064,20 @@
           const items = upNames(t, path)
             .map((name, i) => {
               const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
-              const price = Math.round(TT[t.type].cost * (0.75 + 0.5 * i));
+              const price = upCost({ type: t.type, lvl: i });
               return `<li><span>${mark} ${name}</span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
             })
             .join("");
           const max = t.lvl >= maxLvl(t);
-          const label = locked
+          const taken = !locked && castleTaken(t);
+          const label = taken
+            ? "Only one castle!"
+            : locked
             ? "Other path chosen"
             : max
               ? "Fully upgraded"
               : "Upgrade $" + upCost(t);
-          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${locked || max || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
+          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${locked || max || taken || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
         }
         function statList(s) {
           const rows = [];
@@ -3002,6 +3094,9 @@
           if (s.pierce) rows.push(["Pierce", s.pierce]);
           if (s.shots) rows.push(["Shots at once", s.shots]);
           if (s.homing) rows.push(["Homing", "Yes"]);
+          if (s.catapults) rows.push(["Catapults", s.catapults]);
+          if (s.stunChance) rows.push(["Stun chance", Math.round(s.stunChance * 100) + "%"]);
+          if (s.sideRate) rows.push(["Side shakers", 2]);
           if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
           if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
           if (s.chains) rows.push(["Targets", s.chains]);
@@ -3073,7 +3168,7 @@
           if (b.dataset.act === "close") menu.close();
         });
         function upgrade(t, path) {
-          if (t.lvl >= maxLvl(t) || G.coins < upCost(t)) return;
+          if (t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < upCost(t)) return;
           if (needsPath(t)) {
             if (!path) return;
             t.path = path;

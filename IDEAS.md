@@ -2,7 +2,7 @@
 
 Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. Tick the box when it is built.
 
-- [ ] pepper shaker strength four, only one per game: pepper castle adds more catapults that launch catastrophic peppercorns dealing high damage splash and a chance to stun, add two high attack speed pepper shakers on the sides, price 14000
+- [x] pepper shaker strength four, only one per game: pepper castle adds more catapults that launch catastrophic peppercorns dealing high damage splash and a chance to stun, add two high attack speed pepper shakers on the sides, price 14000
 - [x] pepper shaker speed one: speedy wrist, more pierce plus attack speed
 - [x] pepper shaker speed two: double shots shoots out of two cannons
 - [x] pepper shaker speed three: homing shots come back around after piercing
