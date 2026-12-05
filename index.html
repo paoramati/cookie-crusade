@@ -1042,7 +1042,7 @@
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
         };
         const maxLvl = (t) =>
-          t.type === "bakery" ||
+          t.type === "bakery" || t.type === "annihilator" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
             ? 4
             : MAXL;
@@ -1080,7 +1080,9 @@
         const pathsOf = (type) =>
           type === "bakery"
             ? PATHS
-            : {
+            : type === "annihilator"
+              ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up } }
+              : {
                 power: {
                   name: "💪 Power path",
                   button: "💪 Power",
@@ -1279,6 +1281,21 @@
             up: ["Sharper beam", "Fast charge", "Mega laser"],
           },
         });
+        // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
+        TT.annihilator = {
+          name: "Radioactive Annihilator",
+          base: "pepper",
+          mix: ["pepper", "pepper"],
+          orb: "#8dff2f",
+          cost: 600,
+          range: 230,
+          rate: 0.3,
+          dmg: 40,
+          desc: "Two tier 4 Pepper Shakers melted into one",
+          up: ["Extra toxic", "Gatling cannon", "Nuclear fusion", "Nuclear warfare"],
+        };
+        const NUKE_FUSE = 40000; // price to fuse
+        const NUKE_UP = [10000, 15000, 25000, 40000]; // upgrade prices
         const baseOf = (type) => TT[type].base || type;
         const mixOf = (a, b) =>
           Object.keys(TT).find(
@@ -1288,8 +1305,14 @@
                 (TT[k].mix[0] === b && TT[k].mix[1] === a)),
           );
         const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
+        const isBigPepper = (t) => t.type === "pepper" && t.lvl > 3;
+        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : mixOf(t.type, type));
         const canFuse = (a, b) =>
-          a !== b && !a.fused && !b.fused && !isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type);
+          a !== b &&
+          !a.fused &&
+          !b.fused &&
+          ((isBigPepper(a) && isBigPepper(b)) ||
+            (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
         function st(t) {
           const b = TT[t.type],
             L = t.lvl,
@@ -1460,6 +1483,25 @@
             s.steal = 12 + 4 * L;
             s.cookieEvery = 20 - 3 * L; // gummies robbed for 1 cookie
           }
+          // TWEAK ME: Radioactive Annihilator upgrades.
+          if (t.type === "annihilator") {
+            s.range = b.range * (1 + 0.08 * L);
+            s.rate = [0.3, 0.3, 0.1, 0.06, 0.06][L];
+            s.dmg = b.dmg * (1 + 0.25 * L);
+            s.pierce = 5 + L;
+            if (L >= 1) {
+              s.toxic = L >= 3 ? 60 : 20; // poison damage every second
+              s.weak = L >= 3 ? 2 : 1.5; // poisoned gummies take this many times more damage
+            }
+            if (L >= 4) {
+              s.beam = 1500; // ray of doom damage every second
+              s.beamTime = 1e9;
+              s.endless = true;
+              s.nukeEvery = 30; // seconds between nukes
+              s.nukeDmg = 6000;
+              delete s.pierce;
+            }
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -1554,10 +1596,12 @@
         const moneyMult = () =>
           (1 + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
-        const fuseCost = (t, type) => cheaper(priceOf(t.type, type), t.x, t.y);
+        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : priceOf(t.type, type), t.x, t.y);
         const upCost = (t) =>
           cheaper(
-            ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
+            t.type === "annihilator"
+              ? NUKE_UP[Math.min(t.lvl, 3)]
+              : ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
               ? ULTIMATE[t.type][t.path]
               : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
             t.x,
@@ -1583,6 +1627,7 @@
             pr: [],
             fx: [],
             lava: [],
+            waste: [],
             sel: null,
             place: null,
             speed: G ? G.speed : 1,
@@ -1806,6 +1851,7 @@
         function hit(e, dmg) {
           if (e.dead) return;
           if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
+          if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
           e.hp -= dmg;
           e.flash = 0.08;
           if (e.hp <= 0) kill(e);
@@ -1858,6 +1904,11 @@
             return;
           }
           const e = firstIn(t.x, t.y, s.range);
+          // the ray of doom switches off when nothing is in range
+          if (s.endless && !e) {
+            t.beam = 0;
+            return;
+          }
           if (!(t.beam > 0)) {
             if (!e) return;
             t.beam = s.beamTime;
@@ -1881,6 +1932,10 @@
               if (along > 0 && along < s.range && side < ET[o.type].r + 8)
                 {
                   if (s.hot) ignite(o, s.burn);
+                  if (s.toxic) {
+                    poison(o, s.toxic, s.weak);
+                    waste(o.x, o.y, s.toxic, s.weak);
+                  }
                   hit(o, s.beam * 0.1);
                 }
             }
@@ -1888,6 +1943,7 @@
           }
           G.fx.push({
             k: "beam",
+            toxic: !!s.toxic,
             x1: t.x + dx * 18,
             y1: t.y + dy * 18,
             x2: t.x + dx * s.range,
@@ -1954,6 +2010,46 @@
           G.fx.push({ k: "zap", c: "#ff6a1f", x1: t.x, y1: t.y - 10, x2: x, y2: y, life: 0.2, max: 0.2 });
           snd(90, 0.15, "sawtooth", 0.03, 1.8);
         }
+        function poison(e, dps, weak, time = 4) {
+          if (!dps || e.dead) return;
+          if (!(e.toxT > 0)) e.toxD = e.weak = 0;
+          e.toxT = Math.max(time, e.toxT || 0);
+          e.toxD = Math.max(dps, e.toxD);
+          e.weak = Math.max(weak, e.weak);
+        }
+        function waste(x, y, dps, weak) {
+          // one puddle per spot, so they don't pile up
+          const old = G.waste.find((w) => Math.hypot(w.x - x, w.y - y) < 30);
+          if (old) {
+            old.life = 5;
+            old.dps = Math.max(old.dps, dps);
+            old.weak = Math.max(old.weak, weak);
+          } else if (distToPath(x, y) < 30) G.waste.push({ x, y, dps, weak, life: 5, r: dps > 30 ? 40 : 28 });
+        }
+        // Nuclear warfare: a nuke hits the whole track.
+        function nuke(t, s, dt) {
+          if (t.nuke > 0) t.nuke -= dt;
+          if (t.nuke > 0 || !G.en.some((e) => !e.dead)) return;
+          t.nuke = s.nukeEvery;
+          for (const e of G.en) {
+            if (e.dead) continue;
+            poison(e, s.toxic, s.weak, 6);
+            hit(e, s.nukeDmg);
+          }
+          for (let d = 20; d < PLEN; d += 70) {
+            const [x, y] = posAt(d);
+            G.fx.push({ k: "ring", x, y, r: 60, c: "160,255,60", life: 0.9, max: 0.9 });
+            waste(x, y, s.toxic, s.weak);
+            for (let i = 0; i < 4; i++) {
+              const a = Math.random() * 6.28,
+                v = 60 + Math.random() * 140;
+              G.fx.push({ k: "drop", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: i % 2 ? "#ffd23f" : "#8dff2f", r: 5, life: 0.8, max: 0.8 });
+            }
+          }
+          G.fx.push({ k: "big", s: "☢️ NUKE! ☢️", life: 1.4, max: 1.4 });
+          G.shake = 1;
+          snd(60, 1, "sawtooth", 0.14, 0.3);
+        }
         function firstIn(x, y, r) {
           let b = null;
           for (const e of G.en) {
@@ -2014,6 +2110,14 @@
               f = 0;
             }
             if (e.flash > 0) e.flash -= dt;
+            if (e.toxT > 0) {
+              e.toxT -= dt;
+              e.hp -= e.toxD * dt;
+              if (e.hp <= 0) {
+                kill(e);
+                continue;
+              }
+            }
             e.d += T.spd * gummySpeed() * f * (1 - iceAge) * dt;
             const [x, y] = posAt(e.d);
             if (Math.abs(x - e.x) > 0.01) e.dx = Math.sign(x - e.x);
@@ -2040,6 +2144,13 @@
               }
             }
           }
+          for (const w of G.waste) {
+            w.life -= dt;
+            for (const e of G.en)
+              if (!e.dead && Math.hypot(e.x - w.x, e.y - w.y) <= w.r + ET[e.type].r)
+                poison(e, w.dps, w.weak, 1);
+          }
+          G.waste = G.waste.filter((w) => w.life > 0);
           for (const l of G.lava) {
             l.life -= dt;
             for (const e of G.en)
@@ -2081,6 +2192,7 @@
               continue;
             }
             if (s.hailEvery) hailstorm(t, s, dt);
+            if (s.nukeEvery) nuke(t, s, dt);
             if (s.beam) {
               plasmaBeam(t, s, dt);
               continue;
@@ -2119,6 +2231,8 @@
                   G.pr.push({
                     k: "pel",
                     kind: t.type,
+                    toxic: s.toxic,
+                    weak: s.weak,
                     slow: s.slow,
                     burn: s.burn,
                     x: t.x + Math.cos(t.ang) * 20 - Math.sin(t.ang) * side,
@@ -2336,6 +2450,10 @@
                 if (Math.hypot(e.x - p.x, e.y - p.y) < ET[e.type].r + 5) {
                   p.hits.add(e.id);
                   if (p.slow) chill(e, p.slow);
+                  if (p.toxic) {
+                    poison(e, p.toxic, p.weak);
+                    waste(e.x, e.y, p.toxic, p.weak);
+                  }
                   if (p.stun && !power(e, "noslow") && !(e.stunCd > 0)) {
                     e.stunT = p.stun;
                     e.stunCd = p.stun + 2;
@@ -2565,7 +2683,33 @@
           c.beginPath();
           c.ellipse(2, 17, 24, 8, 0, 0, 7);
           c.fill();
-          if (TT[type].base === "fork") {
+          if (type === "annihilator") {
+            dot("#1f2418", 0, 2, 23);
+            c.strokeStyle = "rgba(141,255,47," + (0.5 + Math.sin(time * 5) * 0.3) + ")";
+            c.lineWidth = 4;
+            c.beginPath();
+            c.arc(0, 2, 27, 0, 7);
+            c.stroke();
+            c.save();
+            c.rotate(ang);
+            for (const y of [-11, -3, 5]) {
+              box("#4a5340", 4, y, 32, 6, 2);
+              box("#8dff2f", 33, y, 5, 6, 1);
+            }
+            c.restore();
+            // radiation sign
+            dot("#ffd23f", 0, 0, 14);
+            c.fillStyle = "#1f2418";
+            for (let i = 0; i < 3; i++) {
+              const a = time * 1.5 + i * 2.094;
+              c.beginPath();
+              c.moveTo(0, 0);
+              c.arc(0, 0, 12, a, a + 1.05);
+              c.fill();
+            }
+            dot("#ffd23f", 0, 0, 4);
+            dot("#1f2418", 0, 0, 2.5);
+          } else if (TT[type].base === "fork") {
             // all magnet fusions: a big horseshoe, plus their own extra bits
             const color = TT[type].orb;
             const fork = (a, b, turn, long = 18) => {
@@ -3198,6 +3342,26 @@
           },
         };
         for (const k of Object.keys(TT)) if (TT[k].base === "fork") ART[k] = ART.fork;
+        ART.annihilator = {
+          nuke: [
+            () => both((s) => (B("#6fd321", s * 31 - 8, 2, 16, 22), B("#2f2d33", s * 31 - 8, 9, 16, 4), D("#d4ff6a", s * 31, -3 - wave(7, 3), 4))),
+            () => orbit(8, 36, 30, 2, 7, (x, y) => D("#c9d1dc", x, y, 4)),
+            () => {
+              O("#8dff2f", 0, 2, 40 + wave(8, 3), 2);
+              orbit(3, 42, 16, 2, 4, (x, y) => D("#d4ff6a", x, y, 5));
+              orbit(3, 16, 42, 2, -5, (x, y) => D("#d4ff6a", x, y, 5));
+            },
+            () => {
+              // missile silos with nukes ready
+              both((s) => {
+                B("#4a5340", s * 44 - 9, 4, 18, 22);
+                B("#e6ebf2", s * 44 - 5, -22, 10, 28);
+                P("#e2453c", s * 44 - 5, -22, s * 44, -34, s * 44 + 5, -22);
+                B("#ffd23f", s * 44 - 5, -10, 10, 5);
+              });
+            },
+          ],
+        };
         // Draws the upgrade parts a gadget has earned so far.
         function drawParts(t, c = cx) {
           if (!t.path) return;
@@ -3513,6 +3677,14 @@
             cx.lineTo(r * 0.15, -r * 0.3);
             cx.stroke();
           }
+          if (e.toxT > 0) {
+            cx.fillStyle = "rgba(100,230,30,.5)";
+            cx.beginPath();
+            cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
+            cx.fill();
+            cx.fillStyle = "#d4ff6a";
+            cx.fillRect(r * 0.4, -r - 4 - ((G.t * 20 + e.id) % 8), 4, 4);
+          }
           if (e.burnT > 0) {
             cx.fillStyle = "rgba(255,100,20,.5)";
             cx.beginPath();
@@ -3692,6 +3864,22 @@
               (Math.random() - 0.5) * 8 * G.shake,
             );
           cx.drawImage(bg, 0, 0, W, H);
+          for (const w of G.waste) {
+            cx.globalAlpha = Math.min(0.75, w.life);
+            for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]]) {
+              cx.fillStyle = color;
+              cx.beginPath();
+              cx.ellipse(w.x, w.y, w.r * size, w.r * size * 0.65, 0, 0, 7);
+              cx.fill();
+            }
+            cx.fillStyle = "#d4ff6a";
+            for (let i = 0; i < 3; i++) {
+              cx.beginPath();
+              cx.arc(w.x + (i - 1) * w.r * 0.4, w.y + Math.sin(G.t * 5 + i * 2 + w.x) * 6, 3, 0, 7);
+              cx.fill();
+            }
+            cx.globalAlpha = 1;
+          }
           for (const l of G.lava) {
             cx.globalAlpha = Math.min(0.85, l.life);
             for (const [color, size] of [["#b3260f", 1], ["#ff6a1f", 0.72], ["#ffd23f", 0.3 + Math.sin(G.t * 8 + l.x) * 0.08]]) {
@@ -3789,7 +3977,7 @@
               cx.fillRect(7, -6, 3, 12);
               cx.restore();
             } else if (p.k === "pel") {
-              cx.fillStyle = p.homing ? "#1677d9" : "#2b2320";
+              cx.fillStyle = p.kind === "annihilator" ? "#3fae12" : p.homing ? "#1677d9" : "#2b2320";
               cx.beginPath();
               cx.arc(p.x, p.y, 3.5, 0, 7);
               cx.fill();
@@ -3857,8 +4045,8 @@
               cx.globalAlpha = 1;
               cx.lineCap = "round";
               for (const [color, width] of [
-                ["rgba(165,61,255,.45)", 18 + Math.random() * 6],
-                ["#d58cff", 10],
+                [f.toxic ? "rgba(110,255,40,.45)" : "rgba(165,61,255,.45)", (f.toxic ? 28 : 18) + Math.random() * 6],
+                [f.toxic ? "#8dff2f" : "#d58cff", f.toxic ? 15 : 10],
                 ["#fff", 4],
               ]) {
                 cx.strokeStyle = color;
@@ -4036,7 +4224,7 @@
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
         const partners = (t) =>
-          isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
+          isBigPepper(t) ? ["pepper"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(t.lvl + 1) + "○".repeat(maxLvl(t) - t.lvl);
@@ -4067,7 +4255,10 @@
         }
         function statList(s) {
           const rows = [];
-          if (s.beam)
+          if (s.toxic) rows.push(["Poison per sec", s.toxic], ["Poisoned take", s.weak + "x"]);
+          if (s.endless)
+            rows.push(["Ray of doom per sec", s.beam], ["Nuke every", s.nukeEvery + "s"], ["Nuke damage", s.nukeDmg], ["Range", Math.round(s.range)]);
+          else if (s.beam)
             rows.push(
               ["Beam damage per sec", s.beam],
               ["Explosion", s.blast],
@@ -4134,6 +4325,10 @@
           "fork power 3": "Mega pull: drags gummies backwards!",
           "fork power 4": "Metal Maelstrom: flings metal everywhere and stuns gummies",
           "fork speed 4": "Magnet Scam: 1.5x cash from everything, 3x from this magnet",
+          "annihilator nuke 1": "Toxic waste puddles and poison: poisoned gummies take more damage",
+          "annihilator nuke 2": "Gatling cannon: way faster shooting",
+          "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
+          "annihilator nuke 4": "Nukes the whole track every 30s and fires a solid ray of doom",
           "fork speed 1": "Yanks faster, 1 more gummy",
           "fork speed 2": "Bigger magnet field, more gummies",
           "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
@@ -4193,7 +4388,7 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name} for $${fuseCost(t, k)}</small><small>${mixOf(t.type, k) && TT[mixOf(t.type, k)].base === "fork" ? TT[mixOf(t.type, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || isBigPepper(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
                 `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
@@ -4496,7 +4691,7 @@
             ) {
               const price = fuseCost(a, near.type);
               G.coins -= price;
-              a.type = mixOf(a.type, near.type);
+              a.type = resultOf(a, near.type);
               a.cd = 0;
               a.spent += near.spent + price;
               if (near.lvl > a.lvl) a.path = near.path;
@@ -4507,6 +4702,12 @@
                 a.lvl = Math.min(a.lvl, MAXL);
               }
               a.fused = true;
+              if (a.type === "annihilator") {
+                // starts fresh on its own upgrade path
+                a.lvl = 0;
+                a.path = "nuke";
+                a.beam = a.reload = 0;
+              }
               G.tw = G.tw.filter((x) => x !== near);
               snd(880, 0.3, "sawtooth", 0.06, 2);
               G.shake = 0.6;
