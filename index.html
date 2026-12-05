@@ -910,6 +910,12 @@
             split: "orange",
             n: 4,
           },
+          // TWEAK ME: late game monster gummies.
+          iron: { hp: 130, spd: 34, r: 18, col: "#7d8794", bounty: 30, leak: 10, armor: 1 },
+          flash: { hp: 55, spd: 150, r: 11, col: "#35e0ff", bounty: 20, leak: 6, noslow: 1 },
+          mama: { hp: 220, spd: 28, r: 23, col: "#b0306f", bounty: 45, leak: 14, split: "bear", n: 3 },
+          diamond: { hp: 450, spd: 30, r: 21, col: "#9ff3ff", bounty: 80, leak: 18, armor: 1, noslow: 1 },
+          king: { hp: 2500, spd: 20, r: 36, col: "#3b1d63", bounty: 600, leak: 50, armor: 1, noslow: 1, regen: 15, split: "diamond", n: 3 },
           bear: {
             hp: 45,
             spd: 30,
@@ -1636,7 +1642,13 @@
           if (n >= 8) add("purple", Math.floor((n - 6) * 0.9));
           if (n >= 12) add("jaw", Math.floor((n - 10) * 0.6), gap * 1.6);
           if (n >= 15) add("red", n * 2, gap * 0.35);
+          // monster gummies for the late game
+          if (n >= 16) add("iron", Math.floor((n - 14) * 0.5), 0.9);
+          if (n >= 18) add("flash", Math.floor((n - 16) * 0.8), 0.35);
+          if (n >= 21) add("mama", Math.floor((n - 19) * 0.35), 1.4);
+          if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35), 1.4);
           if (n % 10 === 0) add("boss", n / 10, 3);
+          if (n >= 25 && n % 5 === 0) add("king", Math.floor((n - 15) / 10), 4);
           return q;
         }
         function mk(type, d) {
@@ -1790,7 +1802,7 @@
           if (T.split && !e.fried)
             for (let i = 0; i < (e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
               G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
-          if (e.type === "boss") {
+          if (e.type === "boss" || e.type === "king") {
             G.shake = 0.6;
             snd(90, 0.6, "sawtooth", 0.12, 0.3);
           } else popSnd();
@@ -3383,6 +3395,51 @@
             ["#e2453c", "#f39a2b", "#ffe135", "#46b35a", "#4f9be6"].forEach(
               (c, i) => dot(c, (i - 2) * r * 0.36, r * 0.65 - (i % 2) * 2, 2.8),
             );
+          // monster gummy decorations
+          const spikes = (color, count, long, turn = 0) => {
+            cx.fillStyle = color;
+            for (let i = 0; i < count; i++) {
+              const a = turn + (i * 6.283) / count;
+              cx.beginPath();
+              cx.moveTo(Math.cos(a - 0.2) * r, Math.sin(a - 0.2) * r);
+              cx.lineTo(Math.cos(a) * (r + long), Math.sin(a) * (r + long));
+              cx.lineTo(Math.cos(a + 0.2) * r, Math.sin(a + 0.2) * r);
+              cx.fill();
+            }
+          };
+          if (e.type === "iron") {
+            cx.fillStyle = "#4a515c";
+            cx.fillRect(-r, -r * 0.75, r * 2, 6);
+            for (const x of [-0.65, 0, 0.65]) dot("#e6ebf2", x * r, -r * 0.6, 2);
+            spikes("#4a515c", 4, 6, 0.785);
+          }
+          if (e.type === "flash") {
+            cx.fillStyle = "#fff23d";
+            cx.beginPath();
+            [[2, -r - 13], [-6, -r - 1], [0, -r - 1], [-3, -r + 8], [8, -r - 6], [2, -r - 6]].forEach(([x, y]) => cx.lineTo(x, y));
+            cx.fill();
+            cx.fillStyle = "rgba(53,224,255,.6)";
+            for (const y of [-5, 1, 7]) cx.fillRect(-e.dx * r * 2.6 - 6, y, 13, 2);
+          }
+          if (e.type === "mama") {
+            dot("#ff8fb8", -r * 0.5, r * 0.55, 6);
+            dot("#ff8fb8", r * 0.5, r * 0.55, 6);
+            dot("#ff4d8d", 0, -r - 2, 5);
+            dot("#ff4d8d", -9, -r - 4, 6);
+            dot("#ff4d8d", 9, -r - 4, 6);
+          }
+          if (e.type === "diamond") {
+            spikes("#e8fdff", 8, 8, G.t);
+            dot("#fff", r * 0.45, r * 0.4, 2 + Math.abs(Math.sin(G.t * 5 + e.id)) * 3);
+          }
+          if (e.type === "king") {
+            spikes("#ff3b6b", 12, 10, -G.t * 0.8);
+            cx.fillStyle = "#ffd740";
+            cx.beginPath();
+            [[-20, -r * 0.75], [-22, -r - 20], [-10, -r - 6], [0, -r - 24], [10, -r - 6], [22, -r - 20], [20, -r * 0.75]].forEach(([x, y]) => cx.lineTo(x, y));
+            cx.fill();
+            for (const x of [-12, 0, 12]) dot("#ff3b6b", x, -r - 3, 3);
+          }
           if (e.type === "boss") {
             cx.fillStyle = "#f6c744";
             cx.beginPath();
