@@ -744,7 +744,7 @@
           </p>
           <p class="hint only-mouse">
             Tap a placed gadget for its popup, double-tap for the full menu.
-            Keys: 1 to 7 pick a gadget, Space starts a wave, Esc cancels. Clear
+            Keys: 1 to 8 pick a gadget, Space starts a wave, Esc cancels. Clear
             wave 30 to win, then keep going.
           </p>
         </aside>
@@ -1027,6 +1027,17 @@
           desc: "Chops everything close",
           up: ["Sharp blades", "Smoothie goo", "Mega blender"],
         };
+        // TWEAK ME: the Laser Tower. Its beam gets hotter the longer it stays on one gummy.
+        TT.lasertower = {
+          name: "Laser Tower",
+          cost: 500,
+          range: 150,
+          rate: 0.15,
+          dmg: 1.2,
+          orb: "#ff2b4e",
+          desc: "Beam that heats up",
+          up: ["Focus lens", "Red hot", "Death ray"],
+        };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
           coin: {
@@ -1072,6 +1083,7 @@
           stormmag: ["Quick spark", "Long spark", "Spark storm"],
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
+          lasertower: ["Quick charge", "Long beam", "Split beam"],
           blender: ["Turbo spin", "Wide jug", "Fruit tornado"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
@@ -1565,6 +1577,14 @@
               s.metal = magnets.some((o) => o.type === "fork" && o.path === "power" && o.lvl >= 4);
               if (s.metal) s.dmg *= 3; // Metal Maelstrom: triple power
             }
+          }
+          // TWEAK ME: Laser Tower. heat = how many times stronger the beam can get.
+          if (t.type === "lasertower") {
+            s.heat = 4;
+            s.beams = 1;
+            if (t.path === "power" && L >= 2) s.burn = s.dmg * 3; // red hot
+            if (t.path === "power" && L >= 3) s.heat = 10; // death ray
+            if (t.path === "speed" && L >= 3) s.beams = 3; // split beam
           }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
@@ -2433,6 +2453,28 @@
                 hit(e, s.dmg);
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
+            } else if (base === "lasertower") {
+              const list = G.en
+                .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
+                .sort((a, b) => b.d - a.d)
+                .slice(0, s.beams);
+              if (!list.length) {
+                t.hot = 0;
+                t.lock = null;
+                continue;
+              }
+              t.cd = s.rate;
+              // staying on the same gummy heats the beam up
+              t.hot = t.lock === list[0].id ? (t.hot || 0) + s.rate : 0;
+              t.lock = list[0].id;
+              t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
+              const boost = Math.min(s.heat, 1 + t.hot * 1.5);
+              for (const e of list) {
+                G.fx.push({ k: "ray", x1: t.x, y1: t.y - 14, x2: e.x, y2: e.y, width: 2 + boost * 0.8, life: s.rate + 0.02, max: s.rate + 0.02 });
+                ignite(e, s.burn);
+                hit(e, s.dmg * boost);
+              }
+              snd(1500 + boost * 80, 0.04, "sine", 0.012, 1.1);
             } else if (base === "blender") {
               // Wide suction: drag gummies in, then fling them back down the track
               if (s.suckEvery && !(t.suck > G.t)) {
@@ -3102,6 +3144,21 @@
           }
         }
         const ART = {
+          lasertower: {
+            power: [
+              () => O("#c9d1dc", 0, -17, 12, 3),
+              () => both((s) => P("#ff6a1f", s * 15, 10, s * 28, -8 - wave(10, 4), s * 28, 14)),
+              () => {
+                O("rgba(255,43,78,.85)", 0, -17, 19 + wave(9, 3), 3);
+                both((s) => P("#2b2320", s * 14, -12, s * 34, -42, s * 22, -8));
+              },
+            ],
+            speed: [
+              () => both((s) => B("#4db8ff", s * 18 - 3, -2, 6, 17)),
+              () => L("#4db8ff", 3, -12, -30, 0, -40, 12, -30),
+              () => both((s) => (L("#4a4650", 4, s * 10, -2, s * 27, -14), D("#ff2b4e", s * 28, -16, 6))),
+            ],
+          },
           blender: {
             power: [
               () => both((s) => P("#e6ebf2", s * 17, 0, s * 33, -7, s * 25, 6, s * 35, 11, s * 17, 12)),
@@ -3620,6 +3677,30 @@
             c.moveTo(8, -16);
             c.lineTo(16, -16);
             c.stroke();
+          } else if (type === "lasertower") {
+            c.fillStyle = "#4a4650";
+            rr(c, -15, 4, 30, 13, 4);
+            c.fill();
+            c.fillStyle = "#c9d1dc";
+            c.beginPath();
+            c.moveTo(-10, 6);
+            c.lineTo(-5, -14);
+            c.lineTo(5, -14);
+            c.lineTo(10, 6);
+            c.fill();
+            c.fillStyle = "#2f2d33";
+            for (const y of [-8, -2]) {
+              rr(c, -10, y, 20, 3, 1);
+              c.fill();
+            }
+            c.fillStyle = "#ff2b4e";
+            c.beginPath();
+            c.arc(0, -17, 8, 0, 7);
+            c.fill();
+            c.fillStyle = "#fff";
+            c.beginPath();
+            c.arc(Math.cos(ang) * 3, -17 + Math.sin(ang) * 3, 3, 0, 7);
+            c.fill();
           } else if (type === "blender") {
             const time = G ? G.t : 0,
               near = G && G.tw.find((o) => o.type === "blender" && o.x === x && o.y === y),
@@ -4256,6 +4337,18 @@
               cx.beginPath();
               cx.arc(f.x, f.y, f.r * (1 - a * 0.6), 0, 7);
               cx.stroke();
+            } else if (f.k === "ray") {
+              cx.globalAlpha = 1;
+              cx.lineCap = "round";
+              for (const [color, width] of [["rgba(255,43,78,.4)", f.width * 2.5], ["#ff2b4e", f.width], ["#fff", f.width * 0.35]]) {
+                cx.strokeStyle = color;
+                cx.lineWidth = width;
+                cx.beginPath();
+                cx.moveTo(f.x1, f.y1);
+                cx.lineTo(f.x2, f.y2);
+                cx.stroke();
+              }
+              cx.lineCap = "butt";
             } else if (f.k === "beam") {
               cx.globalAlpha = 1;
               cx.lineCap = "round";
@@ -4470,6 +4563,7 @@
         }
         function statList(s) {
           const rows = [];
+          if (s.heat) rows.push(["Heats up to", s.heat + "x"], ["Beams", s.beams]);
           if (s.suckEvery) rows.push(["Big suck every", s.suckEvery + "s"]);
           if (s.witch) rows.push(["Witch smoothies", "Buff nearby"]);
           if (s.storm) rows.push(["Magnets helping", s.magnets], ["Metal Maelstrom", s.metal ? "TRIPLE!" : "Not yet"]);
@@ -4556,6 +4650,12 @@
           "megablender blend 1": "Wide suction: drags gummies in, then launches them back",
           "megablender blend 2": "Witchcraft: popped gummies become smoothies that power up nearby gadgets",
           "megablender blend 3": "Super maelstrom: the whole map blends! Magnets make it stronger, Metal Maelstrom most",
+          "lasertower power 1": "Focus lens: stronger beam",
+          "lasertower power 2": "Red hot: sets gummies on fire",
+          "lasertower power 3": "Death ray: heats up to 10x damage",
+          "lasertower speed 1": "Quick charge: ticks faster",
+          "lasertower speed 2": "Long beam: more range",
+          "lasertower speed 3": "Split beam: 3 gummies at once",
           "fork speed 1": "Yanks faster, 1 more gummy",
           "fork speed 2": "Bigger magnet field, more gummies",
           "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
