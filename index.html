@@ -901,7 +901,7 @@
         const maxLvl = (t) => (t.type === "bakery" ? 4 : MAXL);
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
-          pepper: ["Quick wrist", "Long spout", "Turbo shaker"],
+          pepper: ["Speedy wrist", "Double shots", "Homing shots"],
           toaster: ["Spring loaded", "High launch", "Rapid toast"],
           freezer: ["Cold breeze", "Wide freezer", "Frost fan"],
           micro: ["Quick timer", "Big antenna", "Hyper heat"],
@@ -1071,6 +1071,15 @@
           }
           if (t.type === "pepper") {
             s.pierce = 1 + L;
+            // TWEAK ME: speedy Pepper Shaker (Speed path).
+            if (t.path === "speed") {
+              if (L >= 1) {
+                s.pierce += 2; // speedy wrist: through more gummies
+                s.rate *= 0.85; // and shoots faster
+              }
+              if (L >= 2) s.shots = 2; // double shots
+              if (L >= 3) s.homing = true; // shots come back around
+            }
             // TWEAK ME: spicy Pepper Shaker (Power path).
             if (t.path === "power") {
               if (L >= 1) s.dmg *= 1.3; // extra spicy
@@ -1463,20 +1472,23 @@
               t.ang = Math.atan2(e.y - t.y, e.x - t.x);
               t.cd = s.rate;
               if (base === "pepper" && !(t.type === "pepper" && s.splash)) {
-                G.pr.push({
-                  k: "pel",
-                  kind: t.type,
-                  slow: s.slow,
-                  burn: s.burn,
-                  x: t.x + Math.cos(t.ang) * 20,
-                  y: t.y + Math.sin(t.ang) * 20,
-                  tg: e,
-                  ang: t.ang,
-                  pierce: s.pierce,
-                  dmg: s.dmg,
-                  hits: new Set(),
-                  life: 1,
-                });
+                // two barrels shoot side by side
+                for (const side of s.shots === 2 ? [-7, 7] : [0])
+                  G.pr.push({
+                    k: "pel",
+                    kind: t.type,
+                    slow: s.slow,
+                    burn: s.burn,
+                    x: t.x + Math.cos(t.ang) * 20 - Math.sin(t.ang) * side,
+                    y: t.y + Math.sin(t.ang) * 20 + Math.cos(t.ang) * side,
+                    tg: e,
+                    ang: t.ang,
+                    pierce: s.pierce,
+                    dmg: s.dmg,
+                    hits: new Set(),
+                    homing: s.homing,
+                    life: s.homing ? 1.6 : 1,
+                  });
                 snd(900, 0.03, "square", 0.02, 0.6);
               } else {
                 const dist = Math.hypot(e.x - t.x, e.y - t.y),
@@ -1560,8 +1572,29 @@
           }
           for (const p of G.pr) {
             if (p.k === "pel") {
-              if (p.tg && !p.tg.dead)
-                p.ang = Math.atan2(p.tg.y - p.y, p.tg.x - p.x);
+              if (p.back > 0) {
+                // homing: fly on for a moment, then pick a gummy to swing back to
+                p.back -= dt;
+                if (p.back <= 0) {
+                  p.hits.clear();
+                  p.turning = true;
+                  let near = Infinity;
+                  for (const e of G.en) {
+                    const d = Math.hypot(e.x - p.x, e.y - p.y);
+                    if (!e.dead && d < near) {
+                      near = d;
+                      p.tg = e;
+                    }
+                  }
+                }
+              } else if (p.tg && !p.tg.dead) {
+                const aim = Math.atan2(p.tg.y - p.y, p.tg.x - p.x);
+                if (p.turning) {
+                  // swing round in a curve
+                  const turn = Math.atan2(Math.sin(aim - p.ang), Math.cos(aim - p.ang));
+                  p.ang += Math.max(-16 * dt, Math.min(16 * dt, turn));
+                } else p.ang = aim;
+              }
               p.x += Math.cos(p.ang) * 560 * dt;
               p.y += Math.sin(p.ang) * 560 * dt;
               p.life -= dt;
@@ -1580,6 +1613,10 @@
                     break;
                   }
                   if (p.tg === e) p.tg = null;
+                  if (p.homing && !p.turning) {
+                    p.back = 0.12;
+                    p.tg = null;
+                  }
                 }
               }
               if (
@@ -2704,7 +2741,7 @@
               cx.fillStyle = "#3f9b3f";
               cx.fillRect(p.x - 2, p.y - 15, 4, 7);
             } else if (p.k === "pel") {
-              cx.fillStyle = "#2b2320";
+              cx.fillStyle = p.homing ? "#1677d9" : "#2b2320";
               cx.beginPath();
               cx.arc(p.x, p.y, 3.5, 0, 7);
               cx.fill();
@@ -2963,6 +3000,8 @@
           if (s.cookies)
             rows.push([`Cookies every ${s.every}s`, "+" + s.cookies]);
           if (s.pierce) rows.push(["Pierce", s.pierce]);
+          if (s.shots) rows.push(["Shots at once", s.shots]);
+          if (s.homing) rows.push(["Homing", "Yes"]);
           if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
           if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
           if (s.chains) rows.push(["Targets", s.chains]);
