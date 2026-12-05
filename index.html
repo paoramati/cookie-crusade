@@ -881,7 +881,7 @@
             rate: 1.3,
             dmg: 3,
             desc: "Zaps several at once",
-            up: ["Popcorn setting", "Turbo defrost", "Overclocked magnetron"],
+            up: ["Oven", "Lava Oven", "Forge", "Fiery Forge"],
           },
         };
         // TWEAK ME: the Bakery makes money. income = coins it bakes every 3 seconds during a wave.
@@ -916,9 +916,13 @@
           pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
           toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
           freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
+          micro: { power: 33000 }, // Fiery Forge
         };
         const maxLvl = (t) =>
-          t.type === "bakery" || ULTIMATE[t.type] ? 4 : MAXL;
+          t.type === "bakery" ||
+          (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
+            ? 4
+            : MAXL;
         // Only one of each super upgrade at a time.
         const castleTaken = (t) =>
           !!ULTIMATE[t.type] &&
@@ -1158,6 +1162,32 @@
             }
           }
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24, 0.18][L];
+          // TWEAK ME: the Microwave's Power path: Oven, Lava Oven, Forge, Fiery Forge.
+          if (t.type === "micro" && t.path === "power" && L >= 1) {
+            s.dmg = b.dmg * 2.5 * Math.pow(1.55, L); // way more damage
+            s.rate = 2; // slower
+            s.range = b.range * (1.2 + 0.1 * L);
+            s.splash = 70;
+            s.oven = true;
+            delete s.chains;
+            if (L >= 2) {
+              s.burn = s.dmg * 0.4;
+              s.lava = s.dmg * 0.5; // lava puddle damage every second
+            }
+            if (L >= 3) {
+              s.discount = 0.1; // 0.1 means 10% off
+              s.money = 0.25; // 25% more money
+            }
+            if (L >= 4) {
+              s.forge = true; // stops normal attacks
+              s.global = true; // discount everywhere
+              s.discount = 0.25;
+              s.money = 0.5;
+              s.range = 220;
+              s.lava = 150; // super hot
+              s.burn = 30; // burn given to nearby gadgets
+            }
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -1166,7 +1196,7 @@
               s.hailStun = 3; // seconds everything stays frozen
             }
           }
-          if (t.type === "micro") s.chains = 2 + 2 * L;
+          if (t.type === "micro" && !s.oven) s.chains = 2 + 2 * L;
           if (t.type === "bakery") {
             const p = PATHS[t.path];
             s.every = p ? p.every[L - 1] : 3;
@@ -1220,13 +1250,30 @@
         const cheapest = (t) =>
           Math.min(
             ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
-              priceOf(t.type, k),
+              fuseCost(t, k),
             ),
           );
+        // A Forge makes things cheaper nearby. The Fiery Forge makes everything cheaper.
+        function cheaper(price, x, y) {
+          let off = 0;
+          for (const o of G.tw) {
+            const s = st(o);
+            if (s.discount && (s.global || Math.hypot(o.x - x, o.y - y) <= s.range))
+              off = Math.max(off, s.discount);
+          }
+          return Math.round(price * (1 - off));
+        }
+        // Extra money from the best Forge.
+        const moneyMult = () => 1 + Math.max(0, ...G.tw.map((t) => st(t).money || 0));
+        const fuseCost = (t, type) => cheaper(priceOf(t.type, type), t.x, t.y);
         const upCost = (t) =>
-          ULTIMATE[t.type] && t.lvl === 3
-            ? ULTIMATE[t.type][t.path]
-            : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl));
+          cheaper(
+            ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
+              ? ULTIMATE[t.type][t.path]
+              : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
+            t.x,
+            t.y,
+          );
         let best = 0;
         try {
           best = +localStorage.getItem("pantry-best") || 0;
@@ -1246,6 +1293,7 @@
             tw: [],
             pr: [],
             fx: [],
+            lava: [],
             sel: null,
             place: null,
             speed: G ? G.speed : 1,
@@ -1361,10 +1409,10 @@
         function endWave() {
           G.running = false;
           const bonus = 40 + G.wave * 6;
-          G.coins += bonus;
+          G.coins += Math.round(bonus * moneyMult());
           G.fx.push({
             k: "big",
-            s: "+" + bonus + " bonus",
+            s: "+" + Math.round(bonus * moneyMult()) + " bonus",
             life: 1.2,
             max: 1.2,
           });
@@ -1409,7 +1457,7 @@
           if (e.dead) return;
           e.dead = true;
           const T = ET[e.type];
-          G.coins += T.bounty;
+          G.coins += T.bounty * moneyMult();
           for (let i = 0; i < 10; i++) {
             const a = Math.random() * 6.28,
               v = 40 + Math.random() * 120;
@@ -1469,7 +1517,10 @@
               const along = (o.x - t.x) * dx + (o.y - t.y) * dy,
                 side = Math.abs((o.y - t.y) * dx - (o.x - t.x) * dy);
               if (along > 0 && along < s.range && side < ET[o.type].r + 8)
-                hit(o, s.beam * 0.1);
+                {
+                  if (s.hot) ignite(o, s.burn);
+                  hit(o, s.beam * 0.1);
+                }
             }
             snd(1200, 0.05, "sawtooth", 0.015, 0.8);
           }
@@ -1514,6 +1565,32 @@
           G.fx.push({ k: "txt", x: t.x, y: t.y - 40, s: "HAILSTORM!", life: 1.2, max: 1.2 });
           G.shake = 0.4;
           snd(1600, 0.5, "sawtooth", 0.06, 0.3);
+        }
+        function ignite(e, dps, time = 2) {
+          if (!dps || e.dead) return;
+          if (!(e.burnT > 0)) e.burnD = 0;
+          e.burnT = Math.max(time, e.burnT || 0);
+          e.burnD = Math.max(dps, e.burnD);
+        }
+        const puddle = (x, y, dps, life) => G.lava.push({ x, y, dps, life, r: 38 });
+        // Fiery Forge: no normal attack, it spits lava onto the track nearby.
+        function fieryForge(t, s, dt) {
+          t.spit = (t.spit || 0) - dt;
+          if (t.spit > 0 || !G.running) return;
+          const spots = [];
+          for (let d = 0; d < PLEN; d += 20) {
+            const [x, y] = posAt(d);
+            if (Math.hypot(x - t.x, y - t.y) <= s.range) spots.push([x, y]);
+          }
+          if (!spots.length) return;
+          t.spit = 0.5;
+          // every other spit aims at the front gummy
+          t.aimed = !t.aimed;
+          const e = t.aimed && firstIn(t.x, t.y, s.range);
+          const [x, y] = e ? [e.x, e.y] : spots[Math.floor(Math.random() * spots.length)];
+          puddle(x, y, s.lava, 5);
+          G.fx.push({ k: "zap", c: "#ff6a1f", x1: t.x, y1: t.y - 10, x2: x, y2: y, life: 0.2, max: 0.2 });
+          snd(90, 0.15, "sawtooth", 0.03, 1.8);
         }
         function firstIn(x, y, r) {
           let b = null;
@@ -1592,8 +1669,23 @@
               }
             }
           }
+          for (const l of G.lava) {
+            l.life -= dt;
+            for (const e of G.en)
+              if (!e.dead && Math.hypot(e.x - l.x, e.y - l.y) <= l.r + ET[e.type].r)
+                ignite(e, l.dps, 0.3);
+          }
+          G.lava = G.lava.filter((l) => l.life > 0);
+          const forges = G.tw.map((o) => [o, st(o)]).filter(([, s]) => s.forge);
           for (const t of G.tw) {
             const s = st(t);
+            // a Fiery Forge gives nearby gadgets burning attacks
+            if (!s.forge)
+              for (const [o, f] of forges)
+                if (Math.hypot(o.x - t.x, o.y - t.y) <= f.range) {
+                  s.burn = Math.max(s.burn || 0, f.burn);
+                  s.hot = true;
+                }
             t.cd -= dt;
             if (t.flash > 0) t.flash -= dt;
             // Bakeries only bake while a wave is running.
@@ -1601,7 +1693,7 @@
               t.icd = (t.icd || s.every || 3) - dt;
               if (t.icd <= 0) {
                 t.icd = s.every || 3;
-                G.coins += s.income || 0;
+                G.coins += (s.income || 0) * moneyMult();
                 G.lives += s.cookies || 0;
                 G.fx.push({
                   k: "txt",
@@ -1612,6 +1704,10 @@
                   max: 0.9,
                 });
               }
+            }
+            if (s.forge) {
+              fieryForge(t, s, dt);
+              continue;
             }
             if (s.hailEvery) hailstorm(t, s, dt);
             if (s.beam) {
@@ -1632,6 +1728,7 @@
                     tg: e,
                     ang: Math.atan2(e.y - t.y, e.x - t.x - dx),
                     pierce: 2,
+                    burn: s.hot ? s.burn : 0,
                     dmg: s.sideDmg,
                     hits: new Set(),
                     life: 1,
@@ -1640,7 +1737,7 @@
             }
             if (baseOf(t.type) === "bakery" || t.cd > 0) continue;
             const base = baseOf(t.type);
-            if (base === "pepper" || base === "toaster") {
+            if (base === "pepper" || base === "toaster" || s.oven) {
               const e = firstIn(t.x, t.y, s.range);
               if (!e) continue;
               t.ang = Math.atan2(e.y - t.y, e.x - t.x);
@@ -1673,7 +1770,8 @@
                 );
                 G.pr.push({
                   k: "toast",
-                  kind: t.type,
+                  kind: s.oven ? "fire" : t.type,
+                  lava: s.lava,
                   stun: s.stun,
                   chance: s.stunChance,
                   burn: s.burn,
@@ -1727,6 +1825,7 @@
                   e.slowT = 1.6;
                   e.slowF = s.slow;
                 }
+                ignite(e, s.burn);
                 hit(e, s.dmg);
               }
               G.fx.push({
@@ -1763,6 +1862,7 @@
                   max: 0.16,
                 });
                 if (s.slow) chill(e, s.slow);
+                ignite(e, s.burn);
                 hit(e, s.dmg);
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
@@ -1833,6 +1933,7 @@
               p.y = p.sy + (p.ty - p.sy) * k - Math.sin(Math.PI * k) * 60;
               if (k >= 1) {
                 p.dead = true;
+                if (p.lava) puddle(p.tx, p.ty, p.lava, 4);
                 for (const e of G.en)
                   if (
                     !e.dead &&
@@ -2325,6 +2426,19 @@
               () => {
                 O("#ff4d4d", 0, -30, 9, 4);
                 D("#ffd23f", 0, -30, 4 + wave(10, 2));
+              },
+              () => {
+                // fiery forge: dark stone furnace, glowing mouth, chimneys, anvil
+                B("#3a2f2d", -28, 8, 56, 18);
+                B("#ff6a1f", -12, 13, 24, 11);
+                B("#ffd23f", -6, 17, 12, 7 + wave(9, 2));
+                both((s) => {
+                  B("#3a2f2d", s * 31 - 7, -30, 14, 44);
+                  B("#ff3b3b", s * 31 - 9, -34, 18, 6);
+                  D("#ffb02e", s * 31, -42 - ((G.t * 22 + s * 7 + 14) % 14), 5);
+                });
+                B("#8a8f98", -10, -24, 20, 6);
+                B("#8a8f98", -4, -19, 8, 5);
               },
             ],
             speed: [
@@ -2932,6 +3046,16 @@
               (Math.random() - 0.5) * 8 * G.shake,
             );
           cx.drawImage(bg, 0, 0, W, H);
+          for (const l of G.lava) {
+            cx.globalAlpha = Math.min(0.85, l.life);
+            for (const [color, size] of [["#b3260f", 1], ["#ff6a1f", 0.72], ["#ffd23f", 0.3 + Math.sin(G.t * 8 + l.x) * 0.08]]) {
+              cx.fillStyle = color;
+              cx.beginPath();
+              cx.ellipse(l.x, l.y, l.r * size, l.r * size * 0.65, 0, 0, 7);
+              cx.fill();
+            }
+            cx.globalAlpha = 1;
+          }
           const ring = (x, y, r, f, s) => {
             cx.beginPath();
             cx.arc(x, y, r, 0, 7);
@@ -2980,7 +3104,7 @@
           if (G.fusing && G.sel)
             for (const t of G.tw) {
               if (!canFuse(G.sel, t)) continue;
-              const price = priceOf(G.sel.type, t.type);
+              const price = fuseCost(G.sel, t.type);
               cx.font = "800 16px Nunito, sans-serif";
               cx.textAlign = "center";
               cx.lineWidth = 4;
@@ -3123,7 +3247,7 @@
             cx.globalAlpha = 1;
           }
           if (G.place && ptr) {
-            const ok = valid(ptr.x, ptr.y) && G.coins >= TT[G.place].cost;
+            const ok = valid(ptr.x, ptr.y) && G.coins >= cheaper(TT[G.place].cost, ptr.x, ptr.y);
             ring(
               ptr.x,
               ptr.y,
@@ -3172,8 +3296,11 @@
           $("wave").textContent = G.wave;
           $("best").textContent = best;
           for (const b of shopBtns) {
-            b.disabled =
-              G.coins < TT[b.dataset.t].cost && G.place !== b.dataset.t;
+            // the shop shows the price after a Fiery Forge discount
+            const cost = cheaper(TT[b.dataset.t].cost, -9999, -9999),
+              label = b.querySelector(".p");
+            if (label.textContent !== "$" + cost) label.textContent = "$" + cost;
+            b.disabled = G.coins < cost && G.place !== b.dataset.t;
             b.classList.toggle("on", G.place === b.dataset.t);
           }
           const go = $("go");
@@ -3196,6 +3323,7 @@
                   t.id,
                   t.lvl,
                   G.coins >= upCost(t),
+                  upCost(t),
                   t.fused,
                   G.fusing,
                   G.sel && Math.floor(G.coins / 50),
@@ -3260,7 +3388,7 @@
           const items = upNames(t, path)
             .map((name, i) => {
               const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
-              const price = upCost({ type: t.type, lvl: i, path });
+              const price = upCost({ type: t.type, lvl: i, path, x: t.x, y: t.y });
               return `<li><span>${mark} ${name}<small>${upDesc(t.type, path, i)}</small></span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
             })
             .join("");
@@ -3301,6 +3429,9 @@
           if (s.stunChance) rows.push(["Stun chance", Math.round(s.stunChance * 100) + "%"]);
           if (s.sideRate) rows.push(["Side shakers", 2]);
           if (s.splash) rows.push(["Splash", Math.round(s.splash)]);
+          if (s.discount) rows.push([s.global ? "Discount everywhere" : "Discount nearby", Math.round(s.discount * 100) + "%"]);
+          if (s.money) rows.push(["Extra money", Math.round(s.money * 100) + "%"]);
+          if (s.lava) rows.push(["Lava per sec", Math.round(s.lava)]);
           if (s.iceAge) rows.push(["Slows ALL gummies", s.iceAge * 100 + "%"]);
           if (s.hailEvery) rows.push(["Hailstorm every", s.hailEvery + "s"]);
           if (s.slow) rows.push(["Slows to", Math.round(s.slow * 100) + "%"]);
@@ -3322,6 +3453,10 @@
           "pepper speed 4": "Solid plasma beam, then a giant explosion, then reload",
           "toaster power 4": "A fortress! 3 huge burning loaves at once",
           "toaster speed 4": "A tornado of toast: 2 at once, super fast",
+          "micro power 1": "Lobs fireballs: slower, WAY more damage, range and splash",
+          "micro power 2": "Burns gummies and leaves lava on the track",
+          "micro power 3": "Cheaper prices nearby and 25% more money",
+          "micro power 4": "Spews super lava, nearby gadgets burn, 25% off everywhere",
           "freezer power 4": "Ice Age: EVERY gummy on the map is slower",
           "freezer speed 4": "Hailstorm freezes everything, even bosses",
         };
@@ -3370,10 +3505,10 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name} for $${priceOf(t.type, k)}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name} for $${fuseCost(t, k)}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
-                `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= priceOf(t.type, o.type)) ? "" : "disabled"}>Choose partner</button>`;
+                `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
           menu.innerHTML =
             `<header><canvas width="160" height="160"></canvas><div><h2>${T.name}</h2><span class="pips">${pips(t)}</span><p>Coins: $${Math.floor(G.coins)}</p></div><button data-act="close">✕</button></header>` +
             `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
@@ -3526,7 +3661,8 @@
         // Puts a gadget down if the spot is free and there are enough coins.
         function tryPlace(type, x, y, keep, say) {
           const T = TT[type];
-          if (!valid(x, y) || G.coins < T.cost) {
+          const cost = cheaper(T.cost, x, y);
+          if (!valid(x, y) || G.coins < cost) {
             snd(120, 0.08, "square", 0.03);
             buzz([20, 40, 20]);
             if (say)
@@ -3534,13 +3670,13 @@
                 k: "txt",
                 x,
                 y,
-                s: G.coins < T.cost ? "Need more coins" : "Not here",
+                s: G.coins < cost ? "Need more coins" : "Not here",
                 life: 0.9,
                 max: 0.9,
               });
             return false;
           }
-          G.coins -= T.cost;
+          G.coins -= cost;
           G.tw.push({
             id: G.nid++,
             type,
@@ -3550,7 +3686,7 @@
             cd: 0,
             ang: 0,
             flash: 0,
-            spent: T.cost,
+            spent: cost,
           });
           snd(520, 0.1, "triangle", 0.06, 1.4);
           buzz(15);
@@ -3664,9 +3800,9 @@
             if (
               near &&
               canFuse(a, near) &&
-              G.coins >= priceOf(a.type, near.type)
+              G.coins >= fuseCost(a, near.type)
             ) {
-              const price = priceOf(a.type, near.type);
+              const price = fuseCost(a, near.type);
               G.coins -= price;
               a.type = mixOf(a.type, near.type);
               a.cd = 0;
