@@ -233,6 +233,8 @@
                   <span class="only-mouse">Pick a gadget, tap the counter to place it, then start wave 1.</span><span class="only-touch">Pick a gadget, drag it onto the counter, then start wave 1.</span>
                 </p>
                 <div class="maps" id="maps" hidden></div>
+                <div class="maps modes" id="modes" hidden></div>
+                <p id="modeabout" hidden></p>
                 <button class="big" id="mb">Let's cook</button>
               </div>
             </div>
@@ -434,6 +436,10 @@
           }
           .maps[hidden] {
             display: none;
+          }
+          .maps.modes button[data-mode] {
+            width: auto;
+            padding: 6px 10px;
           }
           .maps button {
             width: 170px;
@@ -816,6 +822,15 @@
             path: [[-30, 200], [300, 200], [300, 420], [560, 420], [560, 110], [905, 110]],
           },
         };
+        // TWEAK ME: game modes. coins and cookies you start with. hp and speed: 2 means double.
+        const MODES = {
+          easy: { name: "😊 Easy", about: "More coins and cookies, weaker gummies", coins: 700, cookies: 100, hp: 0.7, speed: 0.85 },
+          normal: { name: "🍪 Normal", about: "The usual game", coins: 450, cookies: 50, hp: 1, speed: 1 },
+          hard: { name: "🔥 Hard", about: "Fewer coins and cookies, tough fast gummies", coins: 400, cookies: 30, hp: 1.5, speed: 1.15 },
+          one: { name: "☝️ One Cookie", about: "Just ONE cookie. Let nothing through!", coins: 600, cookies: 1, hp: 1, speed: 1 },
+          sandbox: { name: "🏖️ Sandbox", about: "Endless coins and cookies. Try anything!", coins: 1e9, cookies: 999, hp: 1, speed: 1 },
+        };
+        let modeKey = "normal";
         let mapKey = "kitchen",
           PATH = MAPS[mapKey].path;
         const segs = [];
@@ -1492,7 +1507,7 @@
         const HARD_HP = 1.3; // gummy toughness
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
         const HARD_SPEED = 1.2; // gummy speed
-        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1);
+        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
         // TWEAK ME: fusion prices. Stronger fusions cost more.
         const PRICES = {
           forklauncher: 650,
@@ -1550,8 +1565,8 @@
           ptr = null;
         function reset() {
           G = {
-            coins: 450,
-            lives: 50,
+            coins: MODES[modeKey].coins,
+            lives: MODES[modeKey].cookies,
             wave: 0,
             running: false,
             queue: [],
@@ -1654,7 +1669,7 @@
         function mk(type, d) {
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1);
+            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -1698,7 +1713,7 @@
             life: 1.2,
             max: 1.2,
           });
-          if (G.wave > best) {
+          if (G.wave > best && modeKey !== "sandbox") {
             best = G.wave;
             try {
               localStorage.setItem("pantry-best", best);
@@ -1722,7 +1737,9 @@
           $("mp").innerHTML = INTRO;
           $("msg").classList.add("main");
           $("brand").hidden = $("maps").hidden = false;
+          $("modes").hidden = $("modeabout").hidden = false;
           drawMapButtons();
+          drawModeButtons();
         }
         function drawMapButtons() {
           const box = $("maps"),
@@ -1747,9 +1764,30 @@
           }
           loadMap(chosen);
         }
+        function drawModeButtons() {
+          const box = $("modes");
+          box.innerHTML = "";
+          $("modeabout").textContent = MODES[modeKey].about;
+          for (const [key, m] of Object.entries(MODES)) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.dataset.mode = key;
+            b.textContent = m.name;
+            b.setAttribute("aria-pressed", String(key === modeKey));
+            b.addEventListener("click", () => {
+              modeKey = key;
+              reset();
+              G.paused = true;
+              lastKey = "";
+              drawModeButtons();
+            });
+            box.appendChild(b);
+          }
+        }
         function show(t, p, b) {
           $("msg").classList.remove("main");
           $("brand").hidden = $("maps").hidden = true;
+          $("modes").hidden = $("modeabout").hidden = true;
           $("mt").textContent = t;
           $("mp").textContent = p;
           $("mb").textContent = b;
@@ -1922,7 +1960,16 @@
           }
           return b;
         }
+        // Sandbox never runs out. One Cookie can never get a second cookie.
+        function modeRules() {
+          if (modeKey === "sandbox") {
+            G.coins = MODES.sandbox.coins;
+            G.lives = MODES.sandbox.cookies;
+          }
+          if (modeKey === "one") G.lives = Math.min(1, G.lives);
+        }
         function update(dt) {
+          modeRules();
           G.t += dt;
           if (G.shake > 0) G.shake -= dt;
           if (!G.running && G.autoT > 0) {
@@ -3894,8 +3941,10 @@
           // While a gadget is picked, the board takes the finger for aiming instead of scrolling.
           const ta = G.place ? "none" : "";
           if (cv.style.touchAction !== ta) cv.style.touchAction = ta;
-          $("lives").textContent = Math.max(0, G.lives);
-          $("coins").textContent = Math.floor(G.coins);
+          modeRules();
+          const endless = modeKey === "sandbox";
+          $("lives").textContent = endless ? "∞" : Math.max(0, G.lives);
+          $("coins").textContent = endless ? "∞" : Math.floor(G.coins);
           $("wave").textContent = G.wave;
           $("best").textContent = best;
           for (const b of shopBtns) {
