@@ -10,4 +10,4 @@ Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. 
 - [ ] give everything a tier four upgrade with super high price and a style similar to mine (Toast Popper, Ice Tray and Microwave done)
 - [ ] make more gummie types
 - [ ] different bosses as the rounds go on
-- [ ] add a few more unique gadgets each with their own fusions and upgrades (Fork Magnet gadget done)
+- [ ] add a few more unique gadgets each with their own fusions and upgrades (Fork Magnet gadget and fusions done)
