@@ -4449,7 +4449,7 @@
         }
         // TWEAK ME: upgrade colours. First upgrade, second, third.
         const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928", "#7df0ff"];
-        const auraColor = (t) => TT[t.type].orb || "#ffd740";
+        const auraColor = (t) => (THEME[t.path] ? THEME[t.path].color : TT[t.type].orb || "#ffd740");
         function star(x, y, points, outer, inner, turn) {
           cx.beginPath();
           for (let i = 0; i < points * 2; i++) {
@@ -4512,61 +4512,288 @@
           cx.lineWidth = 0.8;
           cx.stroke();
         }
-        // the base the gadget stands on: a new shape at every tier
+        // TWEAK ME: the look of each upgrade path. color = its glow, dark/mid/light = its base.
+        const THEME = {
+          power: {
+            color: "#ff3a1f",
+            dark: "#2a1210",
+            mid: "#8e1f14",
+            light: "#ff8a3d",
+            points: 9,
+            deep: 0.62,
+          },
+          speed: {
+            color: "#1fd8ff",
+            dark: "#0b2c52",
+            mid: "#1677d9",
+            light: "#d8fbff",
+            points: 3,
+            deep: 0.55,
+          },
+          coin: {
+            color: "#ffd000",
+            dark: "#7a5200",
+            mid: "#e0a800",
+            light: "#fff3a8",
+            points: 24,
+            deep: 0.9,
+          },
+          cookie: {
+            color: "#ff6fb5",
+            dark: "#4a2412",
+            mid: "#a8642c",
+            light: "#ffd1e8",
+            points: 11,
+            deep: 0.82,
+          },
+        };
+        function flame(x, y, wide, tall, phase) {
+          const flick = Math.sin(G.t * 13 + phase) * 4;
+          for (const [color, k] of [
+            ["#d4200a", 1],
+            ["#ff8a1f", 0.68],
+            ["#ffe45c", 0.38],
+          ]) {
+            cx.beginPath();
+            cx.moveTo(x - wide * k, y);
+            cx.quadraticCurveTo(
+              x - wide * k,
+              y - tall * k * 0.55,
+              x + flick * k,
+              y - (tall + flick) * k,
+            );
+            cx.quadraticCurveTo(x + wide * k, y - tall * k * 0.45, x + wide * k, y);
+            cx.fillStyle = color;
+            cx.fill();
+          }
+        }
+        function coinDisc(x, y, r) {
+          circle(x, y, r, "#ffc800", "#8a5c00", 1.2);
+          circle(x, y, r * 0.6, null, "#fff3a8", 1);
+        }
+        function cookieDisc(x, y, r) {
+          circle(x, y, r, "#c98a44", "#5a3417", 1.2);
+          for (const [a, b] of [
+            [-0.4, -0.3],
+            [0.4, 0],
+            [-0.1, 0.45],
+            [0.15, -0.5],
+          ])
+            circle(x + a * r, y + b * r, r * 0.16, "#3a1e0c");
+        }
+        // Big pieces drawn BEHIND the gadget: one new one for tier 1, 2, 3 and 4.
+        const BEHIND = {
+          // Power: a fiery armoured monster
+          power: [
+            () => {
+              for (const s of [-1, 1]) {
+                shape(
+                  "#8e1f14",
+                  [s * 12, -10],
+                  [s * 31, -14],
+                  [s * 34, 8],
+                  [s * 18, 14],
+                );
+                shape("#d9d2cc", [s * 28, -13], [s * 40, -22], [s * 33, -4]);
+              }
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                shape(
+                  "#f1e2c4",
+                  [s * 8, -13],
+                  [s * 28, -22],
+                  [s * 31, -44],
+                  [s * 21, -29],
+                  [s * 4, -19],
+                );
+                shape("#7a140e", [s * 28, -33], [s * 31, -44], [s * 24, -34]);
+              }
+            },
+            (t) => {
+              glow(0, -20, 52, "#ff5a1f", 0.7);
+              for (let i = -3; i <= 3; i++)
+                flame(
+                  i * 12,
+                  4 - (3 - Math.abs(i)) * 4,
+                  9,
+                  38 - Math.abs(i) * 5,
+                  t.id + i * 2,
+                );
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 4 + t.id) * 6;
+              for (const s of [-1, 1])
+                shape(
+                  "#3a0b0b",
+                  [s * 12, -8],
+                  [s * 36, -52 - flap],
+                  [s * 63, -40 - flap],
+                  [s * 52, -26 - flap / 2],
+                  [s * 62, -10],
+                  [s * 44, -12],
+                  [s * 45, 8],
+                  [s * 28, -2],
+                  [s * 14, 10],
+                );
+              for (const s of [-1, 1])
+                line(s * 12, -8, s * 36, -52 - flap, "#ff5a1f", 2.5);
+            },
+          ],
+          // Speed: a sleek neon jet
+          speed: [
+            () => {
+              for (const s of [-1, 1])
+                shape("#1677d9", [s * 12, -2], [s * 38, -12], [s * 22, 4]);
+              for (const s of [-1, 1])
+                shape("#d8fbff", [s * 14, 6], [s * 34, 3], [s * 20, 11]);
+            },
+            (t) => {
+              for (const s of [-1, 1]) {
+                const long = 14 + Math.sin(G.t * 30 + t.id + s) * 4;
+                glow(s * 25, 18, 14, "#1fd8ff", 0.9);
+                shape("#6fe8ff", [s * 20, 10], [s * 30, 10], [s * 25, 14 + long]);
+                shape(
+                  "#ffffff",
+                  [s * 23, 10],
+                  [s * 27, 10],
+                  [s * 25, 10 + long * 0.55],
+                );
+                box("#cfe0f2", s * 25 - 6, -12, 12, 23, 5);
+                box("#1677d9", s * 25 - 6, -4, 12, 5, 1);
+              }
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 9 + t.id) * 4;
+              for (const s of [-1, 1])
+                for (let i = 0; i < 3; i++)
+                  shape(
+                    i % 2 ? "#6fe8ff" : "#ffffff",
+                    [s * 14, -4 + i * 5],
+                    [s * (60 - i * 9), -36 + i * 14 - flap],
+                    [s * (42 - i * 6), -14 + i * 11],
+                  );
+            },
+            (t) => {
+              glow(0, -4, 60, "#1fd8ff", 0.55);
+              for (let i = 0; i < 2; i++) {
+                const tilt = i ? -0.5 : 0.5,
+                  a = G.t * (i ? -5 : 6) + t.id;
+                cx.beginPath();
+                cx.ellipse(0, -6, 46, 17, tilt, 0, 7);
+                cx.strokeStyle = "rgba(120,235,255,.85)";
+                cx.lineWidth = 1.8;
+                cx.stroke();
+                cx.beginPath();
+                cx.ellipse(0, -6, 46, 17, tilt, a, a + 1.4);
+                cx.strokeStyle = "#ffffff";
+                cx.lineWidth = 4;
+                cx.stroke();
+              }
+            },
+          ],
+          // Coins: a golden treasure pile
+          coin: [
+            () => {
+              for (const s of [-1, 1])
+                for (let i = 0; i < 3; i++) coinDisc(s * 26, 12 - i * 4, 6);
+            },
+            () => {
+              for (const s of [-1, 1])
+                for (let i = 0; i < 6; i++) coinDisc(s * 37, 12 - i * 4, 6);
+            },
+            (t) => {
+              for (let i = 0; i < 10; i++) {
+                const a = Math.PI + (i * Math.PI) / 9;
+                line(
+                  0,
+                  -8,
+                  Math.cos(a + Math.sin(G.t + t.id) * 0.1) * 54,
+                  -8 + Math.sin(a) * 54,
+                  "rgba(255,215,40,.75)",
+                  4,
+                );
+              }
+            },
+            (t) => {
+              glow(0, -20, 58, "#ffd000", 0.75);
+              for (let i = 0; i < 7; i++) {
+                const k = (G.t * 0.6 + i / 7) % 1;
+                coinDisc(-45 + ((i * 37 + t.id) % 90), -62 + k * 65, 5);
+              }
+            },
+          ],
+          // Cookies: a sweet shop with giant cookies and sprinkles
+          cookie: [
+            () => {
+              for (const s of [-1, 1]) cookieDisc(s * 27, 8, 9);
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                line(s * 31, 8, s * 31, -30, "#ffffff", 4);
+                for (let i = 0; i < 5; i++)
+                  circle(s * 31, -34, 11 - i * 2.2, i % 2 ? "#ffffff" : "#ff6fb5");
+              }
+            },
+            () => cookieDisc(0, -30, 22),
+            (t) => {
+              glow(0, -20, 55, "#ff6fb5", 0.6);
+              for (let i = 0; i < 5; i++) {
+                const a = G.t * 1.3 + (i * 6.283) / 5 + t.id;
+                cookieDisc(Math.cos(a) * 49, -14 + Math.sin(a) * 28, 8);
+              }
+            },
+          ],
+        };
+        // the base the gadget stands on: its shape and colour show which path it is on
         function drawStand(t) {
           const tier = tierOf(t);
           if (!tier) return;
-          const color = TRIM[baseOf(t.type)] || "#ffd740";
+          const theme = THEME[t.path],
+            color = theme ? theme.color : TRIM[baseOf(t.type)] || "#ffd740",
+            skin = theme || {
+              dark: "#2b2448",
+              mid: "#6b6f86",
+              light: "#e6ebf2",
+              points: 8,
+              deep: 0.8,
+            };
           cx.save();
           cx.translate(0, 7);
           cx.scale(1, 0.78);
-          const corners = (n, r, turn = 0) =>
-            Array.from({ length: n }, (_, i) => [
-              Math.cos(turn + (i * 6.283) / n) * r,
-              Math.sin(turn + (i * 6.283) / n) * r,
-            ]);
-          if (tier === 1) {
-            // round steel plate with rivets
-            circle(0, 0, 25, "#aeb6c2", "#3a3f49", 1.5);
-            for (const [x, y] of corners(8, 21))
-              circle(x, y, 1.6, "#f4f6fa", "#40434d", 0.6);
-          } else if (tier === 2) {
-            // copper hexagon
-            shape("#a8602c", ...corners(6, 29));
-            shape("#d98e4e", ...corners(6, 23));
-            for (const [x, y] of corners(6, 26)) circle(x, y, 1.8, "#ffd9a8");
-          } else if (tier === 3) {
-            // turning golden gear
-            cx.rotate(G.t * 0.8 + t.id);
-            shape(
-              "#c9972e",
-              ...Array.from({ length: 48 }, (_, i) => {
-                const r = i % 4 < 2 ? 33 : 27,
-                  a = (i * 6.283) / 48;
-                return [Math.cos(a) * r, Math.sin(a) * r];
-              }),
-            );
-            circle(0, 0, 23, "#f2c94c", "#7a5410", 1.5);
-          } else {
-            // dark crystal star inside glowing rune circles
-            glow(0, 0, 48, color, 0.45 + Math.sin(G.t * 4 + t.id) * 0.12);
-            shape(
-              "#2b2448",
-              ...Array.from({ length: 16 }, (_, i) => {
-                const r = i % 2 ? 24 : 35,
-                  a = (i * 6.283) / 16 - G.t * 0.4;
-                return [Math.cos(a) * r, Math.sin(a) * r];
-              }),
-            );
-            circle(0, 0, 23, "#4b3f7a", color, 2);
+          const spin =
+            t.path === "speed" ? G.t * (1 + tier) : t.path === "power" ? 0 : G.t * 0.5;
+          const jagged = (r, turn) =>
+            Array.from({ length: skin.points * 2 }, (_, i) => {
+              const d = i % 2 ? r * skin.deep : r,
+                a = (i * Math.PI) / skin.points + turn;
+              return [Math.cos(a) * d, Math.sin(a) * d];
+            });
+          if (tier >= 3) glow(0, 0, 50, color, 0.45 + Math.sin(G.t * 4 + t.id) * 0.12);
+          shape(skin.dark, ...jagged(27 + tier * 4, spin + t.id));
+          if (tier >= 2)
+            shape(skin.light, ...jagged(23 + tier * 2.5, -spin * 0.5 + t.id + 0.3));
+          circle(0, 0, 23, skin.mid, skin.dark, 1.5);
+          for (let i = 0; i < 3 + tier * 2; i++) {
+            const a = (i * 6.283) / (3 + tier * 2);
+            circle(Math.cos(a) * 20, Math.sin(a) * 20, 1.6, skin.light);
+          }
+          if (tier >= 4) {
             cx.setLineDash([9, 5, 2, 5]);
             cx.lineDashOffset = -G.t * 22;
-            circle(0, 0, 39, null, color, 2.5);
+            circle(0, 0, 40, null, color, 3);
             cx.lineDashOffset = G.t * 16;
-            circle(0, 0, 44, null, "#ffffff", 1);
+            circle(0, 0, 45, null, "#ffffff", 1);
             cx.setLineDash([]);
           }
           cx.restore();
+          // biggest pieces first, so smaller ones stay visible in front
+          const behind = BEHIND[t.path];
+          if (behind) {
+            cx.save();
+            for (let i = tier - 1; i >= 0; i--) behind[i](t);
+            cx.restore();
+          }
         }
         // For each gadget: what gets added at tier 1, 2, 3 and 4. s is -1 for left, 1 for right.
         const EXTRAS = {
@@ -4981,7 +5208,7 @@
           cx.restore();
         }
         function drawPlate(t) {
-          cx.fillStyle = PLATE[t.lvl - 1];
+          cx.fillStyle = THEME[t.path] && t.lvl > 1 ? THEME[t.path].color : PLATE[t.lvl - 1];
           cx.strokeStyle = "#4a2c17";
           cx.lineWidth = 2;
           // More spikes on the plate for every level.
@@ -5186,7 +5413,7 @@
           for (const t of G.tw) {
             const big = 1 + t.lvl * 0.1 + (t.fused ? 0.25 : 0);
             shadow(t.x + 7, t.y + 17 * big, 31 * big, 15 * big, 1.15);
-            if (t.lvl >= 4 || t.fused) glow(t.x, t.y, 52 * big, TT[t.type].orb || "#ffd740", 0.34 + Math.sin(G.t * 4 + t.id) * 0.1);
+            if (t.lvl >= 4 || t.fused) glow(t.x, t.y, 52 * big, auraColor(t), 0.34 + Math.sin(G.t * 4 + t.id) * 0.1);
           }
           for (const e of G.en) {
             const r = ET[e.type].r;
