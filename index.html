@@ -233,6 +233,8 @@
                   <span class="only-mouse">Pick a gadget, tap the counter to place it, then start wave 1.</span><span class="only-touch">Pick a gadget, drag it onto the counter, then start wave 1.</span>
                 </p>
                 <div class="maps" id="maps" hidden></div>
+                <div class="maps modes" id="modes" hidden></div>
+                <p id="modeabout" hidden></p>
                 <button class="big" id="mb">Let's cook</button>
               </div>
             </div>
@@ -435,6 +437,10 @@
           .maps[hidden] {
             display: none;
           }
+          .maps.modes button[data-mode] {
+            width: auto;
+            padding: 6px 10px;
+          }
           .maps button {
             width: 170px;
             padding: 6px;
@@ -465,6 +471,105 @@
           }
           .gmenu li.ready b {
             color: #2e9e4f;
+          }
+          /* ---- tidy, easy-to-use layout ---- */
+          button:focus-visible {
+            outline: 3px solid #1677d9;
+            outline-offset: 2px;
+          }
+          .side .controls {
+            order: -1;
+          }
+          #go {
+            font-size: 20px;
+          }
+          @media (min-width: 900px) {
+            .shop button {
+              padding: 4px 3px 6px;
+              font-size: 13px;
+            }
+            .shop canvas {
+              width: 40px;
+              height: 40px;
+            }
+            .shop small {
+              display: none;
+            }
+          }
+          /* the gadget popup docks at the side, so it never hangs off the board */
+          .pop {
+            top: 8px;
+            left: 8px;
+            width: 230px;
+            max-height: calc(100% - 16px);
+            overflow: auto;
+            padding: 10px;
+          }
+          .pop.dockright {
+            left: auto;
+            right: 8px;
+          }
+          .pop dl {
+            font-size: 13px;
+            gap: 0 10px;
+            margin: 6px 0;
+          }
+          @media (max-width: 899px) {
+            .board .restart {
+              min-height: 0;
+              padding: 3px 7px;
+              font-size: 11px;
+              opacity: 0.9;
+            }
+          }
+          /* main menu */
+          .msg.main .card {
+            width: 100%;
+            max-width: 660px;
+            padding: 14px 18px 0;
+          }
+          .msg.main #mp {
+            display: none;
+          }
+          .msg.main .maps::before {
+            content: "1. Pick a map";
+            flex-basis: 100%;
+            font-weight: 800;
+          }
+          .msg.main .modes::before {
+            content: "2. Pick a mode";
+          }
+          .msg.main .maps {
+            gap: 8px;
+            margin-bottom: 10px;
+          }
+          .msg.main .maps button[data-map] {
+            width: min(180px, 44%);
+            font-size: 14px;
+            line-height: 1.2;
+          }
+          .msg.main .maps small {
+            font-size: 11px;
+          }
+          .msg.main .maps.modes button[data-mode] {
+            padding: 6px 8px;
+            font-size: 14px;
+          }
+          .side .ctl button {
+            padding-left: 4px;
+            padding-right: 4px;
+            font-size: 14px;
+          }
+          .msg.main #modeabout {
+            margin-bottom: 4px;
+          }
+          .msg.main #mb {
+            position: sticky;
+            bottom: 10px;
+            margin: 4px 0 14px;
+            font-size: 22px;
+            padding: 10px 40px;
+            box-shadow: 0 0 0 8px var(--panel);
           }
         </style>
         <style>
@@ -666,7 +771,7 @@
               display: none;
             }
             .shop {
-              grid-template-columns: repeat(3, minmax(0, 1fr));
+              grid-template-columns: repeat(4, minmax(0, 1fr));
               gap: 5px;
             }
             .shop button {
@@ -722,11 +827,11 @@
             <h2>Gadgets</h2>
             <div class="shop" id="shop"></div>
           </div>
-          <div class="box">
+          <div class="box controls">
             <button class="big" id="go">Start wave 1</button>
             <div class="ctl">
               <button id="spd">1x speed</button
-              ><button id="auto" aria-pressed="false">Auto</button
+              ><button id="auto" aria-pressed="false">🔁 Auto</button
               ><button id="snd">Sound on</button
               ><button id="fs" hidden>Fullscreen</button>
             </div>
@@ -738,7 +843,7 @@
           </p>
           <p class="hint only-mouse">
             Tap a placed gadget for its popup, double-tap for the full menu.
-            Keys: 1 to 6 pick a gadget, Space starts a wave, Esc cancels. Clear
+            Keys: 1 to 8 pick a gadget, Space starts a wave, Esc cancels. Clear
             wave 30 to win, then keep going.
           </p>
         </aside>
@@ -816,6 +921,15 @@
             path: [[-30, 200], [300, 200], [300, 420], [560, 420], [560, 110], [905, 110]],
           },
         };
+        // TWEAK ME: game modes. coins and cookies you start with. hp and speed: 2 means double.
+        const MODES = {
+          easy: { name: "😊 Easy", about: "More coins and cookies, weaker gummies", coins: 700, cookies: 100, hp: 0.7, speed: 0.85 },
+          normal: { name: "🍪 Normal", about: "The usual game", coins: 450, cookies: 50, hp: 1, speed: 1 },
+          hard: { name: "🔥 Hard", about: "Fewer coins and cookies, tough fast gummies", coins: 400, cookies: 30, hp: 1.5, speed: 1.15 },
+          one: { name: "☝️ One Cookie No More", about: "Just ONE cookie, and nothing can make more!", coins: 600, cookies: 1, hp: 1, speed: 1 },
+          sandbox: { name: "🏖️ Sandbox", about: "Endless coins and cookies. Try anything!", coins: 1e9, cookies: 999, hp: 1, speed: 1 },
+        };
+        let modeKey = "normal";
         let mapKey = "kitchen",
           PATH = MAPS[mapKey].path;
         const segs = [];
@@ -861,7 +975,7 @@
           red: { hp: 1, spd: 62, r: 11, col: "#e2453c", bounty: 1, leak: 1 },
           orange: {
             hp: 1,
-            spd: 115,
+            spd: 200,
             r: 10,
             col: "#f39a2b",
             bounty: 2,
@@ -910,6 +1024,12 @@
             split: "orange",
             n: 4,
           },
+          // TWEAK ME: late game monster gummies.
+          iron: { hp: 130, spd: 34, r: 18, col: "#7d8794", bounty: 30, leak: 10, armor: 1 },
+          flash: { hp: 55, spd: 150, r: 11, col: "#35e0ff", bounty: 20, leak: 6, noslow: 1 },
+          mama: { hp: 220, spd: 28, r: 23, col: "#b0306f", bounty: 45, leak: 14, split: "bear", n: 3 },
+          diamond: { hp: 450, spd: 30, r: 21, col: "#9ff3ff", bounty: 80, leak: 18, armor: 1, noslow: 1 },
+          king: { hp: 2500, spd: 20, r: 36, col: "#3b1d63", bounty: 600, leak: 50, armor: 1, noslow: 1, regen: 15, split: "diamond", n: 3 },
           bear: {
             hp: 45,
             spd: 30,
@@ -995,6 +1115,28 @@
           desc: "Yanks armor and coins",
           up: ["Sharper prongs", "Super magnet", "Mega pull", "Metal Maelstrom"],
         };
+        // TWEAK ME: the Blender. It spins and chops every gummy close by, nonstop.
+        TT.blender = {
+          name: "Blender",
+          cost: 400,
+          range: 75,
+          rate: 0.2,
+          dmg: 0.8,
+          orb: "#b45cff",
+          desc: "Chops everything close",
+          up: ["Sharp blades", "Smoothie goo", "Mega blender"],
+        };
+        // TWEAK ME: the Laser Pointer. Weak at first, scary when upgraded.
+        TT.lasertower = {
+          name: "Laser Pointer",
+          cost: 200,
+          range: 130,
+          rate: 0.15,
+          dmg: 0.5,
+          orb: "#ff2b4e",
+          desc: "A weak little beam",
+          up: ["Solar panels", "Heated laser", "Fire ray", "Demolition demise"],
+        };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
           coin: {
@@ -1014,6 +1156,7 @@
         };
         // TWEAK ME: super 4th upgrade prices.
         const ULTIMATE = {
+          lasertower: { power: 30000, speed: 35000 }, // Demolition demise, Laser frenzy
           pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
           toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
           freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
@@ -1021,7 +1164,7 @@
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
         };
         const maxLvl = (t) =>
-          t.type === "bakery" ||
+          t.type === "bakery" || t.type === "annihilator" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
             ? 4
             : MAXL;
@@ -1040,6 +1183,8 @@
           stormmag: ["Quick spark", "Long spark", "Spark storm"],
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
+          lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
+          blender: ["Turbo spin", "Wide jug", "Fruit tornado"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
           toaster: ["Spring loaded", "High launch", "Rapid toast", "Toast Tornado"],
@@ -1059,7 +1204,11 @@
         const pathsOf = (type) =>
           type === "bakery"
             ? PATHS
-            : {
+            : type === "megablender"
+              ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up } }
+              : type === "annihilator"
+              ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up } }
+              : {
                 power: {
                   name: "💪 Power path",
                   button: "💪 Power",
@@ -1258,6 +1407,35 @@
             up: ["Sharper beam", "Fast charge", "Mega laser"],
           },
         });
+        // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
+        TT.annihilator = {
+          name: "Radioactive Annihilator",
+          base: "pepper",
+          mix: ["pepper", "pepper"],
+          orb: "#8dff2f",
+          cost: 600,
+          range: 230,
+          rate: 0.3,
+          dmg: 40,
+          desc: "Two tier 4 Pepper Shakers melted into one",
+          up: ["Extra toxic", "Gatling cannon", "Nuclear fusion", "Nuclear warfare"],
+        };
+        const NUKE_FUSE = 80000; // price to fuse
+        const NUKE_UP = [20000, 30000, 50000, 80000]; // upgrade prices
+        // TWEAK ME: the Blend-o-Tron. Made by fusing THREE Blenders.
+        TT.megablender = {
+          name: "Blend-o-Tron",
+          base: "blender",
+          mix: ["blender", "blender"],
+          orb: "#ff4fd8",
+          cost: 600,
+          range: 115,
+          rate: 0.15,
+          dmg: 4,
+          desc: "Needs 3 Blenders on the board",
+          up: ["Wide suction", "Witchcraft", "Super maelstrom"],
+        };
+        const BLEND_UP = [3000, 6000, 15000]; // upgrade prices
         const baseOf = (type) => TT[type].base || type;
         const mixOf = (a, b) =>
           Object.keys(TT).find(
@@ -1267,8 +1445,20 @@
                 (TT[k].mix[0] === b && TT[k].mix[1] === a)),
           );
         const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
+        const isBigPepper = (t) => t.type === "pepper" && t.lvl > 3;
+        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : mixOf(t.type, type));
+        // The closest other Blender, which also goes into a Blend-o-Tron.
+        const thirdBlender = (a, b) =>
+          G.tw
+            .filter((o) => o !== a && o !== b && o.type === "blender" && !o.fused)
+            .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
         const canFuse = (a, b) =>
-          a !== b && !a.fused && !b.fused && !isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type);
+          a !== b &&
+          !a.fused &&
+          !b.fused &&
+          (a.type !== "blender" || b.type !== "blender" || !!thirdBlender(a, b)) &&
+          ((isBigPepper(a) && isBigPepper(b)) ||
+            (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
         function st(t) {
           const b = TT[t.type],
             L = t.lvl,
@@ -1439,6 +1629,99 @@
             s.steal = 12 + 4 * L;
             s.cookieEvery = 20 - 3 * L; // gummies robbed for 1 cookie
           }
+          // TWEAK ME: Radioactive Annihilator upgrades.
+          if (t.type === "annihilator") {
+            s.range = b.range * (1 + 0.08 * L);
+            s.rate = [0.3, 0.3, 0.1, 0.06, 0.06][L];
+            s.dmg = b.dmg * (1 + 0.25 * L);
+            s.pierce = 5 + L;
+            if (L >= 1) {
+              s.toxic = L >= 3 ? 60 : 20; // poison damage every second
+              s.weak = L >= 3 ? 2 : 1.5; // poisoned gummies take this many times more damage
+            }
+            if (L >= 4) {
+              s.beam = 1500; // ray of doom damage every second
+              s.beamTime = 1e9;
+              s.endless = true;
+              s.nukeEvery = 30; // seconds between nukes
+              s.nukeDmg = 6000;
+              delete s.pierce;
+            }
+          }
+          // TWEAK ME: Blender.
+          if (t.type === "blender") {
+            s.chop = true;
+            if (t.path === "power" && L >= 2) s.slow = 0.55; // smoothie goo is sticky
+            if (t.path === "power" && L >= 3) s.dmg *= 2; // mega blender
+            if (t.path === "speed" && L >= 3) s.yank = 25; // fruit tornado throws gummies back
+          }
+          // TWEAK ME: Blend-o-Tron upgrades.
+          if (t.type === "megablender") {
+            s.chop = true;
+            s.range = b.range * (1 + 0.1 * L);
+            s.rate = b.rate;
+            s.dmg = b.dmg * (1 + 0.3 * L);
+            if (L >= 1) {
+              s.range = 190; // wide suction
+              s.suckEvery = 5; // seconds between big sucks
+              s.launch = 160; // how far gummies fly back
+            }
+            if (L >= 2) s.witch = true; // popped gummies become buff smoothies
+            if (L >= 3) {
+              s.range = 2000; // the whole map is a blender
+              s.dmg = 9;
+              s.storm = true;
+              const magnets = G.tw.filter((o) => TT[o.type].base === "fork" || o.type === "fork");
+              s.magnets = magnets.length;
+              s.dmg *= 1 + 0.25 * magnets.length; // every magnet makes it stronger
+              s.metal = magnets.some((o) => o.type === "fork" && o.path === "power" && o.lvl >= 4);
+              if (s.metal) s.dmg *= 3; // Metal Maelstrom: triple power
+            }
+          }
+          // TWEAK ME: Laser Pointer. heat = how many times stronger the beam can get.
+          if (t.type === "lasertower") {
+            s.heat = 2;
+            s.beams = 1;
+            if (t.path === "power") {
+              if (L >= 1) s.heat = 5; // solar panels
+              if (L >= 2) s.burn = s.dmg * 4; // heated laser
+              if (L >= 3) {
+                s.dmg = 4; // fire ray
+                s.burn = 12;
+                s.endlessPierce = true;
+                s.range = 260;
+              }
+              if (L >= 4) {
+                s.dmg = 9;
+                s.burn = 30;
+                s.range = 340;
+                s.demise = 140; // lava damage every second, on the whole track
+              }
+            }
+            if (t.path === "speed") {
+              if (L >= 1) {
+                s.beams = 3; // auto lasers
+                s.dmg = 1.5;
+                s.rate = 0.1;
+              }
+              if (L >= 2) {
+                s.slow = 0.5; // blinding
+                s.stunChance = 0.05; // 0.05 means 5 times out of 100
+                s.dmg = 2;
+              }
+              if (L >= 3) {
+                s.bounces = 5; // how many times the beam bounces off walls
+                s.pierce = 40;
+                s.range = 2000;
+                s.dmg = 3;
+              }
+              if (L >= 4) {
+                s.directions = 14;
+                s.bounces = 4;
+                s.dmg = 7;
+              }
+            }
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -1480,15 +1763,22 @@
             s.burn = s.dmg;
           }
           if (s.range) s.range *= MAPS[mapKey].range || 1;
+          // One Cookie No More: nothing can make cookies
+          if (modeKey === "one") {
+            delete s.cookies;
+            delete s.cookieEvery;
+            if (s.roundCookies) s.roundCookies = 0;
+          }
           return s;
         }
         // TWEAK ME: difficulty. Bigger numbers = harder.
         const HARD_HP = 1.3; // gummy toughness
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
         const HARD_SPEED = 1.2; // gummy speed
-        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1);
+        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
         // TWEAK ME: fusion prices. Stronger fusions cost more.
         const PRICES = {
+          megablender: 1500,
           forklauncher: 650,
           vortex: 800,
           frostmag: 700,
@@ -1527,10 +1817,14 @@
         const moneyMult = () =>
           (1 + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
-        const fuseCost = (t, type) => cheaper(priceOf(t.type, type), t.x, t.y);
+        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : priceOf(t.type, type), t.x, t.y);
         const upCost = (t) =>
           cheaper(
-            ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
+            t.type === "annihilator"
+              ? NUKE_UP[Math.min(t.lvl, 3)]
+              : t.type === "megablender"
+                ? BLEND_UP[Math.min(t.lvl, 2)]
+                : ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
               ? ULTIMATE[t.type][t.path]
               : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
             t.x,
@@ -1544,8 +1838,8 @@
           ptr = null;
         function reset() {
           G = {
-            coins: 450,
-            lives: 50,
+            coins: MODES[modeKey].coins,
+            lives: MODES[modeKey].cookies,
             wave: 0,
             running: false,
             queue: [],
@@ -1556,6 +1850,7 @@
             pr: [],
             fx: [],
             lava: [],
+            waste: [],
             sel: null,
             place: null,
             speed: G ? G.speed : 1,
@@ -1636,13 +1931,19 @@
           if (n >= 8) add("purple", Math.floor((n - 6) * 0.9));
           if (n >= 12) add("jaw", Math.floor((n - 10) * 0.6), gap * 1.6);
           if (n >= 15) add("red", n * 2, gap * 0.35);
+          // monster gummies for the late game
+          if (n >= 16) add("iron", Math.floor((n - 14) * 0.5), 0.9);
+          if (n >= 18) add("flash", Math.floor((n - 16) * 0.8), 0.35);
+          if (n >= 21) add("mama", Math.floor((n - 19) * 0.35), 1.4);
+          if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35), 1.4);
           if (n % 10 === 0) add("boss", n / 10, 3);
+          if (n >= 25 && n % 5 === 0) add("king", Math.floor((n - 15) / 10), 4);
           return q;
         }
         function mk(type, d) {
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1);
+            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -1676,7 +1977,7 @@
             const coins = Math.round(s.roundCoins * moneyMult());
             G.coins += coins;
             G.lives += s.roundCookies;
-            G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + " +" + s.roundCookies + " cookies", life: 1.5, max: 1.5 });
+            G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + (s.roundCookies ? " +" + s.roundCookies + " cookies" : ""), life: 1.5, max: 1.5 });
           }
           const bonus = 40 + G.wave * 6;
           G.coins += Math.round(bonus * moneyMult());
@@ -1686,7 +1987,7 @@
             life: 1.2,
             max: 1.2,
           });
-          if (G.wave > best) {
+          if (G.wave > best && modeKey !== "sandbox") {
             best = G.wave;
             try {
               localStorage.setItem("pantry-best", best);
@@ -1710,7 +2011,9 @@
           $("mp").innerHTML = INTRO;
           $("msg").classList.add("main");
           $("brand").hidden = $("maps").hidden = false;
+          $("modes").hidden = $("modeabout").hidden = false;
           drawMapButtons();
+          drawModeButtons();
         }
         function drawMapButtons() {
           const box = $("maps"),
@@ -1735,9 +2038,30 @@
           }
           loadMap(chosen);
         }
+        function drawModeButtons() {
+          const box = $("modes");
+          box.innerHTML = "";
+          $("modeabout").textContent = MODES[modeKey].about;
+          for (const [key, m] of Object.entries(MODES)) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.dataset.mode = key;
+            b.textContent = m.name;
+            b.setAttribute("aria-pressed", String(key === modeKey));
+            b.addEventListener("click", () => {
+              modeKey = key;
+              reset();
+              G.paused = true;
+              lastKey = "";
+              drawModeButtons();
+            });
+            box.appendChild(b);
+          }
+        }
         function show(t, p, b) {
           $("msg").classList.remove("main");
           $("brand").hidden = $("maps").hidden = true;
+          $("modes").hidden = $("modeabout").hidden = true;
           $("mt").textContent = t;
           $("mp").textContent = p;
           $("mb").textContent = b;
@@ -1750,6 +2074,7 @@
         function hit(e, dmg) {
           if (e.dead) return;
           if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
+          if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
           e.hp -= dmg;
           e.flash = 0.08;
           if (e.hp <= 0) kill(e);
@@ -1762,7 +2087,30 @@
         function kill(e) {
           if (e.dead) return;
           e.dead = true;
+          for (const w of G.tw) {
+            if (w.type !== "megablender" || w.lvl < 2) continue;
+            if (Math.hypot(e.x - w.x, e.y - w.y) > st(w).range) continue;
+            w.juice = Math.min(20, (w.juice || 0) + 1);
+            G.fx.push({ k: "zap", c: "#ff4fd8", x1: e.x, y1: e.y, x2: w.x, y2: w.y - 10, life: 0.25, max: 0.25 });
+          }
           const T = ET[e.type];
+          if (G.fx.filter((f) => f.k === "splat").length < 60)
+            G.fx.push({
+              k: "splat",
+              x: e.x,
+              y: e.y + T.r * 0.4,
+              r: T.r * 0.9,
+              c: T.col,
+              dots: [0, 1, 2, 3, 4].map(() => [(Math.random() - 0.5) * T.r * 3.4, (Math.random() - 0.5) * T.r * 1.8, 1.5 + Math.random() * T.r * 0.22]),
+              life: 3.5,
+              max: 3.5,
+            });
+          G.fx.push({ k: "flash", x: e.x, y: e.y, r: T.r * 2.2, c: T.col, life: 0.22, max: 0.22 });
+          for (let i = 0; i < 4; i++) {
+            const a = Math.random() * 6.28,
+              v = 60 + Math.random() * 90;
+            G.fx.push({ k: "drop", star: true, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: "#fff6c2", r: 3.5, life: 0.35, max: 0.35 });
+          }
           G.coins += T.bounty * moneyMult() * (MAPS[mapKey].coins || 1);
           for (let i = 0; i < 10; i++) {
             const a = Math.random() * 6.28,
@@ -1790,7 +2138,7 @@
           if (T.split && !e.fried)
             for (let i = 0; i < (e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
               G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
-          if (e.type === "boss") {
+          if (e.type === "boss" || e.type === "king") {
             G.shake = 0.6;
             snd(90, 0.6, "sawtooth", 0.12, 0.3);
           } else popSnd();
@@ -1802,6 +2150,11 @@
             return;
           }
           const e = firstIn(t.x, t.y, s.range);
+          // the ray of doom switches off when nothing is in range
+          if (s.endless && !e) {
+            t.beam = 0;
+            return;
+          }
           if (!(t.beam > 0)) {
             if (!e) return;
             t.beam = s.beamTime;
@@ -1825,6 +2178,10 @@
               if (along > 0 && along < s.range && side < ET[o.type].r + 8)
                 {
                   if (s.hot) ignite(o, s.burn);
+                  if (s.toxic) {
+                    poison(o, s.toxic, s.weak);
+                    waste(o.x, o.y, s.toxic, s.weak);
+                  }
                   hit(o, s.beam * 0.1);
                 }
             }
@@ -1832,6 +2189,7 @@
           }
           G.fx.push({
             k: "beam",
+            toxic: !!s.toxic,
             x1: t.x + dx * 18,
             y1: t.y + dy * 18,
             x2: t.x + dx * s.range,
@@ -1898,6 +2256,157 @@
           G.fx.push({ k: "zap", c: "#ff6a1f", x1: t.x, y1: t.y - 10, x2: x, y2: y, life: 0.2, max: 0.2 });
           snd(90, 0.15, "sawtooth", 0.03, 1.8);
         }
+        function poison(e, dps, weak, time = 4) {
+          if (!dps || e.dead) return;
+          if (!(e.toxT > 0)) e.toxD = e.weak = 0;
+          e.toxT = Math.max(time, e.toxT || 0);
+          e.toxD = Math.max(dps, e.toxD);
+          e.weak = Math.max(weak, e.weak);
+        }
+        function waste(x, y, dps, weak) {
+          // one puddle per spot, so they don't pile up
+          const old = G.waste.find((w) => Math.hypot(w.x - x, w.y - y) < 30);
+          if (old) {
+            old.life = 5;
+            old.dps = Math.max(old.dps, dps);
+            old.weak = Math.max(old.weak, weak);
+          } else if (distToPath(x, y) < 30) G.waste.push({ x, y, dps, weak, life: 5, r: dps > 30 ? 40 : 28 });
+        }
+        // Nuclear warfare: a nuke hits the whole track.
+        function nuke(t, s, dt) {
+          if (t.nuke > 0) t.nuke -= dt;
+          if (t.nuke > 0 || !G.en.some((e) => !e.dead)) return;
+          t.nuke = s.nukeEvery;
+          for (const e of G.en) {
+            if (e.dead) continue;
+            poison(e, s.toxic, s.weak, 6);
+            hit(e, s.nukeDmg);
+          }
+          for (let d = 20; d < PLEN; d += 70) {
+            const [x, y] = posAt(d);
+            G.fx.push({ k: "ring", x, y, r: 60, c: "160,255,60", life: 0.9, max: 0.9 });
+            waste(x, y, s.toxic, s.weak);
+            for (let i = 0; i < 4; i++) {
+              const a = Math.random() * 6.28,
+                v = 60 + Math.random() * 140;
+              G.fx.push({ k: "drop", x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: i % 2 ? "#ffd23f" : "#8dff2f", r: 5, life: 0.8, max: 0.8 });
+            }
+          }
+          G.fx.push({ k: "big", s: "☢️ NUKE! ☢️", life: 1.4, max: 1.4 });
+          G.shake = 1;
+          snd(60, 1, "sawtooth", 0.14, 0.3);
+        }
+        // A laser line that can bounce off the walls. Gives back its straight pieces.
+        function laserPath(x, y, ang, bounces, length) {
+          const lines = [];
+          let dx = Math.cos(ang),
+            dy = Math.sin(ang);
+          for (let i = 0; i <= bounces; i++) {
+            const tx = dx > 0 ? (W - x) / dx : dx < 0 ? -x / dx : 1e9,
+              ty = dy > 0 ? (H - y) / dy : dy < 0 ? -y / dy : 1e9,
+              d = Math.max(0, Math.min(tx, ty, length || 1e9)),
+              nx = x + dx * d,
+              ny = y + dy * d;
+            lines.push([x, y, nx, ny]);
+            if (length) break;
+            if (tx <= ty) dx = -dx;
+            if (ty <= tx) dy = -dy;
+            x = nx;
+            y = ny;
+          }
+          return lines;
+        }
+        // Every gummy touching those lines, up to a limit.
+        function onLines(lines, limit, wide) {
+          const found = new Set();
+          for (const [x1, y1, x2, y2] of lines) {
+            const l = Math.hypot(x2 - x1, y2 - y1) || 1,
+              dx = (x2 - x1) / l,
+              dy = (y2 - y1) / l;
+            for (const e of G.en) {
+              if (e.dead || found.size >= limit) continue;
+              const along = (e.x - x1) * dx + (e.y - y1) * dy,
+                side = Math.abs((e.y - y1) * dx - (e.x - x1) * dy);
+              if (along > 0 && along < l && side < ET[e.type].r + wide) found.add(e);
+            }
+          }
+          return found;
+        }
+        function laserHit(e, s, dmg) {
+          if (s.slow) chill(e, s.slow);
+          if (s.stunChance && !power(e, "noslow") && !(e.stunCd > 0) && Math.random() < s.stunChance) {
+            e.stunT = 0.8;
+            e.stunCd = 3;
+          }
+          ignite(e, s.burn);
+          hit(e, dmg);
+        }
+        function laserPointer(t, s) {
+          // Demolition demise: lava over the whole track
+          if (s.demise && !(t.demise > G.t) && G.en.some((e) => !e.dead)) {
+            t.demise = G.t + 4;
+            for (let d = 20; d < PLEN; d += 55) {
+              const [x, y] = posAt(d);
+              puddle(x, y, s.demise, 4.2);
+            }
+            G.shake = Math.max(G.shake, 0.4);
+            snd(70, 0.7, "sawtooth", 0.09, 0.5);
+          }
+          const list = G.en
+            .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
+            .sort((a, b) => b.d - a.d);
+          if (!list.length) {
+            t.hot = 0;
+            t.lock = null;
+            return;
+          }
+          t.cd = s.rate;
+          // staying on the same gummy heats the beam up
+          t.hot = t.lock === list[0].id ? (t.hot || 0) + s.rate : 0;
+          t.lock = list[0].id;
+          t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
+          const boost = Math.min(s.heat, 1 + t.hot * 1.5),
+            ray = (x1, y1, x2, y2, width, color) =>
+              G.fx.push({ k: "ray", x1, y1, x2, y2, width, color, life: s.rate + 0.02, max: s.rate + 0.02 });
+          const shoot = (lines, limit, width, color) => {
+            for (const l of lines) ray(...l, width, color);
+            return onLines(lines, limit, width);
+          };
+          if (s.directions) {
+            // Laser frenzy: every direction, all bouncing
+            t.spin = (t.spin || 0) + 0.045;
+            const struck = new Set();
+            for (let i = 0; i < s.directions; i++) {
+              const lines = laserPath(t.x, t.y, t.spin + (i * 6.283) / s.directions, s.bounces);
+              for (const e of shoot(lines, 99, 3, i % 2 ? "#ff2b4e" : "#ff4fd8")) struck.add(e);
+            }
+            for (const e of struck) laserHit(e, s, s.dmg);
+          } else if (s.bounces) {
+            for (const target of list.slice(0, s.beams)) {
+              const lines = laserPath(t.x, t.y, Math.atan2(target.y - t.y, target.x - t.x), s.bounces);
+              for (const e of shoot(lines, s.pierce, 3, "#35e0ff")) laserHit(e, s, s.dmg);
+            }
+          } else if (s.endlessPierce) {
+            // Fire ray: three lasers join into one giant beam
+            const fx = t.x + Math.cos(t.ang) * 42,
+              fy = t.y + Math.sin(t.ang) * 42;
+            for (const turn of [-2.2, 0, 2.2])
+              ray(t.x + Math.cos(t.ang + turn) * 26, t.y + Math.sin(t.ang + turn) * 26, fx, fy, 3, "#ffb02e");
+            const lines = laserPath(fx, fy, t.ang, 0);
+            for (const e of shoot(lines, 999, 6 + boost * 1.5, "#ff6a1f")) laserHit(e, s, s.dmg * boost);
+            G.fx.push({ k: "drop", x: fx, y: fy, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, c: "#ffd23f", r: 4, life: 0.3, max: 0.3 });
+          } else {
+            list.slice(0, s.beams).forEach((e, i) => {
+              // auto lasers fire from little drones beside the pointer
+              const a = G.t * 2 + i * 3.14,
+                x = i ? t.x + Math.cos(a) * 30 : t.x,
+                y = i ? t.y + Math.sin(a) * 22 : t.y - 4;
+              ray(x, y, e.x, e.y, 1 + boost * 0.7, "#ff2b4e");
+              laserHit(e, s, s.dmg * boost);
+            });
+          }
+          snd(1500 + boost * 80, 0.04, "sine", 0.012, 1.1);
+        }
         function firstIn(x, y, r) {
           let b = null;
           for (const e of G.en) {
@@ -1910,7 +2419,16 @@
           }
           return b;
         }
+        // Sandbox never runs out. One Cookie can never get a second cookie.
+        function modeRules() {
+          if (modeKey === "sandbox") {
+            G.coins = MODES.sandbox.coins;
+            G.lives = MODES.sandbox.cookies;
+          }
+          if (modeKey === "one") G.lives = Math.min(1, G.lives);
+        }
         function update(dt) {
+          modeRules();
           G.t += dt;
           if (G.shake > 0) G.shake -= dt;
           if (!G.running && G.autoT > 0) {
@@ -1949,6 +2467,14 @@
               f = 0;
             }
             if (e.flash > 0) e.flash -= dt;
+            if (e.toxT > 0) {
+              e.toxT -= dt;
+              e.hp -= e.toxD * dt;
+              if (e.hp <= 0) {
+                kill(e);
+                continue;
+              }
+            }
             e.d += T.spd * gummySpeed() * f * (1 - iceAge) * dt;
             const [x, y] = posAt(e.d);
             if (Math.abs(x - e.x) > 0.01) e.dx = Math.sign(x - e.x);
@@ -1975,6 +2501,13 @@
               }
             }
           }
+          for (const w of G.waste) {
+            w.life -= dt;
+            for (const e of G.en)
+              if (!e.dead && Math.hypot(e.x - w.x, e.y - w.y) <= w.r + ET[e.type].r)
+                poison(e, w.dps, w.weak, 1);
+          }
+          G.waste = G.waste.filter((w) => w.life > 0);
           for (const l of G.lava) {
             l.life -= dt;
             for (const e of G.en)
@@ -1992,6 +2525,14 @@
                   s.burn = Math.max(s.burn || 0, f.burn);
                   s.hot = true;
                 }
+            // witch smoothies buff the gadgets around the Blend-o-Tron
+            for (const w of G.tw)
+              if (w.juice > 0 && w.type === "megablender" && Math.hypot(w.x - t.x, w.y - t.y) <= 200) {
+                if (s.dmg) s.dmg *= 1 + 0.05 * w.juice;
+                if (s.rate) s.rate /= 1 + 0.02 * w.juice;
+                break;
+              }
+            if (t.juice > 0) t.juice = Math.max(0, t.juice - 0.4 * dt);
             t.cd -= dt;
             if (t.flash > 0) t.flash -= dt;
             // Bakeries only bake while a wave is running.
@@ -2016,6 +2557,7 @@
               continue;
             }
             if (s.hailEvery) hailstorm(t, s, dt);
+            if (s.nukeEvery) nuke(t, s, dt);
             if (s.beam) {
               plasmaBeam(t, s, dt);
               continue;
@@ -2054,6 +2596,8 @@
                   G.pr.push({
                     k: "pel",
                     kind: t.type,
+                    toxic: s.toxic,
+                    weak: s.weak,
                     slow: s.slow,
                     burn: s.burn,
                     x: t.x + Math.cos(t.ang) * 20 - Math.sin(t.ang) * side,
@@ -2066,6 +2610,7 @@
                     homing: s.homing,
                     life: s.homing ? 1.6 : 1,
                   });
+                G.fx.push({ k: "flash", x: t.x + Math.cos(t.ang) * 24, y: t.y + Math.sin(t.ang) * 24, r: 13, c: t.type === "annihilator" ? "#8dff2f" : "#ffd23f", life: 0.09, max: 0.09 });
                 snd(900, 0.03, "square", 0.02, 0.6);
               } else {
                 const dist = Math.hypot(e.x - t.x, e.y - t.y),
@@ -2173,6 +2718,47 @@
                 hit(e, s.dmg);
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
+            } else if (base === "lasertower") {
+              laserPointer(t, s);
+            } else if (base === "blender") {
+              // Wide suction: drag gummies in, then fling them back down the track
+              if (s.suckEvery && !(t.suck > G.t)) {
+                const caught = G.en.filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= Math.min(s.range, 220));
+                if (caught.length) {
+                  t.suck = G.t + s.suckEvery;
+                  for (const e of caught) {
+                    G.fx.push({ k: "zap", c: "#b45cff", x1: e.x, y1: e.y, x2: t.x, y2: t.y, life: 0.3, max: 0.3 });
+                    if (!power(e, "noslow")) e.d = Math.max(0, e.d - s.launch);
+                    hit(e, s.dmg * 4);
+                  }
+                  G.fx.push({ k: "ring", x: t.x, y: t.y, r: 190, c: "180,92,255", life: 0.5, max: 0.5 });
+                  G.shake = Math.max(G.shake, 0.2);
+                  snd(500, 0.35, "sawtooth", 0.05, 0.25);
+                }
+              }
+              // Metal Maelstrom magnet inside the storm: metal bits fly from the blender
+              if (s.metal && !(t.fling > G.t)) {
+                t.fling = G.t + 0.6;
+                for (let i = 0; i < 12; i++) {
+                  const a = G.t * 2 + (i * 6.283) / 12;
+                  G.pr.push({ k: "pel", kind: "metal", x: t.x, y: t.y, ang: a, pierce: 5, dmg: 30, hits: new Set(), life: 1.2 });
+                }
+              }
+              const list = G.en.filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r);
+              if (!list.length) continue;
+              t.cd = s.rate;
+              t.whirl = G.t + 0.35; // blades spin fast for a moment
+              for (const e of list) {
+                if (s.slow) chill(e, s.slow);
+                if (s.yank && !power(e, "noslow") && !(e.yankCd > G.t)) {
+                  e.yankCd = G.t + 3;
+                  e.d = Math.max(0, e.d - s.yank);
+                }
+                ignite(e, s.burn);
+                hit(e, s.dmg);
+                G.fx.push({ k: "drop", x: e.x, y: e.y, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.5) * 140, c: ["#b45cff", "#ff5fa2", "#ffd23f"][e.id % 3], r: 2.5, life: 0.25, max: 0.25 });
+              }
+              snd(90 + Math.random() * 40, 0.07, "sawtooth", 0.015, 1.4);
             } else if (base === "fork") {
               const list = G.en
                 .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
@@ -2271,6 +2857,10 @@
                 if (Math.hypot(e.x - p.x, e.y - p.y) < ET[e.type].r + 5) {
                   p.hits.add(e.id);
                   if (p.slow) chill(e, p.slow);
+                  if (p.toxic) {
+                    poison(e, p.toxic, p.weak);
+                    waste(e.x, e.y, p.toxic, p.weak);
+                  }
                   if (p.stun && !power(e, "noslow") && !(e.stunCd > 0)) {
                     e.stunT = p.stun;
                     e.stunCd = p.stun + 2;
@@ -2500,7 +3090,42 @@
           c.beginPath();
           c.ellipse(2, 17, 24, 8, 0, 0, 7);
           c.fill();
-          if (TT[type].base === "fork") {
+          if (type === "megablender") {
+            box("#2f2d33", -25, 6, 50, 14, 5);
+            for (const [jx, jy, size] of [[-17, -2, 0.7], [17, -2, 0.7], [0, -10, 1]]) {
+              spike("rgba(200,235,255,.9)", jx - 12 * size, jy - 18 * size, jx + 12 * size, jy - 18 * size, jx, jy + 18 * size);
+              box("rgba(200,235,255,.9)", jx - 8 * size, jy - 18 * size, 16 * size, 26 * size, 2);
+              box("#b45cff", jx - 7 * size, jy - 6 * size + Math.sin(time * 9 + jx) * 2, 14 * size, 13 * size, 2);
+              box("#2f2d33", jx - 11 * size, jy - 23 * size, 22 * size, 6 * size, 2);
+            }
+            dot("#ff4fd8", 0, 13, 4 + Math.sin(time * 7));
+          } else if (type === "annihilator") {
+            dot("#1f2418", 0, 2, 23);
+            c.strokeStyle = "rgba(141,255,47," + (0.5 + Math.sin(time * 5) * 0.3) + ")";
+            c.lineWidth = 4;
+            c.beginPath();
+            c.arc(0, 2, 27, 0, 7);
+            c.stroke();
+            c.save();
+            c.rotate(ang);
+            for (const y of [-11, -3, 5]) {
+              box("#4a5340", 4, y, 32, 6, 2);
+              box("#8dff2f", 33, y, 5, 6, 1);
+            }
+            c.restore();
+            // radiation sign
+            dot("#ffd23f", 0, 0, 14);
+            c.fillStyle = "#1f2418";
+            for (let i = 0; i < 3; i++) {
+              const a = time * 1.5 + i * 2.094;
+              c.beginPath();
+              c.moveTo(0, 0);
+              c.arc(0, 0, 12, a, a + 1.05);
+              c.fill();
+            }
+            dot("#ffd23f", 0, 0, 4);
+            dot("#1f2418", 0, 0, 2.5);
+          } else if (TT[type].base === "fork") {
             // all magnet fusions: a big horseshoe, plus their own extra bits
             const color = TT[type].orb;
             const fork = (a, b, turn, long = 18) => {
@@ -2764,6 +3389,52 @@
           }
         }
         const ART = {
+          lasertower: {
+            power: [
+              () =>
+                both((s) => {
+                  P("#1d4f99", s * 16, -12, s * 38, -22, s * 38, 2, s * 16, 8);
+                  L("#9fd0ff", 1.5, s * 27, -17, s * 27, 5);
+                }),
+              () => O("#ff6a1f", 0, 2, 21 + wave(9, 2), 3),
+              () => {
+                // three focusing crystals around a gold ring
+                O("#ffd23f", 0, 2, 27, 4);
+                orbit(3, 27, 27, 2, 2, (x, y) => (D("#ff6a1f", x, y, 8), D("#fff3b0", x, y, 4)));
+              },
+              () => {
+                both((s) => P("#3a1410", s * 22, 24, s * 36, -40, s * 14, -14));
+                P("#ffd23f", -7, -30, 0, -52 - wave(12, 6), 7, -30);
+                orbit(8, 44, 34, 2, -3, (x, y, i) => D(i % 2 ? "#ff3b3b" : "#ffb02e", x, y, 5));
+              },
+            ],
+            speed: [
+              () => orbit(2, 30, 22, 0, 2, (x, y) => (D("#4a4650", x, y, 7), D("#ff2b4e", x, y, 3))),
+              () => {
+                B("#fff", -9, -24, 18, 9);
+                D("#35e0ff", 0, -19.5, 4 + wave(8, 1));
+              },
+              () => [0, 1].forEach((i) => O("rgba(53,224,255,.8)", 0, 2, 34 + ((G.t * 20 + i * 8) % 16), 2)),
+              () => orbit(14, 42, 42, 2, 4, (x, y, i) => L(i % 2 ? "#ff2b4e" : "#ff4fd8", 4, x * 0.7, y * 0.7 + 0.6, x, y)),
+            ],
+          },
+          blender: {
+            power: [
+              () => both((s) => P("#e6ebf2", s * 17, 0, s * 33, -7, s * 25, 6, s * 35, 11, s * 17, 12)),
+              () => [-18, -4, 11].forEach((x, i) => D("#b45cff", x, 21 + wave(6 + i, 2), 6)),
+              () => {
+                B("#e2453c", -20, -33, 40, 9);
+                both((s) => P("#e2453c", s * 9, -33, s * 24, -46, s * 20, -30));
+                D("#fff23d", 0, -28, 3);
+              },
+            ],
+            speed: [
+              () => both((s) => L("#4db8ff", 3, s * 19, -12, s * 31, -8)),
+              () => O("rgba(200,235,255,.9)", 0, -2, 27, 3),
+              () =>
+                orbit(8, 40, 28, -4, 11, (x, y, i) => D(["#ff3b3b", "#ffd23f", "#7ed67e", "#ff9f2e"][i % 4], x, y, 5)),
+            ],
+          },
           fork: {
             power: [
               () => both((s) => P("#d3d8df", s * 16, 8, s * 30, 2, s * 18, 18)),
@@ -3133,6 +3804,42 @@
           },
         };
         for (const k of Object.keys(TT)) if (TT[k].base === "fork") ART[k] = ART.fork;
+        ART.megablender = {
+          blend: [
+            () => orbit(3, 36, 28, 0, 6, (x, y) => O("rgba(180,92,255,.85)", x * 0.5, y * 0.5, 16, 3)),
+            () => {
+              // witch hat and bubbling cauldron smoke
+              P("#2b1b3d", -18, -30, 4, -64, 8, -48, 18, -30);
+              B("#2b1b3d", -27, -32, 54, 6);
+              B("#8dff2f", -11, -39, 28, 5);
+              both((s) => D("#ff4fd8", s * 33, 6 - ((G.t * 24 + s * 8 + 16) % 30), 5));
+            },
+            () => {
+              [46, 56].forEach((r, i) => O("rgba(255,79,216,.7)", wave(7 + i * 4, 4), 0, r, 3));
+              orbit(7, 52, 40, 0, 8, (x, y, i) => D(["#ff3b3b", "#ffd23f", "#7ed67e", "#b45cff"][i % 4], x, y, 6));
+            },
+          ],
+        };
+        ART.annihilator = {
+          nuke: [
+            () => both((s) => (B("#6fd321", s * 31 - 8, 2, 16, 22), B("#2f2d33", s * 31 - 8, 9, 16, 4), D("#d4ff6a", s * 31, -3 - wave(7, 3), 4))),
+            () => orbit(8, 36, 30, 2, 7, (x, y) => D("#c9d1dc", x, y, 4)),
+            () => {
+              O("#8dff2f", 0, 2, 40 + wave(8, 3), 2);
+              orbit(3, 42, 16, 2, 4, (x, y) => D("#d4ff6a", x, y, 5));
+              orbit(3, 16, 42, 2, -5, (x, y) => D("#d4ff6a", x, y, 5));
+            },
+            () => {
+              // missile silos with nukes ready
+              both((s) => {
+                B("#4a5340", s * 44 - 9, 4, 18, 22);
+                B("#e6ebf2", s * 44 - 5, -22, 10, 28);
+                P("#e2453c", s * 44 - 5, -22, s * 44, -34, s * 44 + 5, -22);
+                B("#ffd23f", s * 44 - 5, -10, 10, 5);
+              });
+            },
+          ],
+        };
         // Draws the upgrade parts a gadget has earned so far.
         function drawParts(t, c = cx) {
           if (!t.path) return;
@@ -3229,6 +3936,64 @@
             c.moveTo(8, -16);
             c.lineTo(16, -16);
             c.stroke();
+          } else if (type === "lasertower") {
+            c.fillStyle = "#4a4650";
+            c.beginPath();
+            c.arc(0, 4, 12, 0, 7);
+            c.fill();
+            c.save();
+            c.rotate(ang);
+            c.fillStyle = "#c9d1dc";
+            rr(c, -17, -6, 34, 12, 6);
+            c.fill();
+            c.fillStyle = "#2f2d33";
+            rr(c, -8, -6, 4, 12, 1);
+            c.fill();
+            c.fillStyle = "#ffd23f";
+            rr(c, 0, -9, 8, 4, 2);
+            c.fill();
+            c.fillStyle = "#ff2b4e";
+            c.beginPath();
+            c.arc(18, 0, 4, 0, 7);
+            c.fill();
+            c.restore();
+          } else if (type === "blender") {
+            const time = G ? G.t : 0,
+              near = G && G.tw.find((o) => o.type === "blender" && o.x === x && o.y === y),
+              spin = time * (near && near.whirl > time ? 22 : 3);
+            c.fillStyle = "#4a4650";
+            rr(c, -15, 6, 30, 12, 4);
+            c.fill();
+            c.fillStyle = "#ffd23f";
+            c.beginPath();
+            c.arc(0, 12, 3, 0, 7);
+            c.fill();
+            c.fillStyle = "rgba(200,235,255,.85)";
+            c.beginPath();
+            c.moveTo(-14, -18);
+            c.lineTo(14, -18);
+            c.lineTo(10, 7);
+            c.lineTo(-10, 7);
+            c.fill();
+            c.fillStyle = "rgba(180,92,255,.8)";
+            c.beginPath();
+            c.moveTo(-11, -6 + Math.sin(spin) * 2);
+            c.lineTo(11, -6 - Math.sin(spin) * 2);
+            c.lineTo(10, 6);
+            c.lineTo(-10, 6);
+            c.fill();
+            c.strokeStyle = "#e6ebf2";
+            c.lineWidth = 3;
+            for (let i = 0; i < 4; i++) {
+              const a = spin + i * 1.571;
+              c.beginPath();
+              c.moveTo(0, 2);
+              c.lineTo(Math.cos(a) * 10, 2 + Math.sin(a) * 4);
+              c.stroke();
+            }
+            c.fillStyle = "#2f2d33";
+            rr(c, -16, -23, 32, 6, 3);
+            c.fill();
           } else if (type === "fork") {
             // red horseshoe magnet with a fork pointing at the gummy
             c.fillStyle = "#4a4650";
@@ -3313,6 +4078,18 @@
           cx.beginPath();
           cx.ellipse(0, r * 0.3, r * 0.85, r * 0.5, 0, 0, Math.PI);
           cx.fill();
+          // light from above, shade underneath, and a darker edge
+          const shine = cx.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, 0, r * 1.05);
+          shine.addColorStop(0, "rgba(255,255,255,.4)");
+          shine.addColorStop(0.45, "rgba(255,255,255,0)");
+          shine.addColorStop(1, "rgba(40,0,20,.38)");
+          cx.fillStyle = shine;
+          cx.beginPath();
+          cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
+          cx.fill();
+          cx.strokeStyle = "rgba(40,10,20,.45)";
+          cx.lineWidth = 1.5;
+          cx.stroke();
           if (T.armor && !e.fried && !e.stripped) {
             cx.strokeStyle = "rgba(255,255,255,.9)";
             cx.lineWidth = 2.5;
@@ -3383,6 +4160,51 @@
             ["#e2453c", "#f39a2b", "#ffe135", "#46b35a", "#4f9be6"].forEach(
               (c, i) => dot(c, (i - 2) * r * 0.36, r * 0.65 - (i % 2) * 2, 2.8),
             );
+          // monster gummy decorations
+          const spikes = (color, count, long, turn = 0) => {
+            cx.fillStyle = color;
+            for (let i = 0; i < count; i++) {
+              const a = turn + (i * 6.283) / count;
+              cx.beginPath();
+              cx.moveTo(Math.cos(a - 0.2) * r, Math.sin(a - 0.2) * r);
+              cx.lineTo(Math.cos(a) * (r + long), Math.sin(a) * (r + long));
+              cx.lineTo(Math.cos(a + 0.2) * r, Math.sin(a + 0.2) * r);
+              cx.fill();
+            }
+          };
+          if (e.type === "iron") {
+            cx.fillStyle = "#4a515c";
+            cx.fillRect(-r, -r * 0.75, r * 2, 6);
+            for (const x of [-0.65, 0, 0.65]) dot("#e6ebf2", x * r, -r * 0.6, 2);
+            spikes("#4a515c", 4, 6, 0.785);
+          }
+          if (e.type === "flash") {
+            cx.fillStyle = "#fff23d";
+            cx.beginPath();
+            [[2, -r - 13], [-6, -r - 1], [0, -r - 1], [-3, -r + 8], [8, -r - 6], [2, -r - 6]].forEach(([x, y]) => cx.lineTo(x, y));
+            cx.fill();
+            cx.fillStyle = "rgba(53,224,255,.6)";
+            for (const y of [-5, 1, 7]) cx.fillRect(-e.dx * r * 2.6 - 6, y, 13, 2);
+          }
+          if (e.type === "mama") {
+            dot("#ff8fb8", -r * 0.5, r * 0.55, 6);
+            dot("#ff8fb8", r * 0.5, r * 0.55, 6);
+            dot("#ff4d8d", 0, -r - 2, 5);
+            dot("#ff4d8d", -9, -r - 4, 6);
+            dot("#ff4d8d", 9, -r - 4, 6);
+          }
+          if (e.type === "diamond") {
+            spikes("#e8fdff", 8, 8, G.t);
+            dot("#fff", r * 0.45, r * 0.4, 2 + Math.abs(Math.sin(G.t * 5 + e.id)) * 3);
+          }
+          if (e.type === "king") {
+            spikes("#ff3b6b", 12, 10, -G.t * 0.8);
+            cx.fillStyle = "#ffd740";
+            cx.beginPath();
+            [[-20, -r * 0.75], [-22, -r - 20], [-10, -r - 6], [0, -r - 24], [10, -r - 6], [22, -r - 20], [20, -r * 0.75]].forEach(([x, y]) => cx.lineTo(x, y));
+            cx.fill();
+            for (const x of [-12, 0, 12]) dot("#ff3b6b", x, -r - 3, 3);
+          }
           if (e.type === "boss") {
             cx.fillStyle = "#f6c744";
             cx.beginPath();
@@ -3402,6 +4224,14 @@
             cx.moveTo(r * 0.55, -r * 0.42);
             cx.lineTo(r * 0.15, -r * 0.3);
             cx.stroke();
+          }
+          if (e.toxT > 0) {
+            cx.fillStyle = "rgba(100,230,30,.5)";
+            cx.beginPath();
+            cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
+            cx.fill();
+            cx.fillStyle = "#d4ff6a";
+            cx.fillRect(r * 0.4, -r - 4 - ((G.t * 20 + e.id) % 8), 4, 4);
           }
           if (e.burnT > 0) {
             cx.fillStyle = "rgba(255,100,20,.5)";
@@ -3571,6 +4401,129 @@
           if (distToPath(x, y) < 38) return false;
           return !G.tw.some((t) => Math.hypot(t.x - x, t.y - y) < 40);
         }
+        // TWEAK ME: graphics. Bigger numbers = stronger effect. 0 turns it off.
+        const SHADOW = 0.34; // darkness of shadows
+        const GLOW = 1; // strength of glows
+        const sprites = new Map();
+        // a soft round blob of colour, fading out at the edge
+        function blob(color) {
+          let p = sprites.get(color);
+          if (p) return p;
+          p = document.createElement("canvas");
+          p.width = p.height = 64;
+          const c = p.getContext("2d");
+          c.fillStyle = color;
+          c.fillRect(0, 0, 64, 64);
+          const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+          g.addColorStop(0, "rgba(0,0,0,1)");
+          g.addColorStop(0.35, "rgba(0,0,0,.65)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          c.globalCompositeOperation = "destination-in";
+          c.fillStyle = g;
+          c.fillRect(0, 0, 64, 64);
+          sprites.set(color, p);
+          return p;
+        }
+        function glow(x, y, r, color, alpha = 1) {
+          const before = cx.globalAlpha;
+          cx.globalAlpha = Math.min(1, alpha * GLOW);
+          cx.drawImage(blob(color), x - r, y - r, r * 2, r * 2);
+          cx.globalAlpha = before;
+        }
+        function shadow(x, y, wide, tall, strength = 1) {
+          const before = cx.globalAlpha;
+          cx.globalAlpha = Math.min(1, SHADOW * strength * 1.6);
+          cx.drawImage(blob("#140a05"), x - wide, y - tall, wide * 2, tall * 2);
+          cx.globalAlpha = before;
+        }
+        function sparkle(x, y, r, color) {
+          cx.fillStyle = color;
+          cx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4,
+              d = i % 2 ? r * 0.3 : r;
+            cx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+          }
+          cx.fill();
+        }
+        // warm lamp light in the middle, darker corners
+        const light = document.createElement("canvas");
+        light.width = W;
+        light.height = H;
+        {
+          const c = light.getContext("2d");
+          let g = c.createRadialGradient(W * 0.38, H * 0.25, 20, W * 0.45, H * 0.4, W * 0.55);
+          g.addColorStop(0, "rgba(255,240,200,.22)");
+          g.addColorStop(1, "rgba(255,240,200,0)");
+          c.fillStyle = g;
+          c.fillRect(0, 0, W, H);
+          g = c.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.66);
+          g.addColorStop(0, "rgba(30,12,30,0)");
+          g.addColorStop(1, "rgba(30,12,30,.38)");
+          c.fillStyle = g;
+          c.fillRect(0, 0, W, H);
+        }
+        // everything that lies flat on the counter
+        function drawGround() {
+          cx.drawImage(light, 0, 0, W, H);
+          for (const f of G.fx)
+            if (f.k === "splat") {
+              cx.globalAlpha = Math.min(0.5, f.life / 3);
+              cx.fillStyle = f.c;
+              cx.beginPath();
+              cx.ellipse(f.x, f.y, f.r, f.r * 0.55, 0, 0, 7);
+              for (const [a, b, size] of f.dots) {
+                cx.moveTo(f.x + a + size, f.y + b);
+                cx.arc(f.x + a, f.y + b, size, 0, 7);
+              }
+              cx.fill();
+              cx.globalAlpha = 1;
+            }
+          for (const l of G.lava) glow(l.x, l.y, l.r * 1.7, "#ff7a1f", 0.4 * Math.min(1, l.life));
+          for (const w of G.waste) glow(w.x, w.y, w.r * 1.7, "#8dff2f", 0.35 * Math.min(1, w.life));
+          for (const t of G.tw) {
+            const big = 1 + t.lvl * 0.1 + (t.fused ? 0.25 : 0);
+            shadow(t.x + 7, t.y + 17 * big, 31 * big, 15 * big, 1.15);
+            if (t.lvl >= 4 || t.fused) glow(t.x, t.y, 52 * big, TT[t.type].orb || "#ffd740", 0.34 + Math.sin(G.t * 4 + t.id) * 0.1);
+          }
+          for (const e of G.en) {
+            const r = ET[e.type].r;
+            shadow(e.x + 4, e.y + r * 0.95, r * 1.5, r * 0.7);
+            if (e.burnT > 0) glow(e.x, e.y, r * 2.2, "#ff7a1f", 0.5);
+            if (e.toxT > 0) glow(e.x, e.y, r * 2.2, "#8dff2f", 0.5);
+            if (e.type === "boss" || e.type === "king" || e.type === "diamond")
+              glow(e.x, e.y, r * 2.4, ET[e.type].col, 0.55);
+          }
+          // lobbed things cast a shadow that shows where they will land
+          for (const p of G.pr)
+            if (p.k === "toast") {
+              const k = Math.min(1, p.t / p.dur),
+                high = Math.sin(Math.PI * k);
+              shadow(p.x, p.sy + (p.ty - p.sy) * k + 12, 17 - high * 6, 8 - high * 3, 1.2 - high * 0.5);
+            }
+        }
+        // streaks and glows behind everything that flies
+        function drawTrails() {
+          cx.lineCap = "round";
+          for (const p of G.pr) {
+            const color =
+              p.kind === "annihilator" ? "#8dff2f" : p.kind === "metal" ? "#dfe8f5" : p.homing ? "#35a7ff" : p.slow ? "#bfe9ff" : p.kind === "laser" ? "#ff4fd8" : p.kind === "fire" || p.kind === "pepper" || p.kind === "bomber" ? "#ff7a1f" : "#ffd98a";
+            if (p.k === "pel") {
+              for (const [long, width, alpha] of [[34, 3, 0.3], [18, 5, 0.55]]) {
+                cx.globalAlpha = alpha;
+                cx.strokeStyle = color;
+                cx.lineWidth = width;
+                cx.beginPath();
+                cx.moveTo(p.x, p.y);
+                cx.lineTo(p.x - Math.cos(p.ang) * long, p.y - Math.sin(p.ang) * long);
+                cx.stroke();
+              }
+              cx.globalAlpha = 1;
+              glow(p.x, p.y, 10, color, 0.7);
+            } else glow(p.x, p.y, p.kind === "fire" ? 30 : 20, color, p.kind === "fire" ? 0.85 : 0.5);
+          }
+          cx.lineCap = "butt";
+        }
         function render() {
           cx.setTransform(S, 0, 0, S, 0, 0);
           TS = COARSE()
@@ -3582,6 +4535,39 @@
               (Math.random() - 0.5) * 8 * G.shake,
             );
           cx.drawImage(bg, 0, 0, W, H);
+          drawGround();
+          for (const w of G.waste) {
+            cx.globalAlpha = Math.min(0.75, w.life);
+            for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]]) {
+              cx.fillStyle = color;
+              cx.beginPath();
+              cx.ellipse(w.x, w.y, w.r * size, w.r * size * 0.65, 0, 0, 7);
+              cx.fill();
+            }
+            cx.fillStyle = "#d4ff6a";
+            for (let i = 0; i < 3; i++) {
+              cx.beginPath();
+              cx.arc(w.x + (i - 1) * w.r * 0.4, w.y + Math.sin(G.t * 5 + i * 2 + w.x) * 6, 3, 0, 7);
+              cx.fill();
+            }
+            cx.globalAlpha = 1;
+          }
+          const storm = G.tw.find((t) => t.type === "megablender" && t.lvl >= 3);
+          if (storm) {
+            const metal = st(storm).metal;
+            cx.lineWidth = 6;
+            for (let i = 0; i < 14; i++) {
+              const r = 60 + i * 62,
+                a = G.t * (3.2 - i * 0.18) + i * 1.7;
+              cx.strokeStyle = metal && i % 2 ? "rgba(150,165,190,.5)" : "rgba(180,92,255,.35)";
+              cx.beginPath();
+              cx.arc(storm.x, storm.y, r, a, a + 2.2);
+              cx.stroke();
+              cx.beginPath();
+              cx.arc(storm.x, storm.y, r, a + 3.14, a + 4.3);
+              cx.stroke();
+            }
+          }
           for (const l of G.lava) {
             cx.globalAlpha = Math.min(0.85, l.life);
             for (const [color, size] of [["#b3260f", 1], ["#ff6a1f", 0.72], ["#ffd23f", 0.3 + Math.sin(G.t * 8 + l.x) * 0.08]]) {
@@ -3650,6 +4636,7 @@
               cx.fillText("$" + price, t.x, t.y + 36);
             }
           for (const e of [...G.en].sort((a, b) => a.y - b.y)) drawGummy(e);
+          drawTrails();
           for (const p of G.pr) {
             if (p.k === "pel" && p.slow) {
               cx.fillStyle = "#bfe9ff";
@@ -3679,7 +4666,7 @@
               cx.fillRect(7, -6, 3, 12);
               cx.restore();
             } else if (p.k === "pel") {
-              cx.fillStyle = p.homing ? "#1677d9" : "#2b2320";
+              cx.fillStyle = p.kind === "annihilator" ? "#3fae12" : p.homing ? "#1677d9" : "#2b2320";
               cx.beginPath();
               cx.arc(p.x, p.y, 3.5, 0, 7);
               cx.fill();
@@ -3731,24 +4718,56 @@
           for (const f of G.fx) {
             const a = Math.max(0, f.life / f.max);
             if (f.k === "drop") {
+              if (f.r >= 3) glow(f.x, f.y, f.r * 2.6, f.c, a * 0.5);
               cx.globalAlpha = a;
-              cx.fillStyle = f.c;
-              cx.beginPath();
-              cx.arc(f.x, f.y, f.r, 0, 7);
-              cx.fill();
+              if (f.star) sparkle(f.x, f.y, f.r * (0.6 + a), f.c);
+              else {
+                cx.fillStyle = f.c;
+                cx.beginPath();
+                cx.arc(f.x, f.y, f.r * (0.4 + a * 0.6), 0, 7);
+                cx.fill();
+                cx.fillStyle = "rgba(255,255,255,.7)";
+                cx.beginPath();
+                cx.arc(f.x - f.r * 0.25, f.y - f.r * 0.25, f.r * 0.3 * a, 0, 7);
+                cx.fill();
+              }
+            } else if (f.k === "flash") {
+              glow(f.x, f.y, f.r * (1.6 - a * 0.6), f.c, a);
+              glow(f.x, f.y, f.r * 0.5, "#ffffff", a);
             } else if (f.k === "ring") {
+              glow(f.x, f.y, f.r * 1.1, `rgb(${f.c})`, a * a * 0.6);
+              cx.globalAlpha = a * 0.8;
+              cx.strokeStyle = "#fff";
+              cx.lineWidth = 1.5;
+              cx.beginPath();
+              cx.arc(f.x, f.y, f.r * (1 - a * 0.75), 0, 7);
+              cx.stroke();
               cx.globalAlpha = a;
               cx.strokeStyle = `rgb(${f.c})`;
               cx.lineWidth = 4;
               cx.beginPath();
               cx.arc(f.x, f.y, f.r * (1 - a * 0.6), 0, 7);
               cx.stroke();
+            } else if (f.k === "ray") {
+              cx.globalAlpha = 1;
+              cx.lineCap = "round";
+              for (const [color, width] of [["rgba(255,90,60,.3)", f.width * 2.5], [f.color || "#ff2b4e", f.width], ["#fff", f.width * 0.35]]) {
+                cx.strokeStyle = color;
+                cx.lineWidth = width;
+                cx.beginPath();
+                cx.moveTo(f.x1, f.y1);
+                cx.lineTo(f.x2, f.y2);
+                cx.stroke();
+              }
+              cx.lineCap = "butt";
+              glow(f.x2, f.y2, 8 + f.width * 2.5, f.color || "#ff2b4e", 0.8);
+              sparkle(f.x2, f.y2, 4 + Math.random() * 5, "#fff");
             } else if (f.k === "beam") {
               cx.globalAlpha = 1;
               cx.lineCap = "round";
               for (const [color, width] of [
-                ["rgba(165,61,255,.45)", 18 + Math.random() * 6],
-                ["#d58cff", 10],
+                [f.toxic ? "rgba(110,255,40,.45)" : "rgba(165,61,255,.45)", (f.toxic ? 28 : 18) + Math.random() * 6],
+                [f.toxic ? "#8dff2f" : "#d58cff", f.toxic ? 15 : 10],
                 ["#fff", 4],
               ]) {
                 cx.strokeStyle = color;
@@ -3759,6 +4778,8 @@
                 cx.stroke();
               }
               cx.lineCap = "butt";
+              glow(f.x1, f.y1, 34, f.toxic ? "#8dff2f" : "#d58cff", 0.9);
+              glow(f.x2, f.y2, 26, f.toxic ? "#8dff2f" : "#d58cff", 0.8);
             } else if (f.k === "zap") {
               cx.globalAlpha = a;
               cx.strokeStyle = f.c || "#fff2a8";
@@ -3774,10 +4795,17 @@
               }
               cx.lineTo(f.x2, f.y2);
               cx.stroke();
+              cx.strokeStyle = "#fff";
+              cx.lineWidth = 1;
+              cx.stroke();
+              glow(f.x2, f.y2, 18, f.c || "#fff2a8", a * 0.8);
             } else if (f.k === "txt") {
               cx.globalAlpha = a;
               cx.font = `800 ${15 * TS}px Nunito, sans-serif`;
               cx.textAlign = "center";
+              cx.lineWidth = 3.5;
+              cx.strokeStyle = "#fff8e0";
+              cx.strokeText(f.s, f.x, f.y);
               cx.fillStyle = "#8a5a00";
               cx.fillText(f.s, f.x, f.y);
             } else if (f.k === "big") {
@@ -3810,7 +4838,7 @@
         const shop = $("shop");
         shop.innerHTML = KEYS.map(
           (k, i) =>
-            `<button data-t="${k}" title="Key ${i + 1}"><canvas width="104" height="104"></canvas>${TT[k].name}<small>${TT[k].desc}</small><span class="p">$${TT[k].cost}</span></button>`,
+            `<button data-t="${k}" title="${TT[k].desc} (key ${i + 1})"><canvas width="104" height="104"></canvas>${TT[k].name}<small>${TT[k].desc}</small><span class="p">$${TT[k].cost}</span></button>`,
         ).join("");
         const shopBtns = [...shop.querySelectorAll("button")];
         for (const b of shopBtns) {
@@ -3837,8 +4865,10 @@
           // While a gadget is picked, the board takes the finger for aiming instead of scrolling.
           const ta = G.place ? "none" : "";
           if (cv.style.touchAction !== ta) cv.style.touchAction = ta;
-          $("lives").textContent = Math.max(0, G.lives);
-          $("coins").textContent = Math.floor(G.coins);
+          modeRules();
+          const endless = modeKey === "sandbox";
+          $("lives").textContent = endless ? "∞" : Math.max(0, G.lives);
+          $("coins").textContent = endless ? "∞" : Math.floor(G.coins);
           $("wave").textContent = G.wave;
           $("best").textContent = best;
           for (const b of shopBtns) {
@@ -3854,9 +4884,11 @@
           go.textContent = G.running
             ? "Wave " + G.wave + " in progress"
             : "Start wave " + (G.wave + 1);
-          $("spd").textContent = G.speed + "x speed";
+          $("spd").textContent = "⏩ " + G.speed + "x";
+          $("spd").title = "Game speed";
           $("auto").setAttribute("aria-pressed", String(G.auto));
-          $("snd").textContent = mute ? "Sound off" : "Sound on";
+          $("snd").textContent = mute ? "🔇 Off" : "🔊 On";
+          $("snd").title = "Sound";
           const t = G.sel,
             armed = !!(
               t &&
@@ -3884,13 +4916,8 @@
             return;
           }
           info.hidden = false;
-          // Popup sits above the gadget, or below it if the gadget is near the top.
-          const above = t.y > H * 0.45;
-          info.style.left = `clamp(105px, ${(t.x / W) * 100}%, calc(100% - 105px))`;
-          info.style.top = `calc(${(t.y / H) * 100}% ${above ? "- 36px" : "+ 36px"})`;
-          info.style.transform = above
-            ? "translate(-50%, -100%)"
-            : "translate(-50%, 0)";
+          // Popup docks on the side of the board away from the gadget.
+          info.classList.toggle("dockright", t.x < W / 2);
           const s = st(t),
             T = TT[t.type],
             c = upCost(t),
@@ -3901,6 +4928,7 @@
               ? `<p class="upn">Pick a path. You can only choose one!</p><div class="row">${Object.entries(
                   pathsOf(t.type),
                 )
+                  .filter(([k]) => !noCookies(k))
                   .map(
                     ([k, p]) =>
                       `<button id="up-${k}" ${G.coins < c ? "disabled" : ""}>${p.button} $${c}</button>`,
@@ -3923,7 +4951,7 @@
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
         const partners = (t) =>
-          isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
+          isBigPepper(t) ? ["pepper"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(t.lvl + 1) + "○".repeat(maxLvl(t) - t.lvl);
@@ -3940,18 +4968,31 @@
             .join("");
           const max = t.lvl >= maxLvl(t);
           const taken = !locked && castleTaken(t);
-          const label = taken
+          const banned = noCookies(path);
+          const label = banned
+            ? "No cookies in this mode"
+            : taken
             ? "Only one allowed!"
             : locked
             ? "Other path chosen"
             : max
               ? "Fully upgraded"
               : "Upgrade $" + upCost(t);
-          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${locked || max || taken || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
+          return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${banned || locked || max || taken || G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
         }
         function statList(s) {
           const rows = [];
-          if (s.beam)
+          if (s.heat) rows.push(["Heats up to", s.heat + "x"], ["Beams", s.directions || s.beams]);
+          if (s.endlessPierce) rows.push(["Pierce", "Endless"]);
+          if (s.demise) rows.push(["Track lava per sec", s.demise]);
+          if (s.bounces) rows.push(["Wall bounces", s.bounces]);
+          if (s.suckEvery) rows.push(["Big suck every", s.suckEvery + "s"]);
+          if (s.witch) rows.push(["Witch smoothies", "Buff nearby"]);
+          if (s.storm) rows.push(["Magnets helping", s.magnets], ["Metal Maelstrom", s.metal ? "TRIPLE!" : "Not yet"]);
+          if (s.toxic) rows.push(["Poison per sec", s.toxic], ["Poisoned take", s.weak + "x"]);
+          if (s.endless)
+            rows.push(["Ray of doom per sec", s.beam], ["Nuke every", s.nukeEvery + "s"], ["Nuke damage", s.nukeDmg], ["Range", Math.round(s.range)]);
+          else if (s.beam)
             rows.push(
               ["Beam damage per sec", s.beam],
               ["Explosion", s.blast],
@@ -4018,6 +5059,27 @@
           "fork power 3": "Mega pull: drags gummies backwards!",
           "fork power 4": "Metal Maelstrom: flings metal everywhere and stuns gummies",
           "fork speed 4": "Magnet Scam: 1.5x cash from everything, 3x from this magnet",
+          "annihilator nuke 1": "Toxic waste puddles and poison: poisoned gummies take more damage",
+          "annihilator nuke 2": "Gatling cannon: way faster shooting",
+          "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
+          "annihilator nuke 4": "Nukes the whole track every 30s and fires a solid ray of doom",
+          "blender power 1": "Sharp blades: more damage and faster",
+          "blender power 2": "Sticky smoothie goo slows gummies",
+          "blender power 3": "Mega blender: HUGE chopping damage",
+          "blender speed 1": "Turbo spin: chops much faster",
+          "blender speed 2": "Wide jug: bigger reach",
+          "blender speed 3": "Fruit tornado: throws gummies backwards",
+          "megablender blend 1": "Wide suction: drags gummies in, then launches them back",
+          "megablender blend 2": "Witchcraft: popped gummies become smoothies that power up nearby gadgets",
+          "megablender blend 3": "Super maelstrom: the whole map blends! Magnets make it stronger, Metal Maelstrom most",
+          "lasertower power 1": "Solar panels: the beam can heat up much more",
+          "lasertower power 2": "Heated laser burns gummies",
+          "lasertower power 3": "Fire ray: three lasers join into one, goes through everything",
+          "lasertower power 4": "Demolition demise: fills the whole track with lava",
+          "lasertower speed 1": "Auto lasers shoot on their own, way more damage",
+          "lasertower speed 2": "Blinding laser: slows, and sometimes stuns",
+          "lasertower speed 3": "Bounces off walls, whole map, goes through loads",
+          "lasertower speed 4": "Lasers in every direction, all bouncing",
           "fork speed 1": "Yanks faster, 1 more gummy",
           "fork speed 2": "Bigger magnet field, more gummies",
           "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
@@ -4068,7 +5130,7 @@
             .map((k) => upList(t, k))
             .join("");
           const fusions = t.fused
-            ? `<p>⭐ Made from ${T.mix.map((k) => TT[k].name).join(" + ")}</p>`
+            ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : T.mix).map((k) => TT[k].name).join(" + ")}</p>`
             : !partners(t).length
               ? "<p>This gadget can't be fused.</p>"
               : "<ul>" +
@@ -4077,7 +5139,7 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[mixOf(t.type, k)].name} for $${fuseCost(t, k)}</small><small>${mixOf(t.type, k) && TT[mixOf(t.type, k)].base === "fork" ? TT[mixOf(t.type, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
                 `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
@@ -4118,7 +5180,9 @@
           }
           if (b.dataset.act === "close") menu.close();
         });
+        const noCookies = (path) => modeKey === "one" && path === "cookie";
         function upgrade(t, path) {
+          if (noCookies(path || t.path)) return;
           if (t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < upCost(t)) return;
           if (needsPath(t)) {
             if (!path) return;
@@ -4378,7 +5442,8 @@
             ) {
               const price = fuseCost(a, near.type);
               G.coins -= price;
-              a.type = mixOf(a.type, near.type);
+              const third = a.type === "blender" && near.type === "blender" && thirdBlender(a, near);
+              a.type = resultOf(a, near.type);
               a.cd = 0;
               a.spent += near.spent + price;
               if (near.lvl > a.lvl) a.path = near.path;
@@ -4389,6 +5454,18 @@
                 a.lvl = Math.min(a.lvl, MAXL);
               }
               a.fused = true;
+              if (third) {
+                a.spent += third.spent;
+                a.lvl = 0;
+                a.path = "blend";
+                G.tw = G.tw.filter((x) => x !== third);
+              }
+              if (a.type === "annihilator") {
+                // starts fresh on its own upgrade path
+                a.lvl = 0;
+                a.path = "nuke";
+                a.beam = a.reload = 0;
+              }
               G.tw = G.tw.filter((x) => x !== near);
               snd(880, 0.3, "sawtooth", 0.06, 2);
               G.shake = 0.6;
