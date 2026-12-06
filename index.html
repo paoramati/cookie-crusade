@@ -1995,6 +1995,23 @@
             G.fx.push({ k: "zap", c: "#ff4fd8", x1: e.x, y1: e.y, x2: w.x, y2: w.y - 10, life: 0.25, max: 0.25 });
           }
           const T = ET[e.type];
+          if (G.fx.filter((f) => f.k === "splat").length < 60)
+            G.fx.push({
+              k: "splat",
+              x: e.x,
+              y: e.y + T.r * 0.4,
+              r: T.r * 0.9,
+              c: T.col,
+              dots: [0, 1, 2, 3, 4].map(() => [(Math.random() - 0.5) * T.r * 3.4, (Math.random() - 0.5) * T.r * 1.8, 1.5 + Math.random() * T.r * 0.22]),
+              life: 3.5,
+              max: 3.5,
+            });
+          G.fx.push({ k: "flash", x: e.x, y: e.y, r: T.r * 2.2, c: T.col, life: 0.22, max: 0.22 });
+          for (let i = 0; i < 4; i++) {
+            const a = Math.random() * 6.28,
+              v = 60 + Math.random() * 90;
+            G.fx.push({ k: "drop", star: true, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: "#fff6c2", r: 3.5, life: 0.35, max: 0.35 });
+          }
           G.coins += T.bounty * moneyMult() * (MAPS[mapKey].coins || 1);
           for (let i = 0; i < 10; i++) {
             const a = Math.random() * 6.28,
@@ -2494,6 +2511,7 @@
                     homing: s.homing,
                     life: s.homing ? 1.6 : 1,
                   });
+                G.fx.push({ k: "flash", x: t.x + Math.cos(t.ang) * 24, y: t.y + Math.sin(t.ang) * 24, r: 13, c: t.type === "annihilator" ? "#8dff2f" : "#ffd23f", life: 0.09, max: 0.09 });
                 snd(900, 0.03, "square", 0.02, 0.6);
               } else {
                 const dist = Math.hypot(e.x - t.x, e.y - t.y),
@@ -3961,6 +3979,18 @@
           cx.beginPath();
           cx.ellipse(0, r * 0.3, r * 0.85, r * 0.5, 0, 0, Math.PI);
           cx.fill();
+          // light from above, shade underneath, and a darker edge
+          const shine = cx.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, 0, r * 1.05);
+          shine.addColorStop(0, "rgba(255,255,255,.4)");
+          shine.addColorStop(0.45, "rgba(255,255,255,0)");
+          shine.addColorStop(1, "rgba(40,0,20,.38)");
+          cx.fillStyle = shine;
+          cx.beginPath();
+          cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
+          cx.fill();
+          cx.strokeStyle = "rgba(40,10,20,.45)";
+          cx.lineWidth = 1.5;
+          cx.stroke();
           if (T.armor && !e.fried && !e.stripped) {
             cx.strokeStyle = "rgba(255,255,255,.9)";
             cx.lineWidth = 2.5;
@@ -4272,6 +4302,129 @@
           if (distToPath(x, y) < 38) return false;
           return !G.tw.some((t) => Math.hypot(t.x - x, t.y - y) < 40);
         }
+        // TWEAK ME: graphics. Bigger numbers = stronger effect. 0 turns it off.
+        const SHADOW = 0.34; // darkness of shadows
+        const GLOW = 1; // strength of glows
+        const sprites = new Map();
+        // a soft round blob of colour, fading out at the edge
+        function blob(color) {
+          let p = sprites.get(color);
+          if (p) return p;
+          p = document.createElement("canvas");
+          p.width = p.height = 64;
+          const c = p.getContext("2d");
+          c.fillStyle = color;
+          c.fillRect(0, 0, 64, 64);
+          const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+          g.addColorStop(0, "rgba(0,0,0,1)");
+          g.addColorStop(0.35, "rgba(0,0,0,.65)");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          c.globalCompositeOperation = "destination-in";
+          c.fillStyle = g;
+          c.fillRect(0, 0, 64, 64);
+          sprites.set(color, p);
+          return p;
+        }
+        function glow(x, y, r, color, alpha = 1) {
+          const before = cx.globalAlpha;
+          cx.globalAlpha = Math.min(1, alpha * GLOW);
+          cx.drawImage(blob(color), x - r, y - r, r * 2, r * 2);
+          cx.globalAlpha = before;
+        }
+        function shadow(x, y, wide, tall, strength = 1) {
+          const before = cx.globalAlpha;
+          cx.globalAlpha = Math.min(1, SHADOW * strength * 1.6);
+          cx.drawImage(blob("#140a05"), x - wide, y - tall, wide * 2, tall * 2);
+          cx.globalAlpha = before;
+        }
+        function sparkle(x, y, r, color) {
+          cx.fillStyle = color;
+          cx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4,
+              d = i % 2 ? r * 0.3 : r;
+            cx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+          }
+          cx.fill();
+        }
+        // warm lamp light in the middle, darker corners
+        const light = document.createElement("canvas");
+        light.width = W;
+        light.height = H;
+        {
+          const c = light.getContext("2d");
+          let g = c.createRadialGradient(W * 0.38, H * 0.25, 20, W * 0.45, H * 0.4, W * 0.55);
+          g.addColorStop(0, "rgba(255,240,200,.22)");
+          g.addColorStop(1, "rgba(255,240,200,0)");
+          c.fillStyle = g;
+          c.fillRect(0, 0, W, H);
+          g = c.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.66);
+          g.addColorStop(0, "rgba(30,12,30,0)");
+          g.addColorStop(1, "rgba(30,12,30,.38)");
+          c.fillStyle = g;
+          c.fillRect(0, 0, W, H);
+        }
+        // everything that lies flat on the counter
+        function drawGround() {
+          cx.drawImage(light, 0, 0, W, H);
+          for (const f of G.fx)
+            if (f.k === "splat") {
+              cx.globalAlpha = Math.min(0.5, f.life / 3);
+              cx.fillStyle = f.c;
+              cx.beginPath();
+              cx.ellipse(f.x, f.y, f.r, f.r * 0.55, 0, 0, 7);
+              for (const [a, b, size] of f.dots) {
+                cx.moveTo(f.x + a + size, f.y + b);
+                cx.arc(f.x + a, f.y + b, size, 0, 7);
+              }
+              cx.fill();
+              cx.globalAlpha = 1;
+            }
+          for (const l of G.lava) glow(l.x, l.y, l.r * 1.7, "#ff7a1f", 0.4 * Math.min(1, l.life));
+          for (const w of G.waste) glow(w.x, w.y, w.r * 1.7, "#8dff2f", 0.35 * Math.min(1, w.life));
+          for (const t of G.tw) {
+            const big = 1 + t.lvl * 0.1 + (t.fused ? 0.25 : 0);
+            shadow(t.x + 7, t.y + 17 * big, 31 * big, 15 * big, 1.15);
+            if (t.lvl >= 4 || t.fused) glow(t.x, t.y, 52 * big, TT[t.type].orb || "#ffd740", 0.34 + Math.sin(G.t * 4 + t.id) * 0.1);
+          }
+          for (const e of G.en) {
+            const r = ET[e.type].r;
+            shadow(e.x + 4, e.y + r * 0.95, r * 1.5, r * 0.7);
+            if (e.burnT > 0) glow(e.x, e.y, r * 2.2, "#ff7a1f", 0.5);
+            if (e.toxT > 0) glow(e.x, e.y, r * 2.2, "#8dff2f", 0.5);
+            if (e.type === "boss" || e.type === "king" || e.type === "diamond")
+              glow(e.x, e.y, r * 2.4, ET[e.type].col, 0.55);
+          }
+          // lobbed things cast a shadow that shows where they will land
+          for (const p of G.pr)
+            if (p.k === "toast") {
+              const k = Math.min(1, p.t / p.dur),
+                high = Math.sin(Math.PI * k);
+              shadow(p.x, p.sy + (p.ty - p.sy) * k + 12, 17 - high * 6, 8 - high * 3, 1.2 - high * 0.5);
+            }
+        }
+        // streaks and glows behind everything that flies
+        function drawTrails() {
+          cx.lineCap = "round";
+          for (const p of G.pr) {
+            const color =
+              p.kind === "annihilator" ? "#8dff2f" : p.kind === "metal" ? "#dfe8f5" : p.homing ? "#35a7ff" : p.slow ? "#bfe9ff" : p.kind === "laser" ? "#ff4fd8" : p.kind === "fire" || p.kind === "pepper" || p.kind === "bomber" ? "#ff7a1f" : "#ffd98a";
+            if (p.k === "pel") {
+              for (const [long, width, alpha] of [[34, 3, 0.3], [18, 5, 0.55]]) {
+                cx.globalAlpha = alpha;
+                cx.strokeStyle = color;
+                cx.lineWidth = width;
+                cx.beginPath();
+                cx.moveTo(p.x, p.y);
+                cx.lineTo(p.x - Math.cos(p.ang) * long, p.y - Math.sin(p.ang) * long);
+                cx.stroke();
+              }
+              cx.globalAlpha = 1;
+              glow(p.x, p.y, 10, color, 0.7);
+            } else glow(p.x, p.y, p.kind === "fire" ? 30 : 20, color, p.kind === "fire" ? 0.85 : 0.5);
+          }
+          cx.lineCap = "butt";
+        }
         function render() {
           cx.setTransform(S, 0, 0, S, 0, 0);
           TS = COARSE()
@@ -4283,6 +4436,7 @@
               (Math.random() - 0.5) * 8 * G.shake,
             );
           cx.drawImage(bg, 0, 0, W, H);
+          drawGround();
           for (const w of G.waste) {
             cx.globalAlpha = Math.min(0.75, w.life);
             for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]]) {
@@ -4383,6 +4537,7 @@
               cx.fillText("$" + price, t.x, t.y + 36);
             }
           for (const e of [...G.en].sort((a, b) => a.y - b.y)) drawGummy(e);
+          drawTrails();
           for (const p of G.pr) {
             if (p.k === "pel" && p.slow) {
               cx.fillStyle = "#bfe9ff";
@@ -4464,12 +4619,30 @@
           for (const f of G.fx) {
             const a = Math.max(0, f.life / f.max);
             if (f.k === "drop") {
+              if (f.r >= 3) glow(f.x, f.y, f.r * 2.6, f.c, a * 0.5);
               cx.globalAlpha = a;
-              cx.fillStyle = f.c;
-              cx.beginPath();
-              cx.arc(f.x, f.y, f.r, 0, 7);
-              cx.fill();
+              if (f.star) sparkle(f.x, f.y, f.r * (0.6 + a), f.c);
+              else {
+                cx.fillStyle = f.c;
+                cx.beginPath();
+                cx.arc(f.x, f.y, f.r * (0.4 + a * 0.6), 0, 7);
+                cx.fill();
+                cx.fillStyle = "rgba(255,255,255,.7)";
+                cx.beginPath();
+                cx.arc(f.x - f.r * 0.25, f.y - f.r * 0.25, f.r * 0.3 * a, 0, 7);
+                cx.fill();
+              }
+            } else if (f.k === "flash") {
+              glow(f.x, f.y, f.r * (1.6 - a * 0.6), f.c, a);
+              glow(f.x, f.y, f.r * 0.5, "#ffffff", a);
             } else if (f.k === "ring") {
+              glow(f.x, f.y, f.r * 1.1, `rgb(${f.c})`, a * a * 0.6);
+              cx.globalAlpha = a * 0.8;
+              cx.strokeStyle = "#fff";
+              cx.lineWidth = 1.5;
+              cx.beginPath();
+              cx.arc(f.x, f.y, f.r * (1 - a * 0.75), 0, 7);
+              cx.stroke();
               cx.globalAlpha = a;
               cx.strokeStyle = `rgb(${f.c})`;
               cx.lineWidth = 4;
@@ -4488,6 +4661,8 @@
                 cx.stroke();
               }
               cx.lineCap = "butt";
+              glow(f.x2, f.y2, 8 + f.width * 2.5, f.color || "#ff2b4e", 0.8);
+              sparkle(f.x2, f.y2, 4 + Math.random() * 5, "#fff");
             } else if (f.k === "beam") {
               cx.globalAlpha = 1;
               cx.lineCap = "round";
@@ -4504,6 +4679,8 @@
                 cx.stroke();
               }
               cx.lineCap = "butt";
+              glow(f.x1, f.y1, 34, f.toxic ? "#8dff2f" : "#d58cff", 0.9);
+              glow(f.x2, f.y2, 26, f.toxic ? "#8dff2f" : "#d58cff", 0.8);
             } else if (f.k === "zap") {
               cx.globalAlpha = a;
               cx.strokeStyle = f.c || "#fff2a8";
@@ -4519,10 +4696,17 @@
               }
               cx.lineTo(f.x2, f.y2);
               cx.stroke();
+              cx.strokeStyle = "#fff";
+              cx.lineWidth = 1;
+              cx.stroke();
+              glow(f.x2, f.y2, 18, f.c || "#fff2a8", a * 0.8);
             } else if (f.k === "txt") {
               cx.globalAlpha = a;
               cx.font = `800 ${15 * TS}px Nunito, sans-serif`;
               cx.textAlign = "center";
+              cx.lineWidth = 3.5;
+              cx.strokeStyle = "#fff8e0";
+              cx.strokeText(f.s, f.x, f.y);
               cx.fillStyle = "#8a5a00";
               cx.fillText(f.s, f.x, f.y);
             } else if (f.k === "big") {
