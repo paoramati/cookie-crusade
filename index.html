@@ -4450,7 +4450,7 @@
           }
           cx.closePath();
         }
-        // ---------- gadget details: every tier bolts more stuff on (looks only)
+        // ---------- gadget details: every tier of every gadget bolts on something new (looks only)
         // How fancy a gadget looks, from 0 (new) to 4 (top tier).
         const tierOf = (t) => Math.min(4, t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
         // the colour of the extra lights on each kind of gadget
@@ -4485,189 +4485,490 @@
           cx.lineTo(x2, y2);
           cx.stroke();
         }
-        // the base the gadget stands on
+        function shape(fill, ...points) {
+          cx.beginPath();
+          for (const [x, y] of points) cx.lineTo(x, y);
+          cx.closePath();
+          cx.fillStyle = fill;
+          cx.fill();
+          cx.strokeStyle = "rgba(35,22,25,.7)";
+          cx.lineWidth = 0.8;
+          cx.stroke();
+        }
+        function box(fill, x, y, w, h, r = 2) {
+          rr(cx, x, y, w, h, r);
+          cx.fillStyle = fill;
+          cx.fill();
+          cx.strokeStyle = "rgba(35,22,25,.7)";
+          cx.lineWidth = 0.8;
+          cx.stroke();
+        }
+        // the base the gadget stands on: a new shape at every tier
         function drawStand(t) {
           const tier = tierOf(t);
           if (!tier) return;
           const color = TRIM[baseOf(t.type)] || "#ffd740";
-          // tier 1: a steel foot with rivets
-          const metal = cx.createLinearGradient(-22, -14, 22, 26);
-          metal.addColorStop(0, tier >= 4 ? "#8b83b8" : "#e9edf3");
-          metal.addColorStop(0.5, tier >= 4 ? "#3d3560" : "#9aa3b0");
-          metal.addColorStop(1, tier >= 4 ? "#1d1830" : "#565d69");
-          cx.beginPath();
-          cx.ellipse(0, 6, 25, 20, 0, 0, 7);
-          cx.fillStyle = metal;
-          cx.fill();
-          cx.strokeStyle = "#241a22";
-          cx.lineWidth = 1.5;
-          cx.stroke();
-          for (let i = 0; i < 4 + tier * 2; i++) {
-            const a = (i * 6.283) / (4 + tier * 2) + 0.4;
-            circle(
-              Math.cos(a) * 21.5,
-              6 + Math.sin(a) * 17,
-              1.5,
-              "#f4f6fa",
-              "#40434d",
-              0.6,
-            );
-          }
-          // tier 2: pipes and side tanks
-          if (tier >= 2)
-            for (const s of [-1, 1]) {
-              line(s * 12, 17, s * 24, 6, "#6b4a2a", 4);
-              line(s * 12, 17, s * 24, 6, "#e0a96a", 1.5);
-              cx.fillStyle = "#4b5260";
-              rr(cx, s * 24 - 4.5, -7, 9, 17, 4);
-              cx.fill();
-              cx.fillStyle = color;
-              rr(cx, s * 24 - 2.5, -3 + Math.sin(G.t * 3 + t.id + s) * 2, 5, 9, 2);
-              cx.fill();
-              circle(s * 24 - 1.5, -4, 1.2, "rgba(255,255,255,.85)");
-            }
-          // tier 3: a big turning gear under the gadget
-          if (tier >= 3) {
-            cx.save();
-            cx.translate(0, 7);
-            cx.scale(1, 0.8);
+          cx.save();
+          cx.translate(0, 7);
+          cx.scale(1, 0.78);
+          const corners = (n, r, turn = 0) =>
+            Array.from({ length: n }, (_, i) => [
+              Math.cos(turn + (i * 6.283) / n) * r,
+              Math.sin(turn + (i * 6.283) / n) * r,
+            ]);
+          if (tier === 1) {
+            // round steel plate with rivets
+            circle(0, 0, 25, "#aeb6c2", "#3a3f49", 1.5);
+            for (const [x, y] of corners(8, 21))
+              circle(x, y, 1.6, "#f4f6fa", "#40434d", 0.6);
+          } else if (tier === 2) {
+            // copper hexagon
+            shape("#a8602c", ...corners(6, 29));
+            shape("#d98e4e", ...corners(6, 23));
+            for (const [x, y] of corners(6, 26)) circle(x, y, 1.8, "#ffd9a8");
+          } else if (tier === 3) {
+            // turning golden gear
             cx.rotate(G.t * 0.8 + t.id);
-            for (let i = 0; i < 12; i++) {
-              cx.rotate(6.283 / 12);
-              cx.fillStyle = tier >= 4 ? "#ffd23f" : "#c9a24a";
-              cx.fillRect(25, -3, 6, 6);
-            }
-            circle(0, 0, 26.5, null, tier >= 4 ? "#ffd23f" : "#c9a24a", 3);
-            circle(0, 0, 29, null, "rgba(40,20,10,.5)", 1);
-            cx.restore();
-          }
-          // tier 4: glowing power circle with spinning runes
-          if (tier >= 4) {
-            cx.save();
-            cx.translate(0, 8);
-            cx.scale(1, 0.72);
-            glow(0, 0, 44, color, 0.4 + Math.sin(G.t * 4 + t.id) * 0.12);
+            shape(
+              "#c9972e",
+              ...Array.from({ length: 48 }, (_, i) => {
+                const r = i % 4 < 2 ? 33 : 27,
+                  a = (i * 6.283) / 48;
+                return [Math.cos(a) * r, Math.sin(a) * r];
+              }),
+            );
+            circle(0, 0, 23, "#f2c94c", "#7a5410", 1.5);
+          } else {
+            // dark crystal star inside glowing rune circles
+            glow(0, 0, 48, color, 0.45 + Math.sin(G.t * 4 + t.id) * 0.12);
+            shape(
+              "#2b2448",
+              ...Array.from({ length: 16 }, (_, i) => {
+                const r = i % 2 ? 24 : 35,
+                  a = (i * 6.283) / 16 - G.t * 0.4;
+                return [Math.cos(a) * r, Math.sin(a) * r];
+              }),
+            );
+            circle(0, 0, 23, "#4b3f7a", color, 2);
             cx.setLineDash([9, 5, 2, 5]);
             cx.lineDashOffset = -G.t * 22;
-            circle(0, 0, 37, null, color, 2.5);
+            circle(0, 0, 39, null, color, 2.5);
             cx.lineDashOffset = G.t * 16;
-            circle(0, 0, 42, null, "#ffffff", 1);
+            circle(0, 0, 44, null, "#ffffff", 1);
             cx.setLineDash([]);
-            cx.restore();
           }
+          cx.restore();
         }
-        // little extras that suit each kind of gadget: more of them at higher tiers
-        function drawKind(t, tier, color) {
-          const kind = baseOf(t.type);
-          for (let i = 0; i < tier; i++) {
-            const x = (i - (tier - 1) / 2) * 7.5;
-            if (kind === "pepper") {
-              // ammo belt of peppercorns
-              circle(x, 18 - Math.abs(x) * 0.15, 3.2, "#c9a24a", "#4a2c17", 0.8);
-              circle(x, 17 - Math.abs(x) * 0.15, 1.6, "#2b2320");
-            } else if (kind === "toaster") {
-              // heat vents
-              cx.fillStyle = "#3a2018";
-              rr(cx, x - 2.2, 13, 4.4, 8, 2);
-              cx.fill();
-              cx.fillStyle = Math.sin(G.t * 6 + i) > 0 ? "#ffd23f" : "#ff6a1f";
-              cx.fillRect(x - 1, 15, 2, 4);
-            } else if (kind === "freezer") {
-              // icicles
-              cx.fillStyle = "#dff6ff";
+        // For each gadget: what gets added at tier 1, 2, 3 and 4. s is -1 for left, 1 for right.
+        const EXTRAS = {
+          pepper: [
+            // chilli peppers
+            () => {
+              for (const s of [-1, 1]) {
+                shape("#e2352b", [s * 14, 2], [s * 23, 6], [s * 24, 18], [s * 17, 10]);
+                box("#3f9b3f", s * 15 - 2, -1, 4, 4);
+              }
+            },
+            // peppercorn ammo belt
+            () => {
+              for (let i = -3; i <= 3; i++) {
+                circle(i * 5.5, 19 - Math.abs(i) * 1.3, 3.2, "#d9ac4a", "#4a2c17", 0.8);
+                circle(i * 5.5, 18 - Math.abs(i) * 1.3, 1.5, "#2b2320");
+              }
+            },
+            // twin side cannons
+            (t) => {
+              for (const s of [-1, 1]) {
+                cx.save();
+                cx.translate(s * 23, -6);
+                cx.rotate(t.ang);
+                box("#555b68", -2, -3.5, 18, 7);
+                box("#22202a", 14, -4.5, 5, 9);
+                cx.restore();
+                circle(s * 23, -6, 6, "#8a3a22", "#2b1a14", 1);
+              }
+            },
+            // red war banner
+            (t) => {
+              const wave = Math.sin(G.t * 6 + t.id) * 3;
+              line(0, -12, 0, -43, "#5a3a1a", 2.5);
+              shape(
+                "#d4202a",
+                [1, -43],
+                [22, -40 + wave],
+                [16, -35],
+                [22, -29 + wave],
+                [1, -29],
+              );
+              circle(8, -36 + wave / 2, 3, "#ffd23f");
+              circle(0, -45, 2.5, "#ffd23f");
+            },
+          ],
+          toaster: [
+            // popping toast slices
+            () => {
+              for (const s of [-1, 1]) {
+                const y = -22 - Math.max(0, Math.sin(G.t * 3 + s)) * 5;
+                box("#c98a44", s * 7 - 6, y, 12, 11, 4);
+                box("#f7e2b5", s * 7 - 3.5, y + 3, 7, 6);
+              }
+            },
+            // butter and jam jars
+            () => {
+              box("#ffe66b", -29, 2, 12, 9);
+              box("#fff6c2", -27, 0, 8, 4);
+              box("#b3245c", 18, -2, 11, 14, 3);
+              box("#eceff3", 17, -5, 13, 4);
+            },
+            // smoking chimneys
+            (t) => {
+              for (const s of [-1, 1]) {
+                box("#8c4a34", s * 20 - 4, -22, 8, 18);
+                box("#5a2e20", s * 20 - 5, -25, 10, 4);
+                for (let i = 0; i < 3; i++) {
+                  const k = (G.t * 0.8 + i / 3 + t.id * 0.1) % 1;
+                  circle(
+                    s * 20 + Math.sin(k * 6) * 3,
+                    -27 - k * 20,
+                    2 + k * 4,
+                    "rgba(235,230,230," + (0.7 - k * 0.7) + ")",
+                  );
+                }
+              }
+            },
+            // a giant golden crown
+            () => {
+              shape(
+                "#ffd23f",
+                [-15, -25],
+                [-17, -43],
+                [-8, -34],
+                [0, -47],
+                [8, -34],
+                [17, -43],
+                [15, -25],
+              );
+              for (const x of [-9, 0, 9])
+                circle(x, -29, 2.4, x ? "#4fd8ff" : "#ff3b6b", "#fff", 0.7);
+            },
+          ],
+          freezer: [
+            // hanging icicles
+            () => {
+              for (let i = -2; i <= 2; i++)
+                shape(
+                  "#dff6ff",
+                  [i * 7 - 3.5, 12],
+                  [i * 7 + 3.5, 12],
+                  [i * 7, i % 2 ? 22 : 28],
+                );
+            },
+            // snow piles and a scarf
+            () => {
+              for (const s of [-1, 1])
+                for (const [x, y, r] of [
+                  [23, 10, 6],
+                  [28, 13, 4],
+                  [19, 14, 4],
+                ])
+                  circle(s * x, y, r, "#ffffff", "#a9d8ee", 0.8);
+              box("#e2453c", -14, 9, 28, 5);
+              box("#e2453c", 7, 11, 6, 12);
+            },
+            // tall ice crystals
+            () => {
+              for (const s of [-1, 1]) {
+                shape("#8fdcff", [s * 15, 2], [s * 20, -28], [s * 26, 2]);
+                shape("#e4f8ff", [s * 20, -28], [s * 20, 2], [s * 26, 2]);
+                shape("#6fc4f2", [s * 23, 6], [s * 32, -12], [s * 31, 9]);
+              }
+            },
+            // a spinning giant snowflake
+            () => {
+              glow(0, -34, 22, "#bfeeff", 0.9);
+              for (let i = 0; i < 6; i++) {
+                const a = (i * 6.283) / 6 + G.t,
+                  x = Math.cos(a),
+                  y = Math.sin(a);
+                line(0, -34, x * 13, -34 + y * 13, "#2f8fd0", 3.5);
+                line(0, -34, x * 13, -34 + y * 13, "#ffffff", 1.8);
+                circle(x * 9, -34 + y * 9, 2, "#ffffff");
+              }
+            },
+          ],
+          micro: [
+            // control dials
+            (t) => {
+              for (const x of [-9, 0, 9]) {
+                circle(x, 18, 4, "#e8e8ee", "#40434d", 1);
+                line(
+                  x,
+                  18,
+                  x + Math.cos(G.t * 2 + x + t.id) * 3.5,
+                  18 + Math.sin(G.t * 2 + x + t.id) * 3.5,
+                  "#d4202a",
+                  1.4,
+                );
+              }
+            },
+            // coiled power cables and plug
+            () => {
+              for (const s of [-1, 1])
+                for (let i = 0; i < 4; i++)
+                  circle(s * (19 + i * 3), 9 - i * 4, 4, null, "#2f2d33", 2);
+              box("#f6c744", 27, -9, 8, 8);
+              line(29, -9, 29, -14, "#8a8f98", 1.5);
+              line(33, -9, 33, -14, "#8a8f98", 1.5);
+            },
+            // radar dish
+            (t) => {
+              line(0, -12, 0, -26, "#40434d", 3);
+              cx.save();
+              cx.translate(0, -30);
+              cx.rotate(Math.sin(G.t * 1.5 + t.id) * 0.9);
               cx.beginPath();
-              cx.moveTo(x - 3, 13);
-              cx.lineTo(x + 3, 13);
-              cx.lineTo(x, 22 + (i % 2) * 4);
+              cx.ellipse(0, 0, 15, 8, 0, 0, Math.PI);
+              cx.fillStyle = "#dfe5ee";
               cx.fill();
-            } else if (kind === "bakery") {
-              // cookies on the shelf
-              circle(x, 18, 3.5, "#d29a52", "#6b4320", 0.8);
-              circle(x - 1, 17, 0.8, "#4a2c17");
-              circle(x + 1.3, 19, 0.8, "#4a2c17");
-            } else {
-              // battery cells that fill up with light
-              cx.fillStyle = "#22202a";
-              rr(cx, x - 2.8, 13, 5.6, 9, 1.5);
-              cx.fill();
-              const full = 0.45 + 0.55 * Math.abs(Math.sin(G.t * 2.5 + i * 0.8 + t.id));
-              cx.fillStyle = color;
-              cx.fillRect(x - 1.6, 21 - 7 * full, 3.2, 7 * full);
-            }
-          }
-        }
+              cx.strokeStyle = "#40434d";
+              cx.lineWidth = 1.2;
+              cx.stroke();
+              line(0, 3, 0, -9, "#40434d", 1.5);
+              circle(0, -10, 2.8, "#7dff6a");
+              cx.restore();
+            },
+            // lightning towers with electricity jumping between them
+            () => {
+              for (const s of [-1, 1]) {
+                shape("#8a8f98", [s * 24, 8], [s * 31, -34], [s * 38, 8]);
+                circle(s * 31, -36, 5, "#7dff6a", "#fff", 1);
+                glow(s * 31, -36, 14, "#7dff6a", 0.8);
+              }
+              cx.beginPath();
+              cx.moveTo(-31, -36);
+              for (let x = -22; x <= 22; x += 9)
+                cx.lineTo(x, -42 + (Math.random() - 0.5) * 12);
+              cx.lineTo(31, -36);
+              cx.strokeStyle = "#caffc0";
+              cx.lineWidth = 2;
+              cx.stroke();
+            },
+          ],
+          bakery: [
+            // a tray of cookies
+            () => {
+              box("#8a8f98", -18, 15, 36, 7);
+              for (const x of [-12, 0, 12]) {
+                circle(x, 17, 4.5, "#d29a52", "#6b4320", 0.8);
+                circle(x - 1, 16, 1, "#4a2c17");
+                circle(x + 1.5, 18, 1, "#4a2c17");
+              }
+            },
+            // flour sacks
+            () => {
+              for (const s of [-1, 1]) {
+                box("#efe2c4", s * 26 - 7, -2, 14, 17, 6);
+                box("#c9a24a", s * 26 - 4, -4, 8, 4);
+                circle(s * 26, 7, 3, "#d29a52");
+              }
+            },
+            // a spinning windmill
+            () => {
+              line(-24, -6, -24, -28, "#7a5230", 3);
+              for (let i = 0; i < 4; i++) {
+                const a = (i * Math.PI) / 2 + G.t * 2,
+                  x = Math.cos(a),
+                  y = Math.sin(a);
+                shape(
+                  "#fff4d8",
+                  [-24, -28],
+                  [-24 + x * 15, -28 + y * 15],
+                  [-24 + x * 13 - y * 5, -28 + y * 13 + x * 5],
+                );
+              }
+              circle(-24, -28, 2.5, "#7a5230");
+            },
+            // a three layer cake with a candle
+            (t) => {
+              box("#ff8fb8", 11, -26, 28, 10);
+              box("#fff0d6", 15, -35, 20, 9);
+              box("#ff8fb8", 19, -43, 12, 8);
+              box("#6fd8ff", 23.5, -50, 3, 7, 1);
+              glow(25, -53, 9, "#ffb02e", 0.9);
+              circle(25, -53 + Math.sin(G.t * 12 + t.id), 2.2, "#ffe066");
+            },
+          ],
+          fork: [
+            // metal bolts stuck on
+            () => {
+              for (const [x, y] of [
+                [-18, 12],
+                [18, 12],
+                [-20, -6],
+                [20, -6],
+              ]) {
+                circle(x, y, 4, "#cfd6e0", "#40434d", 1);
+                line(x - 2, y - 2, x + 2, y + 2, "#40434d", 1.2);
+              }
+            },
+            // two horseshoe magnets
+            () => {
+              for (const s of [-1, 1]) {
+                cx.beginPath();
+                cx.arc(s * 25, 5, 7, 0, Math.PI);
+                cx.strokeStyle = "#d4202a";
+                cx.lineWidth = 5;
+                cx.stroke();
+                box("#e8ecf2", s * 25 - 9.5, -2, 5, 7, 1);
+                box("#e8ecf2", s * 25 + 4.5, -2, 5, 7, 1);
+              }
+            },
+            // magnetic force waves
+            () => {
+              for (let i = 0; i < 3; i++) {
+                const k = (G.t * 0.7 + i / 3) % 1;
+                cx.globalAlpha = 1 - k;
+                cx.beginPath();
+                cx.arc(0, -14, 10 + k * 26, Math.PI * 1.15, Math.PI * 1.85);
+                cx.strokeStyle = "#ff5a8a";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+              cx.globalAlpha = 1;
+            },
+            // spoons and forks circling around
+            () => {
+              for (let i = 0; i < 4; i++) {
+                const a = G.t * 2 + (i * Math.PI) / 2,
+                  x = Math.cos(a) * 36,
+                  y = Math.sin(a) * 20 - 8;
+                glow(x, y, 9, "#ff5a8a", 0.6);
+                line(x, y, x, y + 11, "#e6ebf2", 2.5);
+                if (i % 2) circle(x, y - 2, 4, "#e6ebf2", "#40434d", 0.8);
+                else
+                  for (const d of [-3, 0, 3])
+                    line(x + d, y + 1, x + d, y - 7, "#e6ebf2", 1.4);
+              }
+            },
+          ],
+          blender: [
+            // fruit pieces
+            () => {
+              circle(-21, 11, 6, "#ff9b2e", "#a85a10", 1);
+              circle(-21, 11, 2.5, "#ffd08a");
+              circle(21, 12, 5.5, "#e2352b", "#7a140e", 1);
+              circle(21, 6, 2, "#3f9b3f");
+            },
+            // juice tubes with bubbles
+            (t) => {
+              for (const s of [-1, 1]) {
+                box("rgba(220,245,255,.85)", s * 25 - 4.5, -18, 9, 28, 4);
+                box("#c77dff", s * 25 - 3, -6, 6, 14);
+                circle(s * 25, 6 - ((G.t * 14 + t.id + s * 5) % 20), 1.6, "#ffffff");
+              }
+            },
+            // spinning saw blades
+            () => {
+              for (const s of [-1, 1]) {
+                const points = Array.from({ length: 16 }, (_, i) => {
+                  const r = i % 2 ? 6 : 11,
+                    a = (i * 6.283) / 16 + G.t * 9 * s;
+                  return [s * 27 + Math.cos(a) * r, 11 + Math.sin(a) * r];
+                });
+                shape("#e6ebf2", ...points);
+                circle(s * 27, 11, 2.5, "#40434d");
+              }
+            },
+            // a purple tornado on top
+            () => {
+              for (let i = 0; i < 6; i++) {
+                cx.beginPath();
+                cx.ellipse(
+                  Math.sin(G.t * 7 + i) * 3,
+                  -22 - i * 5,
+                  5 + i * 3,
+                  2 + i * 0.6,
+                  0,
+                  0,
+                  7,
+                );
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#b45cff";
+                cx.lineWidth = 2.5;
+                cx.stroke();
+              }
+              glow(0, -38, 26, "#b45cff", 0.5);
+            },
+          ],
+          lasertower: [
+            // battery pack
+            () => {
+              box("#2f2d33", -14, 13, 28, 10);
+              for (let i = 0; i < 4; i++)
+                box(
+                  Math.sin(G.t * 4 - i) > -0.3 ? "#7dff6a" : "#45444c",
+                  -12 + i * 6.3,
+                  15,
+                  4.5,
+                  6,
+                  1,
+                );
+            },
+            // glass lenses
+            () => {
+              for (const s of [-1, 1]) {
+                line(s * 14, 2, s * 25, -8, "#40434d", 3);
+                circle(s * 26, -10, 7.5, "rgba(190,235,255,.8)", "#c9972e", 2.5);
+                circle(s * 24, -12, 2, "#ffffff");
+              }
+            },
+            // floating focus rings
+            () => {
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.ellipse(
+                  0,
+                  -23 - i * 7 + Math.sin(G.t * 4 + i) * 2,
+                  15 - i * 4,
+                  5 - i,
+                  0,
+                  0,
+                  7,
+                );
+                cx.strokeStyle = i % 2 ? "#ffd23f" : "#ff2b4e";
+                cx.lineWidth = 2.2;
+                cx.stroke();
+              }
+            },
+            // a giant red power crystal with mini crystals
+            (t) => {
+              const y = -50 + Math.sin(G.t * 3 + t.id) * 2.5;
+              glow(0, y, 26, "#ff2b4e", 0.95);
+              shape("#ff2b4e", [0, y - 13], [9, y], [0, y + 13], [-9, y]);
+              shape("#ff9aad", [0, y - 13], [0, y + 13], [-9, y]);
+              for (let i = 0; i < 3; i++) {
+                const a = G.t * 2.5 + (i * 6.283) / 3,
+                  px = Math.cos(a) * 20,
+                  py = y + Math.sin(a) * 9;
+                shape(
+                  "#ffd0d8",
+                  [px, py - 5],
+                  [px + 3, py],
+                  [px, py + 5],
+                  [px - 3, py],
+                );
+              }
+            },
+          ],
+        };
         // the parts bolted on top
         function drawDetail(t) {
           const tier = tierOf(t);
           if (!tier) return;
-          const color = TRIM[baseOf(t.type)] || "#ffd740";
+          const parts = EXTRAS[baseOf(t.type)];
+          if (!parts) return;
           cx.save();
-          drawKind(t, tier, color);
-          // tier 2: blinking status lights
-          if (tier >= 2)
-            for (const s of [-1, 1]) {
-              const on = Math.sin(G.t * 5 + s * 1.6 + t.id) > 0;
-              circle(s * 15, 13, 2.6, "#22202a");
-              circle(s * 15, 13, 1.6, on ? color : "#6a6670");
-              if (on) glow(s * 15, 13, 8, color, 0.7);
-            }
-          // tier 3: antenna and radar dish
-          if (tier >= 3) {
-            line(-16, -8, -22, -29, "#40434d", 2);
-            circle(-22, -30, 2.8, color, "#ffffff", 0.8);
-            glow(-22, -30, 11, color, 0.5 + Math.sin(G.t * 7 + t.id) * 0.4);
-            line(15, -9, 20, -22, "#40434d", 2);
-            cx.save();
-            cx.translate(20, -24);
-            cx.rotate(Math.sin(G.t * 1.5 + t.id) * 0.8);
-            cx.beginPath();
-            cx.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI);
-            cx.fillStyle = "#dfe5ee";
-            cx.fill();
-            cx.strokeStyle = "#40434d";
-            cx.lineWidth = 1;
-            cx.stroke();
-            line(0, 1, 0, -4, "#40434d", 1);
-            circle(0, -4.5, 1.4, color);
-            cx.restore();
-          }
-          // tier 4: floating crown gem and helper drones with energy links
-          if (tier >= 4) {
-            const bob = Math.sin(G.t * 3 + t.id) * 2.5,
-              y = -36 + bob;
-            glow(0, y, 18, color, 0.8);
-            cx.beginPath();
-            cx.moveTo(0, y - 8);
-            cx.lineTo(6, y);
-            cx.lineTo(0, y + 8);
-            cx.lineTo(-6, y);
-            cx.closePath();
-            cx.fillStyle = color;
-            cx.fill();
-            cx.strokeStyle = "#ffffff";
-            cx.lineWidth = 1.5;
-            cx.stroke();
-            line(0, y - 8, 0, y + 8, "rgba(255,255,255,.7)", 0.8);
-            for (let i = 0; i < 3; i++) {
-              const a = G.t * 1.8 + (i * 6.283) / 3 + t.id,
-                x = Math.cos(a) * 34,
-                dy = Math.sin(a) * 17 - 6;
-              cx.globalAlpha = 0.45;
-              line(0, y, x, dy, color, 1);
-              cx.globalAlpha = 1;
-              circle(x, dy, 4, "#2b2740", "#ffd23f", 1.2);
-              circle(x, dy, 1.7, color);
-              line(
-                x - 6,
-                dy - 5 + Math.sin(G.t * 40 + i),
-                x + 6,
-                dy - 5 - Math.sin(G.t * 40 + i),
-                "rgba(255,255,255,.8)",
-                1,
-              );
-              glow(x, dy, 10, color, 0.45);
-            }
-          }
+          // tall parts go first so the ones near the front stay on top
+          for (let i = tier - 1; i >= 0; i--) parts[i](t);
           cx.restore();
         }
         function drawPlate(t) {
