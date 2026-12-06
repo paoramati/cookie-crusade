@@ -957,9 +957,8 @@
           // fx is the weather: dust, bubbles, confetti, leaves, sparkle, wisps, stars or embers.
           cheese: {
             name: "🧀 Cheese Cave",
-            level: "Special: +30% coins, tougher gummies",
+            level: "Normal: zigzag tunnels",
             unlock: { text: "Reach wave 10", ok: () => best >= 10 },
-            coins: 1.3, hp: 1.2,
             tiles: ["#f4d77a", "#eecb62"],
             road: ["#9b6a12", "#d9a21f", "#f3c04a"],
             room: [190, 170, 125],
@@ -967,9 +966,8 @@
           },
           beach: {
             name: "🏖️ Beach Picnic",
-            level: "Special: slower gummies, +10% range",
+            level: "Normal: wavy river",
             unlock: { text: "Reach wave 15", ok: () => best >= 15 },
-            speed: 0.9, range: 1.1,
             fx: "bubbles",
             tiles: ["#f6e3b0", "#f0d99c"],
             road: ["#3f8fb5", "#7cc7e8", "#bfe9f5"],
@@ -989,9 +987,8 @@
           },
           ginger: {
             name: "🌲 Gingerbread Forest",
-            level: "Special: huge maze, -10% range, tougher",
+            level: "Normal: huge maze",
             unlock: { text: "Reach wave 25", ok: () => best >= 25 },
-            hp: 1.3, range: 0.9,
             fx: "leaves",
             tiles: ["#bfe3b4", "#b0d8a4"],
             road: ["#6b3f1d", "#a9672e", "#d3a06a"],
@@ -1000,9 +997,8 @@
           },
           cupcake: {
             name: "🧁 Cupcake Castle",
-            level: "Special: +50% coins, +50% toughness",
+            level: "Normal: long spiral",
             unlock: { text: "Clear wave 30", ok: () => best >= 30 },
-            coins: 1.5, hp: 1.5,
             fx: "sparkle",
             tiles: ["#ffe8f0", "#ffdbe8"],
             road: ["#7a3b1d", "#b8693a", "#e0a173"],
@@ -1011,9 +1007,8 @@
           },
           soda: {
             name: "🌊 Soda Ocean",
-            level: "Special: DOUBLE coins, tough fast gummies",
+            level: "Normal: bouncy waves",
             unlock: { text: "Reach wave 35", ok: () => best >= 35 },
-            coins: 2, hp: 1.4, speed: 1.1,
             fx: "bubbles",
             tiles: ["#bfeaff", "#a9deff"],
             road: ["#1b6fb3", "#3aa7e8", "#9fdcff"],
@@ -1032,9 +1027,8 @@
           },
           haunted: {
             name: "👻 Haunted Pantry",
-            level: "Special: +20% range, fast tough ghosts",
+            level: "Normal: spooky twists",
             unlock: { text: "Beat 8 bosses", ok: () => ST.bossKills >= 8 },
-            range: 1.2, speed: 1.2, hp: 1.5,
             fx: "wisps", grid: "rgba(180,160,255,.16)", tint: "#4a3a9c",
             tiles: ["#3a3550", "#332e47"],
             road: ["#1e1a2e", "#4a3f6b", "#7a6fa8"],
@@ -1043,9 +1037,8 @@
           },
           arena: {
             name: "🏟️ Gummy Arena",
-            level: "Special: +20% coins, long path",
+            level: "Normal: stadium loops",
             unlock: { text: "Pop 3000 gummies", ok: () => ST.kills >= 3000 },
-            coins: 1.2,
             tiles: ["#d8d8de", "#cfcfd6"],
             road: ["#555a66", "#8a8f9c", "#b7bcc7"],
             room: [205, 205, 218],
@@ -1064,9 +1057,8 @@
           },
           rainbow: {
             name: "🌈 Rainbow Road",
-            level: "Special: 4x coins, brutal gummies",
+            level: "Normal: rainbow curves",
             unlock: { text: "Beat Omega with 3 stars", ok: () => superStars() >= 3 },
-            coins: 4, hp: 2.2, speed: 1.35,
             fx: "sparkle",
             tiles: ["#fff0fa", "#f0f4ff"],
             road: ["#6b3bd1", "#4dc3ff", "#ffe14d"],
@@ -1086,9 +1078,8 @@
           },
           island: {
             name: "🎁 Mystery Island",
-            level: "Secret: 3x coins, tough, fast, far range",
+            level: "Normal: sneaky island path",
             unlock: { text: "Play Kitchen, Freezer and Volcano", ok: () => ["kitchen", "freezer", "volcano"].every((k) => ST.played[k]) },
-            coins: 3, hp: 1.5, speed: 1.3, range: 1.2,
             fx: "bubbles",
             tiles: ["#bfe6cf", "#aadcc0"],
             road: ["#d9b36b", "#f0d28f", "#f7e6b8"],
