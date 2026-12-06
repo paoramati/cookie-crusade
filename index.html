@@ -883,6 +883,26 @@
         cv.height = H * S;
         // TWEAK ME: maps. path = the corners the gummies walk through, as [across, down].
         // Every path should end at [905, 110], where the cookie jar is.
+        // Progress that unlocks new maps. It is remembered on this computer.
+        const STAT_KEY = "cookie-stats";
+        const ST = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {} };
+        try {
+          Object.assign(ST, JSON.parse(localStorage.getItem(STAT_KEY) || "{}"));
+        } catch (e) {}
+        const saveStats = () => {
+          try {
+            localStorage.setItem(STAT_KEY, JSON.stringify(ST));
+          } catch (e) {}
+        };
+        const superStars = () => {
+          try {
+            return +localStorage.getItem("cookie-stars-super") || 0;
+          } catch (e) {
+            return 0;
+          }
+        };
+        // add ?unlockall to the web address to open every map (for testing)
+        const UNLOCK_ALL = /unlockall/.test(location.search);
         const MAPS = {
           kitchen: {
             name: "🍳 Kitchen",
@@ -933,7 +953,161 @@
             road: ["#a86a0c", "#f2ac1f", "#ffcf55"],
             path: [[-30, 200], [300, 200], [300, 420], [560, 420], [560, 110], [905, 110]],
           },
+          // TWEAK ME: maps you unlock by playing. unlock.text is what the lock says, unlock.ok() says when it opens.
+          // fx is the weather: dust, bubbles, confetti, leaves, sparkle, wisps, stars or embers.
+          cheese: {
+            name: "🧀 Cheese Cave",
+            level: "Special: +30% coins, tougher gummies",
+            unlock: { text: "Reach wave 10", ok: () => best >= 10 },
+            coins: 1.3, hp: 1.2,
+            tiles: ["#f4d77a", "#eecb62"],
+            road: ["#9b6a12", "#d9a21f", "#f3c04a"],
+            room: [190, 170, 125],
+            path: [[-30, 500], [200, 500], [200, 300], [420, 300], [420, 500], [640, 500], [640, 200], [850, 200], [850, 110], [905, 110]],
+          },
+          beach: {
+            name: "🏖️ Beach Picnic",
+            level: "Special: slower gummies, +10% range",
+            unlock: { text: "Reach wave 15", ok: () => best >= 15 },
+            speed: 0.9, range: 1.1,
+            fx: "bubbles",
+            tiles: ["#f6e3b0", "#f0d99c"],
+            road: ["#3f8fb5", "#7cc7e8", "#bfe9f5"],
+            room: [220, 208, 190],
+            path: [[-30, 300], [120, 300], [120, 120], [360, 120], [360, 480], [600, 480], [600, 120], [740, 120], [740, 470], [850, 470], [850, 110], [905, 110]],
+          },
+          circus: {
+            name: "🎪 Crazy Circus",
+            level: "Special: +60% coins, much faster gummies",
+            unlock: { text: "Reach wave 20", ok: () => best >= 20 },
+            coins: 1.6, speed: 1.3,
+            fx: "confetti",
+            tiles: ["#ffd6d6", "#fff0c9"],
+            road: ["#b3202f", "#ef4452", "#ffd1d6"],
+            room: [205, 190, 205],
+            path: [[-30, 110], [500, 110], [500, 260], [100, 260], [100, 410], [620, 410], [620, 260], [850, 260], [850, 110], [905, 110]],
+          },
+          ginger: {
+            name: "🌲 Gingerbread Forest",
+            level: "Special: huge maze, -10% range, tougher",
+            unlock: { text: "Reach wave 25", ok: () => best >= 25 },
+            hp: 1.3, range: 0.9,
+            fx: "leaves",
+            tiles: ["#bfe3b4", "#b0d8a4"],
+            road: ["#6b3f1d", "#a9672e", "#d3a06a"],
+            room: [170, 190, 160],
+            path: [[-30, 500], [90, 500], [90, 100], [250, 100], [250, 440], [410, 440], [410, 100], [570, 100], [570, 440], [730, 440], [730, 230], [850, 230], [850, 110], [905, 110]],
+          },
+          cupcake: {
+            name: "🧁 Cupcake Castle",
+            level: "Special: +50% coins, +50% toughness",
+            unlock: { text: "Clear wave 30", ok: () => best >= 30 },
+            coins: 1.5, hp: 1.5,
+            fx: "sparkle",
+            tiles: ["#ffe8f0", "#ffdbe8"],
+            road: ["#7a3b1d", "#b8693a", "#e0a173"],
+            room: [212, 192, 207],
+            path: [[-30, 540], [800, 540], [800, 380], [160, 380], [160, 230], [700, 230], [700, 110], [905, 110]],
+          },
+          soda: {
+            name: "🌊 Soda Ocean",
+            level: "Special: DOUBLE coins, tough fast gummies",
+            unlock: { text: "Reach wave 35", ok: () => best >= 35 },
+            coins: 2, hp: 1.4, speed: 1.1,
+            fx: "bubbles",
+            tiles: ["#bfeaff", "#a9deff"],
+            road: ["#1b6fb3", "#3aa7e8", "#9fdcff"],
+            room: [180, 200, 228],
+            path: [[-30, 320], [120, 200], [260, 440], [400, 200], [540, 440], [680, 200], [820, 300], [850, 110], [905, 110]],
+          },
+          pizza: {
+            name: "🍕 Pizza Panic",
+            level: "Special: tiny path! 2.5x coins, very tough",
+            unlock: { text: "Beat 3 bosses", ok: () => ST.bossKills >= 3 },
+            coins: 2.5, hp: 1.8,
+            tiles: ["#f3d9a4", "#eccd93"],
+            road: ["#a6281d", "#e04b2d", "#f2a65a"],
+            room: [215, 188, 165],
+            path: [[-30, 330], [450, 330], [450, 110], [905, 110]],
+          },
+          haunted: {
+            name: "👻 Haunted Pantry",
+            level: "Special: +20% range, fast tough ghosts",
+            unlock: { text: "Beat 8 bosses", ok: () => ST.bossKills >= 8 },
+            range: 1.2, speed: 1.2, hp: 1.5,
+            fx: "wisps", grid: "rgba(180,160,255,.16)", tint: "#4a3a9c",
+            tiles: ["#3a3550", "#332e47"],
+            road: ["#1e1a2e", "#4a3f6b", "#7a6fa8"],
+            room: [125, 120, 162],
+            path: [[-30, 520], [200, 520], [200, 350], [80, 200], [320, 90], [480, 260], [640, 430], [780, 300], [790, 110], [905, 110]],
+          },
+          arena: {
+            name: "🏟️ Gummy Arena",
+            level: "Special: +20% coins, long path",
+            unlock: { text: "Pop 3000 gummies", ok: () => ST.kills >= 3000 },
+            coins: 1.2,
+            tiles: ["#d8d8de", "#cfcfd6"],
+            road: ["#555a66", "#8a8f9c", "#b7bcc7"],
+            room: [205, 205, 218],
+            path: [[-30, 300], [240, 300], [240, 100], [420, 100], [420, 500], [600, 500], [600, 300], [760, 300], [760, 110], [905, 110]],
+          },
+          galaxy: {
+            name: "🌌 Galaxy Zigzag",
+            level: "Special: 3x coins, DOUBLE toughness, fast",
+            unlock: { text: "Beat Omega in Super mode", ok: () => superStars() >= 1 },
+            coins: 3, hp: 2, speed: 1.2,
+            fx: "stars", grid: "rgba(150,160,255,.18)", tint: "#4b3fb0",
+            tiles: ["#14123a", "#0f0d2e"],
+            road: ["#7a3fd1", "#b57cff", "#2d1670"],
+            room: [105, 105, 172],
+            path: [[-30, 540], [180, 60], [360, 540], [540, 60], [720, 540], [860, 300], [850, 110], [905, 110]],
+          },
+          rainbow: {
+            name: "🌈 Rainbow Road",
+            level: "Special: 4x coins, brutal gummies",
+            unlock: { text: "Beat Omega with 3 stars", ok: () => superStars() >= 3 },
+            coins: 4, hp: 2.2, speed: 1.35,
+            fx: "sparkle",
+            tiles: ["#fff0fa", "#f0f4ff"],
+            road: ["#6b3bd1", "#4dc3ff", "#ffe14d"],
+            room: [215, 215, 228],
+            path: [[-30, 540], [80, 540], [80, 200], [260, 70], [440, 200], [440, 470], [620, 540], [800, 470], [800, 200], [860, 110], [905, 110]],
+          },
+          blackhole: {
+            name: "🕳️ Black Hole",
+            level: "Special: +40% range, 5x coins, deadly gummies",
+            unlock: { text: "Make an Odyssey", ok: () => ST.odysseys >= 1 },
+            coins: 5, hp: 2.5, range: 1.4,
+            fx: "stars", grid: "rgba(190,90,255,.18)", tint: "#8a1fd1",
+            tiles: ["#0c0c14", "#08080f"],
+            road: ["#2b0f4a", "#6a1fbf", "#ff5fd0"],
+            room: [92, 90, 132],
+            path: [[-30, 200], [220, 200], [460, 470], [460, 260], [700, 260], [700, 110], [905, 110]],
+          },
+          island: {
+            name: "🎁 Mystery Island",
+            level: "Secret: 3x coins, tough, fast, far range",
+            unlock: { text: "Play Kitchen, Freezer and Volcano", ok: () => ["kitchen", "freezer", "volcano"].every((k) => ST.played[k]) },
+            coins: 3, hp: 1.5, speed: 1.3, range: 1.2,
+            fx: "bubbles",
+            tiles: ["#bfe6cf", "#aadcc0"],
+            road: ["#d9b36b", "#f0d28f", "#f7e6b8"],
+            room: [190, 215, 200],
+            path: [[-30, 560], [160, 560], [160, 420], [400, 420], [400, 560], [640, 560], [640, 300], [300, 300], [300, 150], [860, 150], [860, 110], [905, 110]],
+          },
         };
+        const mapOpen = (key) => !MAPS[key].unlock || UNLOCK_ALL || MAPS[key].unlock.ok();
+        // tell the player when a new map opens up
+        function checkUnlocks() {
+          const fresh = Object.keys(MAPS).filter((k) => MAPS[k].unlock && mapOpen(k) && !ST.announced[k]);
+          if (!fresh.length) return;
+          for (const k of fresh) ST.announced[k] = 1;
+          saveStats();
+          if (G) {
+            G.fx.push({ k: "big", s: "🔓 NEW MAP: " + MAPS[fresh[0]].name + (fresh.length > 1 ? " +" + (fresh.length - 1) : "") + "!", life: 3, max: 3 });
+            snd(660, 0.4, "triangle", 0.08, 2);
+          }
+        }
         // TWEAK ME: game modes. coins and cookies you start with. hp and speed: 2 means double.
         const MODES = {
           easy: { name: "😊 Easy", about: "More coins and cookies, weaker gummies", coins: 700, cookies: 100, hp: 0.7, speed: 0.85 },
@@ -2368,6 +2542,7 @@
         function startWave() {
           if (G.running || G.over || G.paused) return;
           G.wave++;
+          if (modeKey !== "sandbox") ST.played[mapKey] = 1;
           G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
           G.queue = makeWave(G.wave);
           G.spawnT = 0;
@@ -2399,6 +2574,8 @@
               localStorage.setItem("pantry-best", best);
             } catch (e) {}
           }
+          saveStats();
+          checkUnlocks();
           if (G.wave === 50 && isSuper() && !G.wonSuper) {
             G.wonSuper = true;
             for (let i = 0; i < 150; i++) {
@@ -2413,6 +2590,7 @@
   try {
     if (stars > (+localStorage.getItem("cookie-stars-super") || 0)) localStorage.setItem("cookie-stars-super", stars);
   } catch (e) {}
+  checkUnlocks();
   show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + " Want to keep going?", "Keep going");
             return;
           }
@@ -2444,14 +2622,28 @@
             chosen = mapKey;
           box.innerHTML = "";
           for (const [key, m] of Object.entries(MAPS)) {
-            const b = document.createElement("button");
+            const open = mapOpen(key),
+              fresh = open && m.unlock && !ST.played[key],
+              b = document.createElement("button");
             b.type = "button";
             b.dataset.map = key;
             b.setAttribute("aria-pressed", String(key === chosen));
-            b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}</b><small>${m.level}</small>`;
+            b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}${fresh ? " 🆕" : ""}</b><small>${open ? m.level : "🔒 " + m.unlock.text}</small>`;
             loadMap(key);
-            b.querySelector("canvas").getContext("2d").drawImage(bg, 0, 0, 320, 200);
+            const preview = b.querySelector("canvas").getContext("2d");
+            preview.drawImage(bg, 0, 0, 320, 200);
+            if (!open) {
+              preview.fillStyle = "rgba(15,10,30,.72)";
+              preview.fillRect(0, 0, 320, 200);
+              preview.font = "72px sans-serif";
+              preview.textAlign = "center";
+              preview.fillText("🔒", 160, 118);
+            }
             b.addEventListener("click", () => {
+              if (!open) {
+                $("modeabout").textContent = "🔒 " + m.name + " is locked: " + m.unlock.text + "!";
+                return;
+              }
               loadMap(key);
               reset();
               G.paused = true;
@@ -2519,6 +2711,10 @@
             G.fx.push({ k: "zap", c: "#ff4fd8", x1: e.x, y1: e.y, x2: w.x, y2: w.y - 10, life: 0.25, max: 0.25 });
           }
           const T = ET[e.type];
+          if (modeKey !== "sandbox") {
+            ST.kills++;
+            if (T.boss) ST.bossKills++;
+          }
           if (G.fx.filter((f) => f.k === "splat").length < 60)
             G.fx.push({
               k: "splat",
@@ -3069,6 +3265,8 @@
               snd(140, 0.25, "sawtooth", 0.08, 0.5);
               if (G.lives <= 0 && !G.over) {
                 clearSave();
+                saveStats();
+                checkUnlocks();
                 G.over = true;
                 G.running = false;
                 show(
@@ -3583,9 +3781,7 @@
               c.fillStyle = theme.tiles[((x + y) / ts) % 2];
               c.fillRect(x, y, ts, ts);
             }
-          c.strokeStyle = mapKey === "space"
-            ? "rgba(150,160,255,.18)"
-            : mapKey === "volcano" ? "rgba(255,140,60,.18)" : "rgba(255,255,255,.6)";
+          c.strokeStyle = theme.grid || (mapKey === "space" ? "rgba(150,160,255,.18)" : mapKey === "volcano" ? "rgba(255,140,60,.18)" : "rgba(255,255,255,.6)");
           c.lineWidth = 2;
           for (let x = 0; x <= W; x += ts) {
             c.beginPath();
@@ -6244,37 +6440,24 @@
                   -22,
                   12,
                 );
-            // weather
-            if (mapKey === "volcano") {
-              if (often(22))
-                puff(
-                  "ember",
-                  rand(0, W),
-                  rand(H * 0.3, H + 20),
-                  "#ff6a1f",
-                  2.6,
-                  30,
-                  2.8,
-                  -14,
-                  30,
-                );
-            } else if (mapKey === "space") {
+            // weather: each map has its own
+            const fx = MAPS[mapKey].fx || (mapKey === "volcano" ? "embers" : mapKey === "space" ? "stars" : "dust");
+            if (fx === "embers") {
+              if (often(22)) puff("ember", rand(0, W), rand(H * 0.3, H + 20), "#ff6a1f", 2.6, 30, 2.8, -14, 30);
+            } else if (fx === "stars") {
               if (often(7)) puff("star", rand(0, W), rand(0, H), "#cfd8ff", 4, 3, 1.6);
-              if (often(0.35))
-                V.push({
-                  kind: "comet",
-                  x: rand(0, W),
-                  y: rand(0, H * 0.4),
-                  c: "#bcd0ff",
-                  r: 3,
-                  vx: 520,
-                  vy: 230,
-                  g: 0,
-                  life: 0.9,
-                  max: 0.9,
-                });
-            } else if (often(3))
-              puff("ember", rand(0, W), rand(0, H), "#b8862e", 1, 10, 3.5, -3, 4);
+              if (often(0.35)) V.push({ kind: "comet", x: rand(0, W), y: rand(0, H * 0.4), c: "#bcd0ff", r: 3, vx: 520, vy: 230, g: 0, life: 0.9, max: 0.9 });
+            } else if (fx === "bubbles") {
+              if (often(5)) puff("ember", rand(0, W), H + 10, "#bfe9ff", 3, 6, 5, -6, 50);
+            } else if (fx === "confetti") {
+              if (often(10)) puff("chunk", rand(0, W), -10, ["#ff4d6d", "#ffd23f", "#4dc3ff", "#7be36a", "#d58cff"][Math.floor(Math.random() * 5)], 3, 12, 6, 70);
+            } else if (fx === "leaves") {
+              if (often(6)) puff("chunk", rand(0, W), -10, ["#7bc65a", "#d9a441", "#b5522d"][Math.floor(Math.random() * 3)], 3, 20, 7, 28);
+            } else if (fx === "sparkle") {
+              if (often(9)) puff("star", rand(0, W), rand(0, H), ["#ffffff", "#ffd1ec", "#d1f0ff", "#fff2a8"][Math.floor(Math.random() * 4)], 4, 3, 1.4);
+            } else if (fx === "wisps") {
+              if (often(3)) puff("ember", rand(0, W), rand(H * 0.4, H), "#cfd6ff", 4, 12, 4, -10, 12);
+            } else if (often(3)) puff("ember", rand(0, W), rand(0, H), "#b8862e", 1, 10, 3.5, -3, 4);
           }
           for (const p of V) {
             p.life -= vdt;
@@ -6297,12 +6480,7 @@
             shadow(m.x, m.y, m.r, m.r * 0.6, Math.min(1.2, m.life / 3));
           cx.save();
           cx.globalCompositeOperation = "lighter";
-          const tint =
-            mapKey === "space"
-              ? "#4b3fb0"
-              : mapKey === "volcano"
-                ? "#a82a0a"
-                : "#6e5a30";
+          const tint = MAPS[mapKey].tint || (mapKey === "space" ? "#4b3fb0" : mapKey === "volcano" ? "#a82a0a" : "#6e5a30");
           for (let i = 0; i < 4; i++)
             glow(
               W * (0.15 + i * 0.25) + Math.sin(G.t * 0.17 + i * 2) * 120,
@@ -6315,7 +6493,7 @@
         }
         // darken the room, then let every glowing thing light it back up
         function vfxLight() {
-          const room = ROOM[mapKey] || ROOM.other,
+          const room = MAPS[mapKey].room || ROOM[mapKey] || ROOM.other,
             shade = room.map((v) => Math.round(255 - (255 - v) * DARKNESS));
           lc.globalCompositeOperation = "source-over";
           lc.globalAlpha = 1;
@@ -7585,6 +7763,11 @@
               G.coins -= price;
               if (!canFuse(a, near)) {
                 // Odyssey: both halves keep fighting side by side
+                if (modeKey !== "sandbox") {
+                  ST.odysseys++;
+                  saveStats();
+                  checkUnlocks();
+                }
                 a.parts = [a.type, near.type];
                 a.partPaths = [a.path || "power", near.path || "power"];
                 a.sub = null;
