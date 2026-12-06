@@ -1211,6 +1211,12 @@
           fork: { power: 11000, speed: 13000 }, // Metal Maelstrom, Magnet Scam
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
         };
+        // TWEAK ME: strong 3rd upgrades that have their own higher price.
+        const TIER3 = {
+          lasertower: { power: 1500, speed: 2500 }, // Fire ray, Super ricochet
+          pepper: { power: 600, speed: 750 }, // Catapult, Homing shots
+          micro: { power: 1800, speed: 2000 }, // Forge, Deep Fry
+        };
         const maxLvl = (t) =>
           t.type === "bakery" || t.type === "annihilator" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
@@ -1874,7 +1880,7 @@
                 ? BLEND_UP[Math.min(t.lvl, 2)]
                 : ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
               ? ULTIMATE[t.type][t.path]
-              : Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
+              : (t.lvl === 2 && TIER3[t.type]?.[t.path]) || Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
             t.x,
             t.y,
           );
