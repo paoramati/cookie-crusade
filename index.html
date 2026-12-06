@@ -1050,7 +1050,46 @@
             split: "jaw",
             n: 4,
           },
+          // TWEAK ME: more bosses. every = seconds between uses of their special power.
+          queen: {
+            hp: 320,
+            spd: 22,
+            r: 31,
+            col: "#5fc92e",
+            bounty: 140,
+            leak: 30,
+            split: "purple",
+            n: 5,
+            boss: "Slime Queen",
+            every: 3,
+          },
+          wizard: {
+            hp: 280,
+            spd: 24,
+            r: 28,
+            col: "#5b3fd1",
+            bounty: 160,
+            leak: 30,
+            noslow: 1,
+            boss: "Gummy Wizard",
+            every: 5,
+            jump: 90,
+          },
+          dragon: {
+            hp: 360,
+            spd: 21,
+            r: 33,
+            col: "#d9481c",
+            bounty: 200,
+            leak: 40,
+            armor: 1,
+            boss: "Bubble Dragon",
+            every: 6,
+            shield: 2,
+          },
         };
+        // TWEAK ME: which boss shows up at wave 10, 20, 30 and 40. Then it starts again.
+        const BOSSES = ["boss", "queen", "wizard", "dragon"];
         // TWEAK ME: the first boss (wave 10) is weaker than later ones.
         const FIRST_BOSS_HP = 0.6; // 0.6 means 60% of normal toughness
         const FIRST_BOSS_BABIES = 2; // jaws that jump out when it pops
@@ -1936,7 +1975,7 @@
           if (n >= 18) add("flash", Math.floor((n - 16) * 0.8), 0.35);
           if (n >= 21) add("mama", Math.floor((n - 19) * 0.35), 1.4);
           if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35), 1.4);
-          if (n % 10 === 0) add("boss", n / 10, 3);
+          if (n % 10 === 0) add(BOSSES[(n / 10 - 1) % BOSSES.length], n / 10, 3);
           if (n >= 25 && n % 5 === 0) add("king", Math.floor((n - 15) / 10), 4);
           return q;
         }
@@ -2072,7 +2111,7 @@
         // A deep fried gummy loses its special powers (armor, healing, splitting, no-slow).
         const power = (e, name) => !e.fried && ET[e.type][name];
         function hit(e, dmg) {
-          if (e.dead) return;
+          if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
           if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
           if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
           e.hp -= dmg;
@@ -2138,7 +2177,7 @@
           if (T.split && !e.fried)
             for (let i = 0; i < (e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
               G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
-          if (e.type === "boss" || e.type === "king") {
+          if (e.type === "boss" || T.boss || e.type === "king") {
             G.shake = 0.6;
             snd(90, 0.6, "sawtooth", 0.12, 0.3);
           } else popSnd();
@@ -2437,8 +2476,17 @@
           }
           if (G.running) {
             G.spawnT += dt;
-            while (G.queue.length && G.queue[0].at <= G.spawnT)
-              G.en.push(mk(G.queue.shift().type, 0));
+            while (G.queue.length && G.queue[0].at <= G.spawnT) {
+              const type = G.queue.shift().type;
+              G.en.push(mk(type, 0));
+              if (ET[type].boss)
+                G.fx.push({
+                  k: "big",
+                  s: ET[type].boss + "!",
+                  life: 1.8,
+                  max: 1.8,
+                });
+            }
           }
           // Ice Age slows every gummy on the whole map.
           const iceAge = Math.max(0, ...G.tw.map((t) => st(t).iceAge || 0));
@@ -2448,9 +2496,10 @@
             // Sour gummies grow their health back, unless they are on fire.
             if (T.regen && !e.fried && !(e.burnT > 0) && e.hp < e.max)
               e.hp = Math.min(e.max, e.hp + T.regen * G.hpMul * dt);
+            if (e.shieldT > 0) e.shieldT -= dt;
             if (e.burnT > 0) {
               e.burnT -= dt;
-              e.hp -= e.burnD * dt;
+              if (!(e.shieldT > 0)) e.hp -= e.burnD * dt;
               if (e.hp <= 0) {
                 kill(e);
                 continue;
@@ -2469,10 +2518,49 @@
             if (e.flash > 0) e.flash -= dt;
             if (e.toxT > 0) {
               e.toxT -= dt;
-              e.hp -= e.toxD * dt;
+              if (!(e.shieldT > 0)) e.hp -= e.toxD * dt;
               if (e.hp <= 0) {
                 kill(e);
                 continue;
+              }
+            }
+            // boss special powers. Frozen or deep fried bosses can't use them.
+            if (T.every && !e.fried && f > 0) {
+              e.abT = (e.abT || 0) + dt;
+              if (e.abT >= T.every) {
+                e.abT = 0;
+                if (e.type === "queen") {
+                  G.add.push(
+                    mk("red", Math.max(0, e.d - 20)),
+                    mk("red", Math.max(0, e.d - 36)),
+                  );
+                  G.fx.push({
+                    k: "flash",
+                    x: e.x,
+                    y: e.y,
+                    r: 55,
+                    c: T.col,
+                    life: 0.3,
+                    max: 0.3,
+                  });
+                }
+                if (T.jump && e.d + T.jump < PLEN - 60) {
+                  G.fx.push({
+                    k: "flash",
+                    x: e.x,
+                    y: e.y,
+                    r: 60,
+                    c: "#c9a8ff",
+                    life: 0.35,
+                    max: 0.35,
+                  });
+                  e.d += T.jump;
+                  snd(500, 0.2, "sine", 0.06, 3);
+                }
+                if (T.shield) {
+                  e.shieldT = T.shield;
+                  snd(260, 0.25, "sine", 0.06, 2);
+                }
               }
             }
             e.d += T.spd * gummySpeed() * f * (1 - iceAge) * dt;
@@ -4225,6 +4313,90 @@
             cx.lineTo(r * 0.15, -r * 0.3);
             cx.stroke();
           }
+          if (e.type === "queen") {
+            // pink tiara and baby slime bubbles
+            cx.fillStyle = "#ff77c8";
+            cx.beginPath();
+            [
+              [-16, -r * 0.8],
+              [-18, -r - 13],
+              [-8, -r - 4],
+              [0, -r - 19],
+              [8, -r - 4],
+              [18, -r - 13],
+              [16, -r * 0.8],
+            ].forEach(([x, y]) => cx.lineTo(x, y));
+            cx.fill();
+            dot("#fff", 0, -r - 8, 3);
+            for (let i = 0; i < 3; i++)
+              dot(
+                "rgba(220,255,190,.8)",
+                (i - 1) * r * 0.55,
+                r * 0.62,
+                4 + Math.sin(G.t * 4 + i * 2) * 1.5,
+              );
+          }
+          if (e.type === "wizard") {
+            // pointy starry hat and a white beard
+            cx.fillStyle = "#231a5e";
+            cx.beginPath();
+            [
+              [-r, -r * 0.65],
+              [4, -r - 30],
+              [r, -r * 0.65],
+            ].forEach(([x, y]) => cx.lineTo(x, y));
+            cx.fill();
+            dot("#ffe135", -4, -r - 5, 3);
+            dot("#ffe135", 6, -r - 15, 2);
+            cx.fillStyle = "#f4f4ff";
+            cx.beginPath();
+            [
+              [-r * 0.6, r * 0.45],
+              [0, r + 14],
+              [r * 0.6, r * 0.45],
+            ].forEach(([x, y]) => cx.lineTo(x, y));
+            cx.fill();
+            for (let i = 0; i < 3; i++)
+              dot(
+                "#c9a8ff",
+                Math.cos(G.t * 3 + i * 2.1) * (r + 9),
+                Math.sin(G.t * 3 + i * 2.1) * (r + 9),
+                3,
+              );
+          }
+          if (e.type === "dragon") {
+            // flapping wings and horns
+            const flap = Math.sin(G.t * 8) * 8;
+            cx.fillStyle = "#8f2a0e";
+            for (const s of [-1, 1]) {
+              cx.beginPath();
+              [
+                [s * r * 0.8, 0],
+                [s * (r + 24), -20 - flap],
+                [s * (r + 17), -2],
+                [s * (r + 22), 10 - flap / 2],
+              ].forEach(([x, y]) => cx.lineTo(x, y));
+              cx.fill();
+              cx.fillStyle = "#ffe9b0";
+              cx.beginPath();
+              [
+                [s * r * 0.25, -r * 0.85],
+                [s * r * 0.75, -r - 16],
+                [s * r * 0.65, -r * 0.6],
+              ].forEach(([x, y]) => cx.lineTo(x, y));
+              cx.fill();
+              cx.fillStyle = "#8f2a0e";
+            }
+          }
+          if (e.shieldT > 0) {
+            cx.fillStyle = "rgba(140,220,255,.3)";
+            cx.strokeStyle = "#dff6ff";
+            cx.lineWidth = 3;
+            cx.beginPath();
+            cx.arc(0, 0, r + 11, 0, 7);
+            cx.fill();
+            cx.stroke();
+          }
           if (e.toxT > 0) {
             cx.fillStyle = "rgba(100,230,30,.5)";
             cx.beginPath();
@@ -4491,7 +4663,7 @@
             shadow(e.x + 4, e.y + r * 0.95, r * 1.5, r * 0.7);
             if (e.burnT > 0) glow(e.x, e.y, r * 2.2, "#ff7a1f", 0.5);
             if (e.toxT > 0) glow(e.x, e.y, r * 2.2, "#8dff2f", 0.5);
-            if (e.type === "boss" || e.type === "king" || e.type === "diamond")
+            if (e.type === "boss" || ET[e.type].boss || e.type === "king" || e.type === "diamond")
               glow(e.x, e.y, r * 2.4, ET[e.type].col, 0.55);
           }
           // lobbed things cast a shadow that shows where they will land
