@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node check.js)",
+      "Bash(npm run test:smoke)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git branch *)",
+      "Bash(git fetch *)",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push -u origin zenon-*)",
+      "Bash(git push origin zenon-*)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr view *)",
+      "Bash(gh api repos/paoramati/cookie-crusade/pulls *)"
+    ],
+    "deny": [
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push origin main *)",
+      "Bash(git push origin HEAD:main *)",
+      "Bash(git reset --hard origin/main *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh api * merge*)",
+      "Bash(gh repo *)",
+      "Bash(gh auth *)"
+    ]
+  }
+}
