@@ -472,6 +472,105 @@
           .gmenu li.ready b {
             color: #2e9e4f;
           }
+          /* ---- tidy, easy-to-use layout ---- */
+          button:focus-visible {
+            outline: 3px solid #1677d9;
+            outline-offset: 2px;
+          }
+          .side .controls {
+            order: -1;
+          }
+          #go {
+            font-size: 20px;
+          }
+          @media (min-width: 900px) {
+            .shop button {
+              padding: 4px 3px 6px;
+              font-size: 13px;
+            }
+            .shop canvas {
+              width: 40px;
+              height: 40px;
+            }
+            .shop small {
+              display: none;
+            }
+          }
+          /* the gadget popup docks at the side, so it never hangs off the board */
+          .pop {
+            top: 8px;
+            left: 8px;
+            width: 230px;
+            max-height: calc(100% - 16px);
+            overflow: auto;
+            padding: 10px;
+          }
+          .pop.dockright {
+            left: auto;
+            right: 8px;
+          }
+          .pop dl {
+            font-size: 13px;
+            gap: 0 10px;
+            margin: 6px 0;
+          }
+          @media (max-width: 899px) {
+            .board .restart {
+              min-height: 0;
+              padding: 3px 7px;
+              font-size: 11px;
+              opacity: 0.9;
+            }
+          }
+          /* main menu */
+          .msg.main .card {
+            width: 100%;
+            max-width: 660px;
+            padding: 14px 18px 0;
+          }
+          .msg.main #mp {
+            display: none;
+          }
+          .msg.main .maps::before {
+            content: "1. Pick a map";
+            flex-basis: 100%;
+            font-weight: 800;
+          }
+          .msg.main .modes::before {
+            content: "2. Pick a mode";
+          }
+          .msg.main .maps {
+            gap: 8px;
+            margin-bottom: 10px;
+          }
+          .msg.main .maps button[data-map] {
+            width: min(180px, 44%);
+            font-size: 14px;
+            line-height: 1.2;
+          }
+          .msg.main .maps small {
+            font-size: 11px;
+          }
+          .msg.main .maps.modes button[data-mode] {
+            padding: 6px 8px;
+            font-size: 14px;
+          }
+          .side .ctl button {
+            padding-left: 4px;
+            padding-right: 4px;
+            font-size: 14px;
+          }
+          .msg.main #modeabout {
+            margin-bottom: 4px;
+          }
+          .msg.main #mb {
+            position: sticky;
+            bottom: 10px;
+            margin: 4px 0 14px;
+            font-size: 22px;
+            padding: 10px 40px;
+            box-shadow: 0 0 0 8px var(--panel);
+          }
         </style>
         <style>
           /* ---- Touch support. Mouse and keyboard play is unchanged: these rules
@@ -728,11 +827,11 @@
             <h2>Gadgets</h2>
             <div class="shop" id="shop"></div>
           </div>
-          <div class="box">
+          <div class="box controls">
             <button class="big" id="go">Start wave 1</button>
             <div class="ctl">
               <button id="spd">1x speed</button
-              ><button id="auto" aria-pressed="false">Auto</button
+              ><button id="auto" aria-pressed="false">🔁 Auto</button
               ><button id="snd">Sound on</button
               ><button id="fs" hidden>Fullscreen</button>
             </div>
@@ -4739,7 +4838,7 @@
         const shop = $("shop");
         shop.innerHTML = KEYS.map(
           (k, i) =>
-            `<button data-t="${k}" title="Key ${i + 1}"><canvas width="104" height="104"></canvas>${TT[k].name}<small>${TT[k].desc}</small><span class="p">$${TT[k].cost}</span></button>`,
+            `<button data-t="${k}" title="${TT[k].desc} (key ${i + 1})"><canvas width="104" height="104"></canvas>${TT[k].name}<small>${TT[k].desc}</small><span class="p">$${TT[k].cost}</span></button>`,
         ).join("");
         const shopBtns = [...shop.querySelectorAll("button")];
         for (const b of shopBtns) {
@@ -4785,9 +4884,11 @@
           go.textContent = G.running
             ? "Wave " + G.wave + " in progress"
             : "Start wave " + (G.wave + 1);
-          $("spd").textContent = G.speed + "x speed";
+          $("spd").textContent = "⏩ " + G.speed + "x";
+          $("spd").title = "Game speed";
           $("auto").setAttribute("aria-pressed", String(G.auto));
-          $("snd").textContent = mute ? "Sound off" : "Sound on";
+          $("snd").textContent = mute ? "🔇 Off" : "🔊 On";
+          $("snd").title = "Sound";
           const t = G.sel,
             armed = !!(
               t &&
@@ -4815,13 +4916,8 @@
             return;
           }
           info.hidden = false;
-          // Popup sits above the gadget, or below it if the gadget is near the top.
-          const above = t.y > H * 0.45;
-          info.style.left = `clamp(105px, ${(t.x / W) * 100}%, calc(100% - 105px))`;
-          info.style.top = `calc(${(t.y / H) * 100}% ${above ? "- 36px" : "+ 36px"})`;
-          info.style.transform = above
-            ? "translate(-50%, -100%)"
-            : "translate(-50%, 0)";
+          // Popup docks on the side of the board away from the gadget.
+          info.classList.toggle("dockright", t.x < W / 2);
           const s = st(t),
             T = TT[t.type],
             c = upCost(t),
