@@ -1070,7 +1070,7 @@
             split: "purple",
             n: 5,
             boss: "Slime Queen",
-            every: 3,
+            every: 3.5,
           },
           wizard: {
             hp: 280,
@@ -1082,7 +1082,7 @@
             noslow: 1,
             boss: "Gummy Wizard",
             every: 5,
-            jump: 90,
+            jump: 70,
           },
           dragon: {
             hp: 360,
@@ -1093,8 +1093,8 @@
             leak: 40,
             armor: 1,
             boss: "Bubble Dragon",
-            every: 6,
-            shield: 2,
+            every: 7,
+            shield: 1.5,
           },
         };
         // TWEAK ME: which boss shows up at wave 10, 20, 30 and 40. Then it starts again.
@@ -1550,8 +1550,8 @@
                 // catapult: slow, but a huge hit from above
                 s.dmg *= 3;
                 s.burn = s.dmg * 0.3;
-                s.rate = 1.2;
-                s.splash = 40;
+                s.rate = 1;
+                s.splash = 55;
                 delete s.pierce;
               }
               // TWEAK ME: Pepper Castle.
@@ -1613,7 +1613,7 @@
             s.range = b.range * 0.85; // less range
             s.chains = 6; // gummies zapped at once
             if (L >= 2) {
-              s.chains = 24;
+              s.chains = 16;
               s.range = b.range * 1.25;
             }
             if (L >= 3) s.fry = true; // removes special powers
@@ -6489,7 +6489,7 @@
           "fork speed 2": "Bigger magnet field, more gummies",
           "fork speed 3": "Coin vacuum: grabs DOUBLE coins",
           "micro speed 1": "Zaps 6 at once, way faster, but less range",
-          "micro speed 2": "Zaps 24 at once with more range",
+          "micro speed 2": "Zaps 16 at once with more range",
           "micro speed 3": "Deep fries gummies: their special powers are gone",
           "micro speed 4": "Zaps EVERY gummy anywhere, super fast, +$200 and +10 cookies a round",
           "micro power 4": "Spews super lava, nearby gadgets burn, 25% off everywhere",
