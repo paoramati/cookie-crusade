@@ -235,6 +235,7 @@
                 <div class="maps" id="maps" hidden></div>
                 <div class="maps modes" id="modes" hidden></div>
                 <p id="modeabout" hidden></p>
+                <button class="big" id="cont" hidden>▶ Continue</button>
                 <button class="big" id="mb">Let's cook</button>
               </div>
             </div>
@@ -1106,6 +1107,8 @@
         glitch: { hp: 700, spd: 110, r: 13, col: "#1fff9c", bounty: 130, leak: 12, insane: 1, noslow: 1, every: 3, jump: 120 }, // teleports forward
         titan: { hp: 5000, spd: 21, r: 44, col: "#4a4f66", bounty: 700, leak: 60, insane: 1, armor: 1, noslow: 1, regen: 25, split: "iron", n: 4 },
         hydra: { hp: 3000, spd: 26, r: 30, col: "#c21f8f", bounty: 400, leak: 40, insane: 1, armor: 1, split: "mama", n: 3 },
+        // the final boss of Super mode (wave 50). Every few seconds it shields, teleports and calls ghosts.
+        omega: { hp: 12000, spd: 17, r: 48, col: "#3a1070", bounty: 5000, leak: 100, insane: 1, boss: "OMEGA", armor: 1, noslow: 1, regen: 30, every: 5, shield: 2, jump: 80, split: "hydra", n: 3 },
         };
         // TWEAK ME: which boss shows up at wave 10, 20, 30 and 40. Then it starts again.
         const BOSSES = ["boss", "queen", "wizard", "dragon"];
@@ -1604,6 +1607,7 @@
             v.y = t.y;
             v.lvl = 3;
             v.path = t.partPaths[i];
+            v.target = t.target;
             v.boostD = speed ? 1.3 + 0.2 * L : 1.8 + 0.7 * L;
             v.boostR = speed ? 1.3 + 0.35 * L : 1;
           });
@@ -2159,6 +2163,7 @@
           if (n >= 18) add("flash", Math.floor((n - 16) * 0.8), 0.35);
           if (n >= 21) add("mama", Math.floor((n - 19) * 0.35), 1.4);
           if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35), 1.4);
+          if (n === 50 && isSuper()) add("omega", 1, 3);
           if (n % 10 === 0) add(BOSSES[(n / 10 - 1) % BOSSES.length], n / 10, 3);
           if (modeKey === "super" || modeKey === "sandbox") {
             if (n >= 20) add("phantom", Math.floor((n - 18) * 0.5), 1.2);
@@ -2168,6 +2173,99 @@
           }
           if (n >= 25 && n % 5 === 0) add("king", Math.floor((n - 15) / 10), 4);
           return q;
+        }
+        // TWEAK ME: the jar can only hold this many cookies (Sandbox has no limit).
+        const MAX_COOKIES = 100;
+        // Auto-save: your base is remembered between waves, so you can close the game and come back.
+        const SAVE_KEY = "cookie-crusade-save";
+        function autosave() {
+          if (!G || G.running || G.over || (!G.wave && !G.tw.length)) return;
+          try {
+            localStorage.setItem(
+              SAVE_KEY,
+              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
+            );
+          } catch (e) {}
+        }
+        function clearSave() {
+          try {
+            localStorage.removeItem(SAVE_KEY);
+          } catch (e) {}
+        }
+        function loadSave() {
+          try {
+            const sv = JSON.parse(localStorage.getItem(SAVE_KEY));
+            return sv && sv.v === 1 && Array.isArray(sv.tw) && MODES[sv.mode] && MAPS[sv.map] ? sv : null;
+          } catch (e) {
+            return null;
+          }
+        }
+        function refreshContinue() {
+          const sv = loadSave();
+          $("cont").hidden = !sv;
+          if (sv) $("cont").textContent = "▶ Continue: wave " + sv.wave + " (" + MODES[sv.mode].name + ", " + MAPS[sv.map].name + ")";
+        }
+        // Epic sounds
+        let noiseBuf = null;
+        function noise(d = 0.4, v = 0.1, cut = 1500) {
+          if (!AC || mute) return;
+          try {
+            if (!noiseBuf) {
+              noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+              const data = noiseBuf.getChannelData(0);
+              for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+            }
+            const t = AC.currentTime,
+              src = AC.createBufferSource(),
+              filter = AC.createBiquadFilter(),
+              g = AC.createGain();
+            src.buffer = noiseBuf;
+            filter.type = "lowpass";
+            filter.frequency.value = cut;
+            g.gain.setValueAtTime(v, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+            src.connect(filter).connect(g).connect(AC.destination);
+            src.start(t);
+            src.stop(t + d + 0.02);
+          } catch (e) {}
+        }
+        const later = (ms, fn) => setTimeout(fn, ms);
+        // a monster roar. big = 2 makes it HUGE
+        function roar(big = 1) {
+          snd(120 * big ** 0.3, 1.1, "sawtooth", 0.12 * big, 0.35);
+          snd(90, 1.2, "square", 0.06 * big, 0.5);
+          noise(0.9, 0.1 * big, 600);
+          if (big > 1) later(350, () => (snd(60, 1.2, "sawtooth", 0.2, 0.5), noise(1, 0.15, 400)));
+        }
+        // a sound for each tier 5 power
+        function epic(kind) {
+          if (kind === "meteor") {
+            noise(0.7, 0.12, 400);
+            snd(900, 0.5, "sawtooth", 0.06, 0.1);
+            later(250, () => snd(80, 0.6, "sine", 0.2, 0.5));
+          }
+          if (kind === "toastrain") for (let i = 0; i < 4; i++) later(i * 70, () => snd(1200 + i * 300, 0.18, "triangle", 0.07));
+          if (kind === "blast") {
+            noise(0.8, 0.2, 300);
+            snd(60, 0.9, "sine", 0.25, 0.4);
+            snd(110, 0.5, "sawtooth", 0.08, 0.3);
+          }
+          if (kind === "shatter") {
+            for (let i = 0; i < 6; i++) later(i * 40, () => snd(2000 + i * 400, 0.2, "triangle", 0.05));
+            noise(0.3, 0.08, 6000);
+          }
+          if (kind === "cook") {
+            noise(0.9, 0.07, 3000);
+            snd(300, 0.3, "square", 0.04, 0.6);
+          }
+          if (kind === "pull") {
+            snd(40, 1, "sine", 0.25, 4);
+            snd(200, 1, "sawtooth", 0.07, 0.2);
+          }
+          if (kind === "orbital") {
+            snd(300, 0.5, "sawtooth", 0.07, 6);
+            later(450, () => (noise(0.7, 0.2, 500), snd(55, 0.7, "sine", 0.3, 0.5)));
+          }
         }
         function mk(type, d) {
           const first = type === "boss" && G.wave <= 10;
@@ -2290,6 +2388,18 @@
               localStorage.setItem("pantry-best", best);
             } catch (e) {}
           }
+          if (G.wave === 50 && isSuper() && !G.wonSuper) {
+            G.wonSuper = true;
+            for (let i = 0; i < 150; i++) {
+              const an = Math.random() * 6.283,
+                v = 100 + Math.random() * 500;
+              G.fx.push({ k: "drop", star: i % 2 === 0, x: W / 2, y: H / 2, vx: Math.cos(an) * v, vy: Math.sin(an) * v, c: ["#ffd740", "#ff5fd0", "#4dc3ff", "#5fe36a", "#ffffff"][i % 5], r: 4 + Math.random() * 5, life: 2, max: 2 });
+            }
+            snd(523, 0.6, "triangle", 0.1, 2);
+            later(300, () => snd(784, 0.8, "triangle", 0.1, 2));
+            show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! You are a Gummy Legend. Want to keep going?", "Keep going");
+            return;
+          }
           if (G.wave === 30 && !G.won) {
             G.won = true;
             show(
@@ -2311,6 +2421,7 @@
           $("modes").hidden = $("modeabout").hidden = false;
           drawMapButtons();
           drawModeButtons();
+          refreshContinue();
         }
         function drawMapButtons() {
           const box = $("maps"),
@@ -2357,6 +2468,7 @@
         }
         function show(t, p, b) {
           $("msg").classList.remove("main");
+          $("cont").hidden = true;
           $("brand").hidden = $("maps").hidden = true;
           $("modes").hidden = $("modeabout").hidden = true;
           $("mt").textContent = t;
@@ -2435,6 +2547,10 @@
           if (T.split && !e.fried)
             for (let i = 0; i < (e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
               G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
+          if (e.type === "omega") {
+            for (let i = 0; i < 4; i++) G.fx.push({ k: "ring", x: e.x, y: e.y, r: 200 + i * 120, c: "255,215,64", life: 1 + i * 0.3, max: 1 + i * 0.3 });
+            G.shake = 1.2;
+          }
           if (e.type === "boss" || T.boss || T.insane || e.type === "king") {
             G.shake = 0.6;
             snd(90, 0.6, "sawtooth", 0.12, 0.3);
@@ -2522,6 +2638,7 @@
             return;
           }
           t.t5cd = s.every;
+          epic(s.t5);
           const mul = s.t5mul || 1,
             scale = G.hpMul * mul, // later waves have tougher gummies, so these hit harder too
             pick = () => live[Math.floor(Math.random() * live.length)],
@@ -2788,13 +2905,18 @@
           }
           snd(1500 + boost * 80, 0.04, "sine", 0.012, 1.1);
         }
+        // which gummy a gadget goes for (the Aim button changes it)
+        const AIMS = ["first", "last", "strong", "weak"],
+          AIM_NAMES = { first: "First", last: "Last", strong: "Strongest", weak: "Weakest" };
+        let AIM = "first";
+        const better = (e, b) => (AIM === "last" ? e.d < b.d : AIM === "strong" ? e.hp > b.hp : AIM === "weak" ? e.hp < b.hp : e.d > b.d);
         function firstIn(x, y, r) {
           let b = null;
           for (const e of G.en) {
             if (e.dead) continue;
             if (
               Math.hypot(e.x - x, e.y - y) <= r + ET[e.type].r &&
-              (!b || e.d > b.d)
+              (!b || better(e, b))
             )
               b = e;
           }
@@ -2822,13 +2944,10 @@
             while (G.queue.length && G.queue[0].at <= G.spawnT) {
               const type = G.queue.shift().type;
               G.en.push(mk(type, 0));
-              if (ET[type].boss)
-                G.fx.push({
-                  k: "big",
-                  s: ET[type].boss + "!",
-                  life: 1.8,
-                  max: 1.8,
-                });
+              if (ET[type].boss) {
+                G.fx.push({ k: "big", s: ET[type].boss + "!", life: 1.8, max: 1.8 });
+                roar(type === "omega" ? 2 : 1);
+              }
             }
           }
           // Ice Age slows every gummy on the whole map.
@@ -2887,6 +3006,10 @@
                     max: 0.3,
                   });
                 }
+                if (e.type === "omega") {
+                  G.add.push(mk("phantom", Math.max(0, e.d - 20)), mk("glitch", Math.max(0, e.d - 45)));
+                  G.fx.push({ k: "ring", x: e.x, y: e.y, r: 140, c: "180,107,255", life: 0.6, max: 0.6 });
+                }
                 if (T.jump && e.d + T.jump < PLEN - 60) {
                   G.fx.push({
                     k: "flash",
@@ -2918,6 +3041,7 @@
               buzz(40);
               snd(140, 0.25, "sawtooth", 0.08, 0.5);
               if (G.lives <= 0 && !G.over) {
+                clearSave();
                 G.over = true;
                 G.running = false;
                 show(
@@ -2951,6 +3075,7 @@
             haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
             const s = st(t);
+            AIM = t.target || "first";
             // a Fiery Forge gives nearby gadgets burning attacks
             if (!s.forge)
               for (const [o, f] of forges)
@@ -3399,6 +3524,12 @@
           if (G.add.length) {
             G.en.push(...G.add);
             G.add = [];
+          }
+          if (modeKey !== "sandbox" && G.lives > MAX_COOKIES) G.lives = MAX_COOKIES;
+          G.saveT = (G.saveT || 0) - dt;
+          if (G.saveT <= 0) {
+            G.saveT = 2;
+            autosave();
           }
           G.en = G.en.filter((e) => !e.dead);
           G.pr = G.pr.filter((p) => !p.dead);
@@ -4785,6 +4916,23 @@
               dot("#fff", hx + 4, hy - 1, 3.4);
               dot("#231a16", hx - 4, hy - 1, 1.5);
               dot("#231a16", hx + 4, hy - 1, 1.5);
+            }
+          }
+          if (e.type === "omega") {
+            // a rainbow crown, five eyes and dark orbs circling it
+            const hues = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff", "#ff5fd0"];
+            hues.forEach((c, i) => {
+              const an = -Math.PI / 2 + (i - 3) * 0.3;
+              shape(c, [Math.cos(an - 0.12) * r, Math.sin(an - 0.12) * r], [Math.cos(an) * (r + 20 + Math.sin(G.t * 5 + i) * 5), Math.sin(an) * (r + 20 + Math.sin(G.t * 5 + i) * 5)], [Math.cos(an + 0.12) * r, Math.sin(an + 0.12) * r]);
+            });
+            for (const [ex, ey] of [[-0.62, -0.5], [0.62, -0.5], [0, -0.72], [-0.3, 0.45], [0.3, 0.45]]) {
+              dot("#ffffff", ex * r, ey * r, 6);
+              dot("#ff2b6a", ex * r + e.dx * 1.5, ey * r, 3.2);
+            }
+            for (let i = 0; i < 4; i++) {
+              const an = G.t * 2 + (i * 6.283) / 4;
+              dot("#1a0838", Math.cos(an) * (r + 20), Math.sin(an) * (r * 0.6 + 14), 7);
+              dot(hues[i], Math.cos(an) * (r + 20), Math.sin(an) * (r * 0.6 + 14), 3);
             }
           }
           if (e.shieldT > 0) {
@@ -6801,6 +6949,7 @@
             key = t
               ? [
                   t.id,
+                  t.target,
                   t.lvl,
                   G.coins >= upCost(t),
                   upCost(t),
@@ -6855,6 +7004,7 @@
                 : G.fusing
                   ? '<p class="upn">Tap a green glowing gadget to fuse.<span class="only-mouse"> Esc cancels.</span></p>'
                   : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < cheapest(t) ? "disabled" : ""}>Fuse from $${cheapest(t)}</button></div>`) +
+            (t.type === "bakery" ? "" : `<div class="row" style="margin-top:8px"><button id="aim">🎯 Aim: ${AIM_NAMES[t.target || "first"]}</button></div>`) +
             '<p class="hint only-mouse">Double-tap the gadget for the full menu.</p>' +
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
@@ -7123,6 +7273,7 @@
           if (!t) return;
           if (e.target.id === "up") upgrade(t);
           if (e.target.id === "more") openMenu(t);
+          if (e.target.id === "aim") t.target = AIMS[(AIMS.indexOf(t.target || "first") + 1) % AIMS.length];
           if (e.target.id === "closep") {
             G.sel = null;
             G.fusing = false;
@@ -7209,6 +7360,19 @@
         $("snd").addEventListener("click", () => {
           audioInit();
           mute = !mute;
+        });
+        $("cont").addEventListener("click", () => {
+          const sv = loadSave();
+          if (!sv) return;
+          audioInit();
+          modeKey = sv.mode;
+          loadMap(sv.map);
+          reset();
+          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, tw: sv.tw });
+          G.nid = 1000 + Math.max(0, ...sv.tw.map((t) => t.id || 0));
+          $("msg").hidden = true;
+          G.paused = false;
+          lastKey = "";
         });
         $("mb").addEventListener("click", () => {
           audioInit();
