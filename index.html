@@ -939,6 +939,7 @@
           hard: { name: "🔥 Hard", about: "Fewer coins and cookies, tough fast gummies", coins: 400, cookies: 30, hp: 1.5, speed: 1.15 },
           one: { name: "☝️ One Cookie No More", about: "Just ONE cookie, and nothing can make more!", coins: 600, cookies: 1, hp: 1, speed: 1 },
           sandbox: { name: "🏖️ Sandbox", about: "Endless coins and cookies. Try anything!", coins: 1e9, cookies: 999, hp: 1, speed: 1 },
+          super: { name: "🌟 Super", about: "Tougher gummies, but you unlock tier 5 upgrades!", coins: 450, cookies: 50, hp: 1.6, speed: 1.1 },
         };
         let modeKey = "normal";
         let mapKey = "kitchen",
@@ -1099,6 +1100,11 @@
             every: 7,
             shield: 1.5,
           },
+        // TWEAK ME: INSANE gummies. They show up in Super mode and Sandbox from wave 20.
+        phantom: { hp: 900, spd: 58, r: 17, col: "#9aa5ff", bounty: 150, leak: 15, insane: 1, every: 4, shield: 1.2 }, // goes ghost: nothing can hurt it
+        glitch: { hp: 700, spd: 110, r: 13, col: "#1fff9c", bounty: 130, leak: 12, insane: 1, noslow: 1, every: 3, jump: 120 }, // teleports forward
+        titan: { hp: 5000, spd: 21, r: 44, col: "#4a4f66", bounty: 700, leak: 60, insane: 1, armor: 1, noslow: 1, regen: 25, split: "iron", n: 4 },
+        hydra: { hp: 3000, spd: 26, r: 30, col: "#c21f8f", bounty: 400, leak: 40, insane: 1, armor: 1, split: "mama", n: 3 },
         };
         // TWEAK ME: which boss shows up at wave 10, 20, 30 and 40. Then it starts again.
         const BOSSES = ["boss", "queen", "wizard", "dragon"];
@@ -1221,18 +1227,87 @@
           pepper: { power: 600, speed: 750 }, // Catapult, Homing shots
           micro: { power: 1800, speed: 2000 }, // Forge, Deep Fry
         };
+        // TWEAK ME: Tier 5 upgrades. Only in Super mode, and only one of each at a time.
+        // cost = price, every = seconds between uses of its special power, stats = what changes.
+        const TIER5 = {
+          pepper: {
+            power: { name: "Meteor Shower", cost: 60000, desc: "Meteors rain on 8 gummies every 5 seconds, anywhere on the map", stats: (s) => { s.t5 = "meteor"; s.every = 5; s.dmg *= 1.5; } },
+            speed: { name: "Time Warp", cost: 75000, desc: "Slows EVERY gummy by 25%, and the plasma beam hits way harder", stats: (s) => { s.iceAge = 0.25; s.beam = 450; s.blast = 600; } },
+          },
+          toaster: {
+            power: { name: "Breakfast Blast", cost: 65000, desc: "Every 9 seconds a giant blast takes a big chunk of EVERY gummy's health", stats: (s) => { s.t5 = "blast"; s.every = 9; } },
+            speed: { name: "Golden Toast Rain", cost: 80000, desc: "Golden toast rains on 10 gummies every 3 seconds, and pays $5 a hit", stats: (s) => { s.t5 = "toastrain"; s.every = 3; } },
+          },
+          freezer: {
+            power: { name: "Glacier", cost: 60000, desc: "Slows every gummy 30%, and every 10 seconds the ice shatters for 15% of every gummy's health", stats: (s) => { s.iceAge = 0.3; s.t5 = "shatter"; s.every = 10; } },
+            speed: { name: "Cold Snap", cost: 75000, desc: "ALL your gadgets shoot 30% faster", stats: (s) => { s.haste = 0.3; } },
+          },
+          micro: {
+            power: { name: "Mega Meal", cost: 90000, desc: "Every 4 seconds it cooks the 3 toughest gummies: 22% of their health gone, and on fire", stats: (s) => { s.t5 = "cook"; s.every = 4; } },
+            speed: { name: "Franchise Empire", cost: 100000, desc: "+25 cookies and +$1500 every round, and 25% more coins from everything", stats: (s) => { s.roundCookies = 25; s.roundCoins = 1500; s.money = 0.25; } },
+          },
+          fork: {
+            power: { name: "Black Hole", cost: 45000, desc: "Every 7 seconds ALL gummies get dragged far backwards", stats: (s) => { s.t5 = "pull"; s.every = 7; } },
+            speed: { name: "Golden Magnet", cost: 50000, desc: "Grabs triple the coins, and ALL money you earn is doubled", stats: (s) => { s.steal *= 3; s.scam = 2; } },
+          },
+          lasertower: {
+            power: { name: "Orbital Strike", cost: 100000, desc: "Every 8 seconds a giant space laser blasts the toughest gummy", stats: (s) => { s.t5 = "orbital"; s.every = 8; } },
+            speed: { name: "Rainbow Ray", cost: 110000, desc: "28 rainbow beams that bounce 8 times", stats: (s) => { s.directions = 28; s.bounces = 8; s.dmg = 14; } },
+          },
+        };
+        // TWEAK ME: TIER 5 SYNERGIES. Put two particular tier 5 gadgets close together and both get a secret bonus!
+        const SYN_RANGE = 300; // how close they must be
+        const SYNERGIES = [
+          { pair: ["pepper power", "lasertower power"], name: "Armageddon",
+            up: { "pepper power": (s) => { s.meteors = 16; s.t5mul = 1.6; }, "lasertower power": (s) => { s.every = 5; s.t5mul = 1.6; } } },
+          { pair: ["pepper speed", "freezer speed"], name: "Frozen Time",
+            up: { "pepper speed": (s) => { s.iceAge = 0.5; s.beam *= 2; s.blast *= 2; }, "freezer speed": (s) => { s.haste = 0.6; } } },
+          { pair: ["freezer power", "toaster power"], name: "Baked Alaska",
+            up: { "freezer power": (s) => { s.every = 6; s.t5mul = 1.5; s.iceAge = 0.4; }, "toaster power": (s) => { s.every = 6; s.t5mul = 1.5; } } },
+          { pair: ["micro power", "toaster speed"], name: "Dinner Rush",
+            up: { "micro power": (s) => { s.cookN = 5; s.cookPay = 40; }, "toaster speed": (s) => { s.every = 2; s.burnToast = true; } } },
+          { pair: ["micro speed", "fork speed"], name: "Money Machine",
+            up: { "micro speed": (s) => { s.roundCoins = 6000; s.roundCookies = 50; s.money = 0.5; }, "fork speed": (s) => { s.scam = 3; } } },
+          { pair: ["fork power", "lasertower speed"], name: "Singularity",
+            up: { "fork power": (s) => { s.every = 5; s.pullHurt = 0.1; }, "lasertower speed": (s) => { s.dmg = 28; s.directions = 40; } } },
+        ];
+        const t5Key = (t) => t.type + " " + t.path;
+        // which synergies are switched on for this gadget right now
+        function synergiesOf(t) {
+          if (!G || t.lvl < 5 || t.x === undefined || !tier5Of(t)) return [];
+          const k = t5Key(t),
+            out = [];
+          for (const syn of SYNERGIES) {
+            const other = syn.pair[0] === k ? syn.pair[1] : syn.pair[1] === k ? syn.pair[0] : null;
+            if (!other) continue;
+            const o = G.tw.find((x) => x !== t && x.lvl >= 5 && t5Key(x) === other && Math.hypot(x.x - t.x, x.y - t.y) <= SYN_RANGE);
+            if (o) out.push({ syn, other: o });
+          }
+          return out;
+        }
+        const synNote = (key) => {
+          const syn = SYNERGIES.find((x) => x.pair.includes(key));
+          if (!syn) return "";
+          const [type, path] = syn.pair.find((k) => k !== key).split(" ");
+          return " ⭐ Put it within " + SYN_RANGE + "px of " + TIER5[type][path].name + " to make " + syn.name + "!";
+        };
+        const tier5Of = (t) => (modeKey === "super" && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
         const maxLvl = (t) =>
+          tier5Of(t) ? 5 :
           t.type === "bakery" || t.type === "annihilator" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
             ? 4
             : MAXL;
         // Only one of each super upgrade at a time.
-        const castleTaken = (t) =>
+        const castleTaken0 = (t) =>
           !!ULTIMATE[t.type] &&
           t.lvl === 3 &&
           G.tw.some(
             (o) => o !== t && o.type === t.type && o.lvl > 3 && o.path === t.path,
           );
+        const castleTaken = (t) =>
+          castleTaken0(t) ||
+          (!!tier5Of(t) && t.lvl === 4 && G.tw.some((o) => o !== t && o.type === t.type && o.lvl > 4 && o.path === t.path));
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
           forklauncher: ["Quick fling", "Far fling", "Fork rain"],
@@ -1278,7 +1353,11 @@
                   up: SPEED_UP[type],
                 },
               };
-        const upNames = (t, path = t.path) => pathsOf(t.type)[path].up;
+        const upNames = (t, path = t.path) => {
+          const names = pathsOf(t.type)[path].up,
+            top = modeKey === "super" && TIER5[t.type] && TIER5[t.type][path];
+          return top ? [...names, top.name] : names;
+        };
         const KEYS = Object.keys(TT);
         // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
         Object.assign(TT, {
@@ -1820,6 +1899,11 @@
             s.splash = 70 * (1 + 0.2 * L);
             s.burn = s.dmg;
           }
+          if (L >= 5 && tier5Of(t)) tier5Of(t).stats(s);
+          for (const { syn } of synergiesOf(t)) {
+            syn.up[t5Key(t)](s);
+            s.synergy = syn.name;
+          }
           if (s.range) s.range *= MAPS[mapKey].range || 1;
           // One Cookie No More: nothing can make cookies
           if (modeKey === "one") {
@@ -1882,6 +1966,8 @@
               ? NUKE_UP[Math.min(t.lvl, 3)]
               : t.type === "megablender"
                 ? BLEND_UP[Math.min(t.lvl, 2)]
+                : t.lvl === 4 && tier5Of(t)
+                ? tier5Of(t).cost
                 : ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
               ? ULTIMATE[t.type][t.path]
               : (t.lvl === 2 && TIER3[t.type]?.[t.path]) || Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
@@ -1995,6 +2081,12 @@
           if (n >= 21) add("mama", Math.floor((n - 19) * 0.35), 1.4);
           if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35), 1.4);
           if (n % 10 === 0) add(BOSSES[(n / 10 - 1) % BOSSES.length], n / 10, 3);
+          if (modeKey === "super" || modeKey === "sandbox") {
+            if (n >= 20) add("phantom", Math.floor((n - 18) * 0.5), 1.2);
+            if (n >= 24) add("glitch", Math.floor((n - 22) * 0.4), 0.8);
+            if (n >= 28 && n % 2 === 0) add("hydra", Math.floor((n - 26) / 3), 2.5);
+            if (n >= 30 && n % 3 === 0) add("titan", Math.floor((n - 27) / 3), 4);
+          }
           if (n >= 25 && n % 5 === 0) add("king", Math.floor((n - 15) / 10), 4);
           return q;
         }
@@ -2066,7 +2158,7 @@
           }
         }
         // what is coming in the next wave
-        const NAMES = { red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear" };
+        const NAMES = { red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra" };
         let peeked = 0;
         function drawPeek() {
           const n = G.wave + 1;
@@ -2264,7 +2356,7 @@
           if (T.split && !e.fried)
             for (let i = 0; i < (e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
               G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
-          if (e.type === "boss" || T.boss || e.type === "king") {
+          if (e.type === "boss" || T.boss || T.insane || e.type === "king") {
             G.shake = 0.6;
             snd(90, 0.6, "sawtooth", 0.12, 0.3);
           } else popSnd();
@@ -2340,6 +2432,90 @@
           }
         }
         // Hailstorm: freezes everything on the map, even bosses.
+        // Tier 5 special powers. Each one waits for its timer, then does something big.
+        function t5Tick(t, s, dt) {
+          if (!G.running) return;
+          t.t5cd = (t.t5cd ?? s.every * 0.5) - dt;
+          if (t.t5cd > 0) return;
+          const live = G.en.filter((e) => !e.dead);
+          if (!live.length) {
+            t.t5cd = 0.5;
+            return;
+          }
+          t.t5cd = s.every;
+          const mul = s.t5mul || 1,
+            scale = G.hpMul * mul, // later waves have tougher gummies, so these hit harder too
+            pick = () => live[Math.floor(Math.random() * live.length)],
+            boom = (x, y, r, c) => {
+              G.fx.push({ k: "flash", x, y, r, c, life: 0.35, max: 0.35 });
+              G.fx.push({ k: "ring", x, y, r: r * 1.4, c: "255,215,64", life: 0.5, max: 0.5 });
+            },
+            splash = (x, y, r, dmg) => {
+              for (const o of live) if (!o.dead && Math.hypot(o.x - x, o.y - y) <= r + ET[o.type].r) hit(o, dmg);
+            };
+          if (s.t5 === "meteor") {
+            for (let i = 0; i < (s.meteors || 8); i++) {
+              const e = pick();
+              if (e.dead) continue;
+              boom(e.x, e.y, 80, "#ff7a1f");
+              splash(e.x, e.y, 70, 40 * scale);
+            }
+            G.shake = Math.max(G.shake, 0.4);
+            snd(120, 0.5, "sawtooth", 0.1, 0.4);
+          }
+          if (s.t5 === "toastrain") {
+            for (let i = 0; i < 10; i++) {
+              const e = pick();
+              if (e.dead) continue;
+              boom(e.x, e.y, 55, "#ffd23f");
+              G.coins += 5 * moneyMult();
+              splash(e.x, e.y, 45, 22 * scale);
+              if (s.burnToast) for (const o of live) if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= 60) ignite(o, 6 * scale, 3);
+            }
+            snd(520, 0.3, "triangle", 0.06, 1.5);
+          }
+          if (s.t5 === "blast" || s.t5 === "shatter") {
+            const pct = (s.t5 === "blast" ? 0.12 : 0.15) * mul;
+            for (const e of live) {
+              if (e.dead) continue;
+              boom(e.x, e.y, 40, s.t5 === "blast" ? "#ffb02e" : "#8fdcff");
+              hit(e, Math.max(e.max * (ET[e.type].boss ? pct / 2 : pct), s.t5 === "blast" ? 60 * scale : 0));
+            }
+            G.fx.push({ k: "ring", x: t.x, y: t.y, r: 400, c: s.t5 === "blast" ? "255,176,46" : "143,220,255", life: 0.8, max: 0.8 });
+            G.shake = Math.max(G.shake, 0.5);
+            snd(90, 0.6, "sawtooth", 0.12, 0.3);
+          }
+          if (s.t5 === "cook") {
+            for (const e of [...live].sort((a, b) => b.hp - a.hp).slice(0, s.cookN || 3)) {
+              boom(e.x, e.y, 60, "#ff6a1f");
+              hit(e, e.hp * 0.22);
+              if (s.cookPay) G.coins += s.cookPay * moneyMult();
+              if (!e.dead) ignite(e, 8 * scale, 3);
+            }
+            snd(300, 0.3, "square", 0.05, 0.6);
+          }
+          if (s.t5 === "pull") {
+            for (const e of live) {
+              const heavy = ET[e.type].boss;
+              e.d = Math.max(0, e.d - (heavy ? 70 : 200));
+              [e.x, e.y] = posAt(e.d);
+              if (!heavy) e.stunT = Math.max(e.stunT || 0, 0.4);
+              if (s.pullHurt) hit(e, e.max * (heavy ? s.pullHurt / 2 : s.pullHurt));
+              G.fx.push({ k: "zap", c: "#b46bff", x1: t.x, y1: t.y, x2: e.x, y2: e.y, life: 0.3, max: 0.3 });
+            }
+            G.fx.push({ k: "ring", x: t.x, y: t.y, r: 300, c: "180,107,255", life: 0.7, max: 0.7 });
+            snd(70, 0.7, "sine", 0.12, 3);
+          }
+          if (s.t5 === "orbital") {
+            const e = [...live].sort((a, b) => b.hp - a.hp)[0];
+            G.fx.push({ k: "ray", x1: e.x, y1: -40, x2: e.x, y2: e.y, width: 26, color: "#ff2b4e", life: 0.5, max: 0.5 });
+            boom(e.x, e.y, 120, "#ff2b4e");
+            splash(e.x, e.y, 110, 120 * scale);
+            hit(e, 300 * scale);
+            G.shake = Math.max(G.shake, 0.6);
+            snd(200, 0.6, "sawtooth", 0.1, 4);
+          }
+        }
         function hailstorm(t, s, dt) {
           if (t.hail > 0) t.hail -= dt;
           if (t.hail > 0 || !G.en.some((e) => !e.dead)) return;
@@ -2691,7 +2867,9 @@
                 ignite(e, l.dps, 0.3);
           }
           G.lava = G.lava.filter((l) => l.life > 0);
-          const forges = G.tw.map((o) => [o, st(o)]).filter(([, s]) => s.forge);
+          const stats = G.tw.map((o) => [o, st(o)]),
+            forges = stats.filter(([, s]) => s.forge),
+            haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
           for (const t of G.tw) {
             const s = st(t);
             // a Fiery Forge gives nearby gadgets burning attacks
@@ -2709,8 +2887,9 @@
                 break;
               }
             if (t.juice > 0) t.juice = Math.max(0, t.juice - 0.4 * dt);
-            t.cd -= dt;
+            t.cd -= dt * haste;
             if (t.flash > 0) t.flash -= dt;
+            if (s.t5) t5Tick(t, s, dt);
             // Bakeries only bake while a wave is running.
             if ((s.income || s.cookies) && G.running) {
               t.icd = (t.icd || s.every || 3) - dt;
@@ -4476,6 +4655,51 @@
               cx.fillStyle = "#8f2a0e";
             }
           }
+          if (e.type === "phantom") {
+            // a see-through ghost with a wavy tail
+            for (let i = 1; i <= 3; i++) {
+              cx.globalAlpha = 0.35 / i;
+              dot("#cfd4ff", -e.dx * i * r * 0.55, r * 0.35 + Math.sin(G.t * 8 + i) * 3, r * (1 - i * 0.18));
+            }
+            cx.globalAlpha = 1;
+            dot("#ff3b6b", -r * 0.34 + e.dx * r * 0.2, -r * 0.1, 2.4);
+            dot("#ff3b6b", r * 0.34 + e.dx * r * 0.2, -r * 0.1, 2.4);
+          }
+          if (e.type === "glitch") {
+            // broken pixels in two colours, jumping about
+            const jolt = Math.floor(G.t * 14 + e.id);
+            for (let i = 0; i < 7; i++) {
+              const px = (((jolt * 37 + i * 53) % 100) / 100 - 0.5) * r * 3.4,
+                py = (((jolt * 71 + i * 29) % 100) / 100 - 0.5) * r * 2.6;
+              cx.fillStyle = i % 2 ? "#ff2bd6" : "#19e6ff";
+              cx.fillRect(px, py, 4, 4);
+            }
+            cx.fillStyle = "rgba(255,43,214,.5)";
+            cx.fillRect(-r, -r * 0.2 + Math.sin(G.t * 30) * 4, r * 2, 3);
+          }
+          if (e.type === "titan") {
+            spikes("#2c3040", 10, 14, G.t * 0.3);
+            cx.fillStyle = "#2c3040";
+            cx.fillRect(-r, -r * 0.55, r * 2, 9);
+            cx.fillRect(-r * 0.8, r * 0.3, r * 1.6, 7);
+            for (const x of [-0.75, -0.35, 0.35, 0.75]) dot("#cfd6e6", x * r, -r * 0.5, 2.6);
+            for (const sd of [-1, 1]) {
+              dot("#ff2b2b", sd * r * 0.34, -r * 0.1, 5);
+              dot("#ffffff", sd * r * 0.34, -r * 0.1, 1.8);
+            }
+          }
+          if (e.type === "hydra") {
+            // two extra heads that wobble
+            for (const sd of [-1, 1]) {
+              const hx = sd * r * 0.95,
+                hy = -r * 0.85 + Math.sin(G.t * 4 + sd) * 3;
+              dot(T.col, hx, hy, r * 0.45);
+              dot("#fff", hx - 4, hy - 1, 3.4);
+              dot("#fff", hx + 4, hy - 1, 3.4);
+              dot("#231a16", hx - 4, hy - 1, 1.5);
+              dot("#231a16", hx + 4, hy - 1, 1.5);
+            }
+          }
           if (e.shieldT > 0) {
             cx.fillStyle = "rgba(140,220,255,.3)";
             cx.strokeStyle = "#dff6ff";
@@ -4527,7 +4751,7 @@
           }
         }
         // TWEAK ME: upgrade colours. First upgrade, second, third.
-        const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928", "#7df0ff"];
+        const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928", "#7df0ff", "#ff5fd0"];
         const auraColor = (t) => (THEME[t.path] ? THEME[t.path].color : TT[t.type].orb || "#ffd740");
         function star(x, y, points, outer, inner, turn) {
           cx.beginPath();
@@ -5275,6 +5499,23 @@
             },
           ],
         };
+        // tier 5: a rainbow crown of light
+        function drawSuper(t) {
+          const hues = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
+          glow(0, -10, 74, "#ffffff", 0.35);
+          for (let i = 0; i < 6; i++) {
+            const a = G.t * 2.2 + i * 1.047,
+              x = Math.cos(a) * 52,
+              y = Math.sin(a) * 27 - 6;
+            glow(x, y, 15, hues[i], 0.8);
+            sparkle(x, y, 7, hues[i]);
+            cx.strokeStyle = hues[i];
+            cx.lineWidth = 3;
+            cx.beginPath();
+            cx.ellipse(0, -6, 52, 27, 0, G.t * 2.2 + i * 1.047 - 0.9, G.t * 2.2 + i * 1.047);
+            cx.stroke();
+          }
+        }
         // the parts bolted on top
         function drawDetail(t) {
           const tier = tierOf(t);
@@ -5284,6 +5525,7 @@
           cx.save();
           // tall parts go first so the ones near the front stay on top
           for (let i = tier - 1; i >= 0; i--) parts[i](t);
+          if (t.lvl >= 5) drawSuper(t);
           cx.restore();
         }
         function drawPlate(t) {
@@ -5499,7 +5741,7 @@
             shadow(e.x + 4, e.y + r * 0.95, r * 1.5, r * 0.7);
             if (e.burnT > 0) glow(e.x, e.y, r * 2.2, "#ff7a1f", 0.5);
             if (e.toxT > 0) glow(e.x, e.y, r * 2.2, "#8dff2f", 0.5);
-            if (e.type === "boss" || ET[e.type].boss || e.type === "king" || e.type === "diamond")
+            if (e.type === "boss" || ET[e.type].boss || ET[e.type].insane || e.type === "king" || e.type === "diamond")
               glow(e.x, e.y, r * 2.4, ET[e.type].col, 0.55);
           }
           // lobbed things cast a shadow that shows where they will land
@@ -6165,6 +6407,36 @@
               cx.fillStyle = G.coins >= price ? "#18793a" : "#c9302c";
               cx.fillText("$" + price, t.x, t.y + 36);
             }
+          for (const t of G.tw)
+            for (const { syn, other } of synergiesOf(t)) {
+              if (t.id > other.id) continue;
+              cx.save();
+              cx.lineCap = "round";
+              for (const [color, width, alpha] of [["#ffd23f", 9, 0.35], ["#ffffff", 2.5, 0.9]]) {
+                cx.globalAlpha = alpha;
+                cx.strokeStyle = color;
+                cx.lineWidth = width;
+                cx.setLineDash([14, 10]);
+                cx.lineDashOffset = -G.t * 40;
+                cx.beginPath();
+                cx.moveTo(t.x, t.y);
+                cx.lineTo(other.x, other.y);
+                cx.stroke();
+              }
+              cx.restore();
+              cx.globalAlpha = 1;
+              const mx = (t.x + other.x) / 2,
+                my = (t.y + other.y) / 2;
+              glow(mx, my, 40, "#ffd23f", 0.6);
+              sparkle(mx, my, 9 + Math.sin(G.t * 6) * 3, "#ffffff");
+              cx.font = "800 14px Nunito, sans-serif";
+              cx.textAlign = "center";
+              cx.lineWidth = 4;
+              cx.strokeStyle = "#2b211b";
+              cx.strokeText("⭐ " + syn.name, mx, my - 16);
+              cx.fillStyle = "#ffe45c";
+              cx.fillText("⭐ " + syn.name, mx, my - 16);
+            }
           for (const e of [...G.en].sort((a, b) => a.y - b.y)) drawGummy(e);
           drawTrails();
           for (const p of G.pr) {
@@ -6522,6 +6794,7 @@
         }
         function statList(s) {
           const rows = [];
+          if (s.synergy) rows.push(["⭐ Synergy", s.synergy]);
           if (s.heat) rows.push(["Heats up to", s.heat + "x"], ["Beams", s.directions || s.beams]);
           if (s.endlessPierce) rows.push(["Pierce", "Endless"]);
           if (s.demise) rows.push(["Track lava per sec", s.demise]);
@@ -6631,6 +6904,8 @@
           "freezer power 4": "Ice Age: EVERY gummy on the map is slower",
           "freezer speed 4": "Hailstorm freezes everything, even bosses",
         };
+        for (const [type, paths] of Object.entries(TIER5))
+          for (const [path, up] of Object.entries(paths)) UP_DESC[type + " " + path + " 5"] = up.desc + synNote(type + " " + path);
         function upDesc(type, path, i) {
           if (type === "bakery") {
             const p = PATHS[path];
