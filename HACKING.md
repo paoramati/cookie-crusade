@@ -54,3 +54,7 @@ npm run test:smoke
 ```
 
 The suite checks startup, mouse placement and invalid placement, gadget upgrade/sell, wave startup, touch drag-and-drop in portrait and landscape, off-board drops, and the desktop layout.
+
+## Working from a tablet
+
+There is a setup that keeps Claude and the live-reload page on a small always-on cloud machine, so the same loop works from a tablet anywhere. See [box/README.md](box/README.md). Day to day nothing changes: ask Claude for a change and the page reloads by itself.

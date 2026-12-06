@@ -9303,8 +9303,8 @@
           }
         });
         // ---------- install as an app: needs the service worker in sw.js.
-        // Skipped on localhost so the live-reload dev server keeps working.
-        if ("serviceWorker" in navigator && location.protocol === "https:")
+        // Skipped on localhost and on the tailnet preview (.ts.net) so the live-reload dev server keeps working.
+        if ("serviceWorker" in navigator && location.protocol === "https:" && !location.hostname.endsWith(".ts.net"))
           addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
         // ---------- touch extras: fullscreen button, and keep the screen awake
         const fsBtn = $("fs");
