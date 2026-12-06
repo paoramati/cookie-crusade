@@ -1762,6 +1762,50 @@
           isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender"].includes(t.type);
         const canOdyssey = (a, b) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
         const odysseyPrice = (t) => cheaper(ODYSSEY_COST, t.x, t.y);
+        // TWEAK ME: ODYSSEY RECIPES (like Plants vs Zombies Fusion!). Every fusion has an element.
+        // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
+        const ODY_ELEMENT = {
+          fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
+          frostmag: "ice", iceshooter: "ice", icecube: "ice", blizzard: "ice",
+          stormmag: "zap", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
+        };
+        const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
+        const ODY_RECIPES = {
+          "fire fire": { name: "Sun Core", t5: "meteor", every: 9, desc: "Meteors fall on the map every few seconds" },
+          "ice ice": { name: "Permafrost", t5: "shatter", every: 12, desc: "The ice shatters, hurting every gummy" },
+          "zap zap": { name: "Tesla Titan", t5: "orbital", every: 9, desc: "A space laser blasts the toughest gummy" },
+          "pull pull": { name: "Event Horizon", t5: "pull", every: 9, desc: "Drags ALL gummies far backwards" },
+          "spam spam": { name: "Breakfast Buffet", t5: "toastrain", every: 5, desc: "Golden toast rains down and pays coins" },
+          "fire ice": { name: "Thermal Shock", t5: "blast", every: 12, desc: "A huge blast takes a chunk of EVERY gummy" },
+          "fire zap": { name: "Plasma Meteor", t5: "meteor", every: 6, desc: "Faster meteors, hotter and stronger", meteors: 12 },
+          "fire pull": { name: "Lava Vortex", t5: "pull", every: 8, desc: "Drags gummies back and burns their health", pullHurt: 0.06 },
+          "fire spam": { name: "Flaming Feast", t5: "cook", every: 5, desc: "Cooks the toughest gummies and pays coins", cookN: 4, cookPay: 25 },
+          "ice zap": { name: "Cryo Storm", t5: "shatter", every: 8, desc: "Lightning cracks the ice more often" },
+          "ice pull": { name: "Absolute Zero", t5: "pull", every: 8, desc: "Drags gummies back, frozen in place", pullHurt: 0.04 },
+          "ice spam": { name: "Frozen Brunch", t5: "toastrain", every: 4, desc: "Icy toast rains down, even faster", burnToast: false },
+          "zap pull": { name: "Gravity Bolt", t5: "orbital", every: 6, desc: "Space lasers strike more often" },
+          "zap spam": { name: "Toast Tesla", t5: "toastrain", every: 3.5, desc: "Lightning toast rains down super fast" },
+          "pull spam": { name: "Snack Snatcher", t5: "cook", every: 6, desc: "Grabs the toughest gummies and cooks them", cookN: 5, cookPay: 40 },
+        };
+        const odyKey = (a, b) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
+        const odyRecipe = (t) => (t.parts ? ODY_RECIPES[odyKey(t.parts[0], t.parts[1])] : null);
+        const odyIcons = (t) => t.parts.map((p) => ODY_ICON[ODY_ELEMENT[p]]).join("");
+        // two Odysseys close together, with different recipes, power each other up (Resonance)
+        const odyResonance = (t) =>
+          G.tw.some((o) => o !== t && o.parts && Math.hypot(o.x - t.x, o.y - t.y) <= SYN_RANGE && odyRecipe(o) !== odyRecipe(t));
+        // the Odyssey's own special power, using the same tools as the tier 5 powers
+        function odyTick(t, dt) {
+          const rc = odyRecipe(t);
+          if (!rc) return;
+          const speed = t.path === "speed",
+            res = odyResonance(t),
+            s = {
+              ...rc,
+              every: rc.every * (speed ? Math.pow(0.8, t.lvl) : 1) * (res ? 0.6 : 1),
+              t5mul: (speed ? 0.8 : 1 + 0.4 * t.lvl) * (res ? 1.5 : 1),
+            };
+          t5Tick(t, s, dt);
+        }
         // the two halves of an Odyssey are hidden gadgets that stand in the same spot
         function subsOf(t) {
           if (!t.sub)
@@ -1789,7 +1833,8 @@
             else if (v === true) out[k] = true;
           }
           out.dmg = a.dmg + b.dmg;
-          out.name = TT.odyssey.name;
+          const rc = odyRecipe(t);
+          out.name = rc ? odyIcons(t) + " " + rc.name : TT.odyssey.name;
           return out;
         }
         // both halves, side by side, with a golden ring
@@ -3302,6 +3347,7 @@
           const stats = G.tw.map((o) => [o, st(o)]),
             forges = stats.filter(([, s]) => s.forge),
             haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
+          for (const o of G.tw) if (o.parts) odyTick(o, dt);
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
             const s = st(t);
             AIM = t.target || "first";
@@ -8890,7 +8936,7 @@
             .map((k) => upList(t, k))
             .join("");
           const fusions = t.parts
-            ? `<p>🌌 Odyssey of ${t.parts.map((k) => TT[k].name).join(" + ")}</p>`
+            ? `<p>🌌 ${odyRecipe(t) ? odyIcons(t) + " <b>" + odyRecipe(t).name + "</b>: " + odyRecipe(t).desc + "." : "Odyssey"}<br><small>${t.parts.map((k) => TT[k].name).join(" + ")}${odyResonance(t) ? " · ⭐ Resonance: powers up faster and stronger!" : " · Put another Odyssey with a different recipe close by for Resonance"}</small></p>`
             : t.fused
             ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : T.mix).map((k) => TT[k].name).join(" + ")}</p>`
             : !partners(t).length
