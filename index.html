@@ -2619,7 +2619,7 @@
             b.type = "button";
             b.dataset.map = key;
             b.setAttribute("aria-pressed", String(key === chosen));
-            b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}${fresh ? " 🆕" : ""}</b><small>${open ? m.level : "🔒 " + m.unlock.text}</small>`;
+            b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}${fresh ? " 🆕" : ""}</b><small>${open ? m.level + (obstacleCount(key) ? " · " + obstacleCount(key) + " big obstacles" : "") : "🔒 " + m.unlock.text}</small>`;
             loadMap(key);
             const preview = b.querySelector("canvas").getContext("2d");
             preview.drawImage(bg, 0, 0, 320, 200);
@@ -4752,13 +4752,150 @@
           "bubble",
           "snowflake",
         ]);
+        // BIG decorations are obstacles: you cannot put a gadget on them. Hard maps have the most!
+        // TWEAK ME: ["name", how many, how big]. Bigger "how big" = more space covered.
+        const MAP_BIG = {
+          kitchen: [
+            ["plate", 2, 2.6],
+            ["tomato", 2, 2.4],
+          ],
+          freezer: [["iceCube", 2, 2.6]],
+          volcano: [
+            ["rock", 9, 3.4],
+            ["lavaPool", 4, 3],
+          ],
+          candy: [
+            ["lollipop", 3, 2.6],
+            ["gumdrop", 3, 2.6],
+          ],
+          space: [
+            ["planet", 3, 3],
+            ["asteroid", 3, 2.6],
+          ],
+          honey: [
+            ["honeycomb", 3, 2.6],
+            ["flower", 3, 2.6],
+          ],
+          cheese: [
+            ["cheeseWedge", 3, 2.6],
+            ["stalagmite", 3, 2.8],
+          ],
+          beach: [
+            ["umbrella", 2, 2.4],
+            ["shell", 3, 2.4],
+          ],
+          circus: [
+            ["balloon", 4, 2.6],
+            ["ball", 3, 2.6],
+          ],
+          ginger: [
+            ["pine", 5, 2.8],
+            ["gingerman", 2, 2.6],
+          ],
+          cupcake: [
+            ["cupcake", 4, 2.8],
+            ["donut", 3, 2.6],
+          ],
+          soda: [
+            ["lemon", 3, 2.6],
+            ["bubble", 3, 2.8],
+          ],
+          pizza: [
+            ["pepperoni", 5, 3],
+            ["mushroomSlice", 4, 3],
+            ["olive", 3, 3],
+          ],
+          haunted: [
+            ["tombstone", 6, 2.8],
+            ["pumpkin", 3, 2.8],
+          ],
+          arena: [
+            ["trophy", 3, 2.6],
+            ["cone", 4, 2.6],
+          ],
+          galaxy: [
+            ["ringedPlanet", 4, 3],
+            ["asteroid", 5, 3],
+            ["ufo", 2, 2.8],
+          ],
+          rainbow: [
+            ["cloud", 5, 2.8],
+            ["heart", 3, 2.6],
+          ],
+          blackhole: [
+            ["wormhole", 3, 1.3],
+            ["planet", 4, 3],
+            ["asteroid", 5, 3],
+          ],
+          island: [
+            ["palm", 4, 2.6],
+            ["chest", 2, 2.8],
+            ["crab", 3, 2.6],
+          ],
+        };
+        // how wide each picture is, before it is made big
+        const DECOR_SIZE = {
+          wormhole: 30,
+          ringedPlanet: 24,
+          cloud: 16,
+          palm: 22,
+          umbrella: 16,
+          plate: 15,
+          lavaPool: 14,
+          cheeseWedge: 12,
+          ufo: 15,
+          bubble: 10,
+          rock: 11,
+          pine: 12,
+          tombstone: 9,
+          trophy: 11,
+          chest: 11,
+        };
+        let OBST = []; // the big things on this map: {x, y, r}
+        const obstacleCount = (key) =>
+          (MAP_BIG[key] || []).reduce((n, [, count]) => n + count, 0);
+        // is this spot covered by something big?
+        const blocked = (x, y) =>
+          OBST.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 20);
         function drawDecor(c) {
+          OBST = [];
           const set = MAP_DECOR[mapKey];
           if (!set) return;
           let seed = 11;
           for (const ch of mapKey) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
           const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280,
-            placed = [];
+            placed = [],
+            put = (name, x, y, size) => {
+              c.save();
+              c.translate(x, y);
+              if (!DECOR_FLAT.has(name))
+                dE(c, 2 * size, 9 * size, 11 * size, 4 * size, "rgba(0,0,0,.16)");
+              if (!DECOR_UP.has(name)) c.rotate(r() * 6.283);
+              c.scale(size, size);
+              DECOR[name](c, r);
+              c.restore();
+            };
+          // the big ones first, close to the road so they take up good gadget spots
+          for (const [name, count, scale] of MAP_BIG[mapKey] || [])
+            for (let n = 0; n < count; n++) {
+              const rad = (DECOR_SIZE[name] || 12) * scale * 0.9;
+              for (let tries = 0; tries < 120; tries++) {
+                const x = 40 + r() * (W - 80),
+                  y = 40 + r() * (H - 80),
+                  d = distToPath(x, y);
+                if (
+                  d < rad + 32 ||
+                  (tries < 80 && d > rad + 90) ||
+                  (x > 790 && y < 200) ||
+                  OBST.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + rad + 8)
+                )
+                  continue;
+                OBST.push({ x, y, r: rad });
+                put(name, x, y, scale);
+                break;
+              }
+            }
+          // then the little ones fill the gaps
           for (const [name, count] of set)
             for (let n = 0; n < count; n++)
               for (let tries = 0; tries < 50; tries++) {
@@ -4766,19 +4903,12 @@
                   y = 22 + r() * (H - 44);
                 if (
                   distToPath(x, y) < 50 ||
+                  OBST.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 16) ||
                   placed.some(([px, py]) => Math.hypot(px - x, py - y) < 40)
                 )
                   continue;
                 placed.push([x, y]);
-                const size = 0.85 + r() * 0.4;
-                c.save();
-                c.translate(x, y);
-                if (!DECOR_FLAT.has(name))
-                  dE(c, 2, 9 * size, 11 * size, 4 * size, "rgba(0,0,0,.15)");
-                if (!DECOR_UP.has(name)) c.rotate(r() * 6.283);
-                c.scale(size, size);
-                DECOR[name](c, r);
-                c.restore();
+                put(name, x, y, 0.85 + r() * 0.4);
                 break;
               }
         }
@@ -7123,6 +7253,7 @@
           if (x < 22 || x > W - 22 || y < 22 || y > H - 22) return false;
           if (x > 870 && y < 175) return false;
           if (distToPath(x, y) < 38) return false;
+          if (blocked(x, y)) return false;
           return !G.tw.some((t) => Math.hypot(t.x - x, t.y - y) < 40);
         }
         // TWEAK ME: graphics. Bigger numbers = stronger effect. 0 turns it off.
