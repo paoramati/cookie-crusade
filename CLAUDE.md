@@ -8,6 +8,7 @@ This project is a tower defense game. It is mostly worked on by Zenon, who is 11
 - `HACKING.md` explains the workflow. Read it at the start. `IDEAS.md` is Zenon's wish list of ideas to come back to.
 - Search `index.html` for `TWEAK ME`. Those are the three easiest places to change things: gummy stats (`ET`), gadget stats (`TT`) and wave contents (`makeWave`).
 - `node dev.js` runs a local server at http://localhost:5173 that reloads the page on every save. Check whether it is already running. If not, start it in the background and tell Zenon to open that address in Chrome.
+- If the environment variable `COOKIE_URL` is set, you are on the always-on box (see `box/README.md`). The dev server is already running there. Do not start another one. Tell Zenon to open `$COOKIE_URL` instead of localhost.
 - `node check.js` checks the file for typos. Run it after every change.
 - `npm run test:smoke` runs the deterministic Playwright browser smoke tests in `tests/smoke.test.js`.
 
