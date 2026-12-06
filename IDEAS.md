@@ -11,3 +11,6 @@ Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. 
 - [x] make more gummie types
 - [x] different bosses as the rounds go on
 - [ ] add a few more unique gadgets each with their own fusions and upgrades (Fork Magnet gadget and fusions done)
+- [ ] milk flood button that washes gummies backwards
+- [ ] tier 5 mega upgrades
+- [ ] next wave preview

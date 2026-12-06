@@ -1038,7 +1038,7 @@
           flash: { hp: 55, spd: 150, r: 11, col: "#35e0ff", bounty: 20, leak: 6, noslow: 1 },
           mama: { hp: 220, spd: 28, r: 23, col: "#b0306f", bounty: 45, leak: 14, split: "bear", n: 3 },
           diamond: { hp: 450, spd: 30, r: 21, col: "#9ff3ff", bounty: 80, leak: 18, armor: 1, noslow: 1 },
-          king: { hp: 2500, spd: 20, r: 36, col: "#3b1d63", bounty: 600, leak: 50, armor: 1, noslow: 1, regen: 15, split: "diamond", n: 3 },
+          king: { boss: "Gummy King", hp: 2500, spd: 20, r: 36, col: "#3b1d63", bounty: 600, leak: 50, armor: 1, noslow: 1, regen: 15, split: "diamond", n: 3 },
           bear: {
             hp: 45,
             spd: 30,
@@ -1048,6 +1048,7 @@
             leak: 8,
           },
           boss: {
+            boss: "Jelly Boss",
             hp: 320,
             spd: 24,
             r: 30,
@@ -1100,7 +1101,8 @@
         // TWEAK ME: which boss shows up at wave 10, 20, 30 and 40. Then it starts again.
         const BOSSES = ["boss", "queen", "wizard", "dragon"];
         // TWEAK ME: the first boss (wave 10) is weaker than later ones.
-        const FIRST_BOSS_HP = 0.6; // 0.6 means 60% of normal toughness
+        const FIRST_BOSS_HP = 0.45; // 0.45 means 45% of normal toughness
+        const FIRST_BOSS_LEAK = 20; // cookies the first boss steals if it escapes
         const FIRST_BOSS_BABIES = 2; // jaws that jump out when it pops
         // TWEAK ME: gadgets. cost, range, rate (seconds between shots, lower is faster), dmg. Add a new gadget by copying one.
         const TT = {
@@ -2585,7 +2587,7 @@
             e.y = y;
             if (e.d >= PLEN) {
               e.dead = true;
-              G.lives -= T.leak;
+              G.lives -= e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_LEAK : T.leak;
               G.shake = 0.25;
               buzz(40);
               snd(140, 0.25, "sawtooth", 0.08, 0.5);
@@ -5927,6 +5929,56 @@
           }
           cx.restore();
         }
+        // which bosses are in a wave (remembered, so it is only worked out once)
+        let warnWave = 0,
+          warnNames = "";
+        function bossesIn(n) {
+          if (n !== warnWave) {
+            warnWave = n;
+            warnNames = [...new Set(makeWave(n).map((q) => ET[q.type].boss).filter(Boolean))].join(" + ");
+          }
+          return warnNames;
+        }
+        function words(text, y, size, color) {
+          cx.font = size + 'px "Lilita One", sans-serif';
+          cx.textAlign = "center";
+          cx.lineWidth = 5;
+          cx.lineJoin = "round";
+          cx.strokeStyle = "#2b211b";
+          cx.strokeText(text, W / 2, y);
+          cx.fillStyle = color;
+          cx.fillText(text, W / 2, y);
+        }
+        function drawBossAlerts() {
+          if (G.over) return;
+          const coming = !G.running && bossesIn(G.wave + 1);
+          if (coming) {
+            const beat = 0.5 + Math.sin(performance.now() / 160) * 0.5;
+            cx.fillStyle = "rgba(190,20,30," + (0.65 + beat * 0.3) + ")";
+            rr(cx, W / 2 - 250, 12, 500, 76, 16);
+            cx.fill();
+            words("🚨 BOSS NEXT WAVE! 🚨", 48, 32, "#ffe45c");
+            words(coming, 76, 20, "#ffffff");
+          }
+          const bosses = G.en.filter((e) => !e.dead && ET[e.type].boss).sort((a, b) => b.d - a.d);
+          if (!bosses.length) return;
+          const e = bosses[0],
+            wide = 440,
+            left = W / 2 - wide / 2,
+            full = Math.max(0, Math.min(1, e.hp / e.max));
+          cx.fillStyle = "rgba(25,12,18,.85)";
+          rr(cx, left - 8, 8, wide + 16, 60, 14);
+          cx.fill();
+          words(ET[e.type].boss + (bosses.length > 1 ? "  (+" + (bosses.length - 1) + " more)" : ""), 33, 21, "#ffffff");
+          cx.fillStyle = "#4a2a30";
+          rr(cx, left, 42, wide, 18, 9);
+          cx.fill();
+          if (full > 0) {
+            cx.fillStyle = e.shieldT > 0 ? "#8cdcff" : full > 0.5 ? "#5bd16d" : full > 0.25 ? "#ffb02e" : "#ff3b3b";
+            rr(cx, left, 42, Math.max(8, wide * full), 18, 9);
+            cx.fill();
+          }
+        }
         function render() {
           cx.setTransform(S, 0, 0, S, 0, 0);
           TS = COARSE()
@@ -6230,6 +6282,7 @@
             }
             cx.globalAlpha = 1;
           }
+          drawBossAlerts();
           if (G.place && ptr) {
             const ok = valid(ptr.x, ptr.y) && G.coins >= cheaper(TT[G.place].cost, ptr.x, ptr.y);
             ring(
