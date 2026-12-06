@@ -4450,6 +4450,226 @@
           }
           cx.closePath();
         }
+        // ---------- gadget details: every tier bolts more stuff on (looks only)
+        // How fancy a gadget looks, from 0 (new) to 4 (top tier).
+        const tierOf = (t) => Math.min(4, t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
+        // the colour of the extra lights on each kind of gadget
+        const TRIM = {
+          pepper: "#ff5b3d",
+          toaster: "#ffb02e",
+          freezer: "#6fd8ff",
+          micro: "#7dff6a",
+          bakery: "#ffd23f",
+          fork: "#ff5a8a",
+          blender: "#c77dff",
+          lasertower: "#ff2b4e",
+        };
+        function circle(x, y, r, fill, stroke, width = 1) {
+          cx.beginPath();
+          cx.arc(x, y, r, 0, 7);
+          if (fill) {
+            cx.fillStyle = fill;
+            cx.fill();
+          }
+          if (stroke) {
+            cx.strokeStyle = stroke;
+            cx.lineWidth = width;
+            cx.stroke();
+          }
+        }
+        function line(x1, y1, x2, y2, color, width) {
+          cx.strokeStyle = color;
+          cx.lineWidth = width;
+          cx.beginPath();
+          cx.moveTo(x1, y1);
+          cx.lineTo(x2, y2);
+          cx.stroke();
+        }
+        // the base the gadget stands on
+        function drawStand(t) {
+          const tier = tierOf(t);
+          if (!tier) return;
+          const color = TRIM[baseOf(t.type)] || "#ffd740";
+          // tier 1: a steel foot with rivets
+          const metal = cx.createLinearGradient(-22, -14, 22, 26);
+          metal.addColorStop(0, tier >= 4 ? "#8b83b8" : "#e9edf3");
+          metal.addColorStop(0.5, tier >= 4 ? "#3d3560" : "#9aa3b0");
+          metal.addColorStop(1, tier >= 4 ? "#1d1830" : "#565d69");
+          cx.beginPath();
+          cx.ellipse(0, 6, 25, 20, 0, 0, 7);
+          cx.fillStyle = metal;
+          cx.fill();
+          cx.strokeStyle = "#241a22";
+          cx.lineWidth = 1.5;
+          cx.stroke();
+          for (let i = 0; i < 4 + tier * 2; i++) {
+            const a = (i * 6.283) / (4 + tier * 2) + 0.4;
+            circle(
+              Math.cos(a) * 21.5,
+              6 + Math.sin(a) * 17,
+              1.5,
+              "#f4f6fa",
+              "#40434d",
+              0.6,
+            );
+          }
+          // tier 2: pipes and side tanks
+          if (tier >= 2)
+            for (const s of [-1, 1]) {
+              line(s * 12, 17, s * 24, 6, "#6b4a2a", 4);
+              line(s * 12, 17, s * 24, 6, "#e0a96a", 1.5);
+              cx.fillStyle = "#4b5260";
+              rr(cx, s * 24 - 4.5, -7, 9, 17, 4);
+              cx.fill();
+              cx.fillStyle = color;
+              rr(cx, s * 24 - 2.5, -3 + Math.sin(G.t * 3 + t.id + s) * 2, 5, 9, 2);
+              cx.fill();
+              circle(s * 24 - 1.5, -4, 1.2, "rgba(255,255,255,.85)");
+            }
+          // tier 3: a big turning gear under the gadget
+          if (tier >= 3) {
+            cx.save();
+            cx.translate(0, 7);
+            cx.scale(1, 0.8);
+            cx.rotate(G.t * 0.8 + t.id);
+            for (let i = 0; i < 12; i++) {
+              cx.rotate(6.283 / 12);
+              cx.fillStyle = tier >= 4 ? "#ffd23f" : "#c9a24a";
+              cx.fillRect(25, -3, 6, 6);
+            }
+            circle(0, 0, 26.5, null, tier >= 4 ? "#ffd23f" : "#c9a24a", 3);
+            circle(0, 0, 29, null, "rgba(40,20,10,.5)", 1);
+            cx.restore();
+          }
+          // tier 4: glowing power circle with spinning runes
+          if (tier >= 4) {
+            cx.save();
+            cx.translate(0, 8);
+            cx.scale(1, 0.72);
+            glow(0, 0, 44, color, 0.4 + Math.sin(G.t * 4 + t.id) * 0.12);
+            cx.setLineDash([9, 5, 2, 5]);
+            cx.lineDashOffset = -G.t * 22;
+            circle(0, 0, 37, null, color, 2.5);
+            cx.lineDashOffset = G.t * 16;
+            circle(0, 0, 42, null, "#ffffff", 1);
+            cx.setLineDash([]);
+            cx.restore();
+          }
+        }
+        // little extras that suit each kind of gadget: more of them at higher tiers
+        function drawKind(t, tier, color) {
+          const kind = baseOf(t.type);
+          for (let i = 0; i < tier; i++) {
+            const x = (i - (tier - 1) / 2) * 7.5;
+            if (kind === "pepper") {
+              // ammo belt of peppercorns
+              circle(x, 18 - Math.abs(x) * 0.15, 3.2, "#c9a24a", "#4a2c17", 0.8);
+              circle(x, 17 - Math.abs(x) * 0.15, 1.6, "#2b2320");
+            } else if (kind === "toaster") {
+              // heat vents
+              cx.fillStyle = "#3a2018";
+              rr(cx, x - 2.2, 13, 4.4, 8, 2);
+              cx.fill();
+              cx.fillStyle = Math.sin(G.t * 6 + i) > 0 ? "#ffd23f" : "#ff6a1f";
+              cx.fillRect(x - 1, 15, 2, 4);
+            } else if (kind === "freezer") {
+              // icicles
+              cx.fillStyle = "#dff6ff";
+              cx.beginPath();
+              cx.moveTo(x - 3, 13);
+              cx.lineTo(x + 3, 13);
+              cx.lineTo(x, 22 + (i % 2) * 4);
+              cx.fill();
+            } else if (kind === "bakery") {
+              // cookies on the shelf
+              circle(x, 18, 3.5, "#d29a52", "#6b4320", 0.8);
+              circle(x - 1, 17, 0.8, "#4a2c17");
+              circle(x + 1.3, 19, 0.8, "#4a2c17");
+            } else {
+              // battery cells that fill up with light
+              cx.fillStyle = "#22202a";
+              rr(cx, x - 2.8, 13, 5.6, 9, 1.5);
+              cx.fill();
+              const full = 0.45 + 0.55 * Math.abs(Math.sin(G.t * 2.5 + i * 0.8 + t.id));
+              cx.fillStyle = color;
+              cx.fillRect(x - 1.6, 21 - 7 * full, 3.2, 7 * full);
+            }
+          }
+        }
+        // the parts bolted on top
+        function drawDetail(t) {
+          const tier = tierOf(t);
+          if (!tier) return;
+          const color = TRIM[baseOf(t.type)] || "#ffd740";
+          cx.save();
+          drawKind(t, tier, color);
+          // tier 2: blinking status lights
+          if (tier >= 2)
+            for (const s of [-1, 1]) {
+              const on = Math.sin(G.t * 5 + s * 1.6 + t.id) > 0;
+              circle(s * 15, 13, 2.6, "#22202a");
+              circle(s * 15, 13, 1.6, on ? color : "#6a6670");
+              if (on) glow(s * 15, 13, 8, color, 0.7);
+            }
+          // tier 3: antenna and radar dish
+          if (tier >= 3) {
+            line(-16, -8, -22, -29, "#40434d", 2);
+            circle(-22, -30, 2.8, color, "#ffffff", 0.8);
+            glow(-22, -30, 11, color, 0.5 + Math.sin(G.t * 7 + t.id) * 0.4);
+            line(15, -9, 20, -22, "#40434d", 2);
+            cx.save();
+            cx.translate(20, -24);
+            cx.rotate(Math.sin(G.t * 1.5 + t.id) * 0.8);
+            cx.beginPath();
+            cx.ellipse(0, 0, 7, 3.5, 0, 0, Math.PI);
+            cx.fillStyle = "#dfe5ee";
+            cx.fill();
+            cx.strokeStyle = "#40434d";
+            cx.lineWidth = 1;
+            cx.stroke();
+            line(0, 1, 0, -4, "#40434d", 1);
+            circle(0, -4.5, 1.4, color);
+            cx.restore();
+          }
+          // tier 4: floating crown gem and helper drones with energy links
+          if (tier >= 4) {
+            const bob = Math.sin(G.t * 3 + t.id) * 2.5,
+              y = -36 + bob;
+            glow(0, y, 18, color, 0.8);
+            cx.beginPath();
+            cx.moveTo(0, y - 8);
+            cx.lineTo(6, y);
+            cx.lineTo(0, y + 8);
+            cx.lineTo(-6, y);
+            cx.closePath();
+            cx.fillStyle = color;
+            cx.fill();
+            cx.strokeStyle = "#ffffff";
+            cx.lineWidth = 1.5;
+            cx.stroke();
+            line(0, y - 8, 0, y + 8, "rgba(255,255,255,.7)", 0.8);
+            for (let i = 0; i < 3; i++) {
+              const a = G.t * 1.8 + (i * 6.283) / 3 + t.id,
+                x = Math.cos(a) * 34,
+                dy = Math.sin(a) * 17 - 6;
+              cx.globalAlpha = 0.45;
+              line(0, y, x, dy, color, 1);
+              cx.globalAlpha = 1;
+              circle(x, dy, 4, "#2b2740", "#ffd23f", 1.2);
+              circle(x, dy, 1.7, color);
+              line(
+                x - 6,
+                dy - 5 + Math.sin(G.t * 40 + i),
+                x + 6,
+                dy - 5 - Math.sin(G.t * 40 + i),
+                "rgba(255,255,255,.8)",
+                1,
+              );
+              glow(x, dy, 10, color, 0.45);
+            }
+          }
+          cx.restore();
+        }
         function drawPlate(t) {
           cx.fillStyle = PLATE[t.lvl - 1];
           cx.strokeStyle = "#4a2c17";
@@ -5252,6 +5472,7 @@
             cx.save();
             cx.translate(t.x, t.y);
             cx.scale(size, size);
+            drawStand(t);
             drawTower(
               cx,
               t.type,
@@ -5262,6 +5483,7 @@
               baseOf(t.type) === "toaster" ? t.cd < 0.4 : t.flash > 0,
             );
             drawParts(t);
+            drawDetail(t);
             cx.restore();
             if (t.fused) drawSparks(t);
           }
