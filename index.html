@@ -844,6 +844,7 @@
               </div>
               <div class="ctl">
                 <button id="jumpto" style="grid-column: 1 / -1">🎯 Type a wave number</button>
+                <button id="superbtn" style="grid-column: 1 / -1">🌟 Super powers: Off</button>
               </div>
             </div>
           </div>
@@ -1256,6 +1257,8 @@
           },
         };
         // TWEAK ME: TIER 5 SYNERGIES. Put two particular tier 5 gadgets close together and both get a secret bonus!
+        // Super mode always has the super powers. In Sandbox you switch them on with a button.
+        const isSuper = () => modeKey === "super" || (modeKey === "sandbox" && !!G && !!G.superOn);
         const SYN_RANGE = 300; // how close they must be
         const SYNERGIES = [
           { pair: ["pepper power", "lasertower power"], name: "Armageddon",
@@ -1291,7 +1294,7 @@
           const [type, path] = syn.pair.find((k) => k !== key).split(" ");
           return " ⭐ Put it within " + SYN_RANGE + "px of " + TIER5[type][path].name + " to make " + syn.name + "!";
         };
-        const tier5Of = (t) => (modeKey === "super" && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
+        const tier5Of = (t) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
         const maxLvl = (t) =>
           tier5Of(t) ? 5 :
           t.type === "bakery" || t.type === "annihilator" ||
@@ -1355,7 +1358,7 @@
               };
         const upNames = (t, path = t.path) => {
           const names = pathsOf(t.type)[path].up,
-            top = modeKey === "super" && TIER5[t.type] && TIER5[t.type][path];
+            top = isSuper() && TIER5[t.type] && TIER5[t.type][path];
           return top ? [...names, top.name] : names;
         };
         const KEYS = Object.keys(TT);
@@ -1573,6 +1576,73 @@
           up: ["Wide suction", "Witchcraft", "Super maelstrom"],
         };
         const BLEND_UP = [3000, 6000, 15000]; // upgrade prices
+        // TWEAK ME: the ODYSSEY. Fuse two different fully upgraded fusions (Super mode only) into one gadget that fights with BOTH.
+        const ODYSSEY_COST = 120000;
+        TT.odyssey = {
+          name: "Odyssey",
+          cost: 20000,
+          range: 150,
+          rate: 1,
+          dmg: 1,
+          orb: "#ffd740",
+          desc: "Two super fusions fighting as one!",
+          up: ["Twin Power", "Odyssey Surge", "Cosmic Fury"],
+        };
+        SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
+        const odysseyOk = (t) =>
+          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender"].includes(t.type);
+        const canOdyssey = (a, b) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
+        const odysseyPrice = (t) => cheaper(ODYSSEY_COST, t.x, t.y);
+        // the two halves of an Odyssey are hidden gadgets that stand in the same spot
+        function subsOf(t) {
+          if (!t.sub)
+            t.sub = t.parts.map((p, i) => ({ id: t.id + 0.31 * (i + 1), type: p, lvl: 3, ang: 0, cd: 0, flash: 0, spent: 0, fused: true, x: t.x, y: t.y }));
+          const L = t.lvl,
+            speed = t.path === "speed";
+          t.sub.forEach((v, i) => {
+            v.x = t.x;
+            v.y = t.y;
+            v.lvl = 3;
+            v.path = t.partPaths[i];
+            v.boostD = speed ? 1.3 + 0.2 * L : 1.8 + 0.7 * L;
+            v.boostR = speed ? 1.3 + 0.35 * L : 1;
+          });
+          return t.sub;
+        }
+        // the numbers shown for an Odyssey: the best of both halves
+        function odysseyStats(t) {
+          const [a, b] = subsOf(t).map(st),
+            out = { ...a };
+          for (const [k, v] of Object.entries(b)) {
+            if (out[k] === undefined) out[k] = v;
+            else if (typeof v === "number" && typeof out[k] === "number") out[k] = k === "rate" || k === "slow" ? Math.min(out[k], v) : Math.max(out[k], v);
+            else if (v === true) out[k] = true;
+          }
+          out.dmg = a.dmg + b.dmg;
+          out.name = TT.odyssey.name;
+          return out;
+        }
+        // both halves, side by side, with a golden ring
+        function drawOdyssey(t) {
+          const [a, b] = subsOf(t);
+          glow(0, -4, 44, "#ffd740", 0.55);
+          for (const [v, ox] of [[a, -17], [b, 17]]) {
+            cx.save();
+            cx.translate(ox, ox > 0 ? -2 : 2);
+            cx.scale(0.82, 0.82);
+            drawTower(cx, v.type, 3, v.ang, 0, 0, baseOf(v.type) === "toaster" ? v.cd < 0.4 : v.flash > 0);
+            cx.restore();
+          }
+          cx.strokeStyle = "#ffd740";
+          cx.lineWidth = 2.5;
+          cx.beginPath();
+          cx.ellipse(0, -4, 40, 20, 0, 0, 7);
+          cx.stroke();
+          for (let i = 0; i < 3; i++) {
+            const an = G.t * 2.4 + (i * 6.283) / 3;
+            sparkle(Math.cos(an) * 40, -4 + Math.sin(an) * 20, 6, "#fff4b0");
+          }
+        }
         const baseOf = (type) => TT[type].base || type;
         const mixOf = (a, b) =>
           Object.keys(TT).find(
@@ -1596,7 +1666,10 @@
           (a.type !== "blender" || b.type !== "blender" || !!thirdBlender(a, b)) &&
           ((isBigPepper(a) && isBigPepper(b)) ||
             (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
+        const canFuseAny = (a, b) => canFuse(a, b) || canOdyssey(a, b);
+        const fusePrice = (a, b) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
         function st(t) {
+          if (t.type === "odyssey" && t.parts) return odysseyStats(t);
           const b = TT[t.type],
             L = t.lvl,
             s = { ...b };
@@ -1903,6 +1976,12 @@
           for (const { syn } of synergiesOf(t)) {
             syn.up[t5Key(t)](s);
             s.synergy = syn.name;
+          }
+          if (t.boostD) {
+            s.dmg *= t.boostD;
+            s.rate /= t.boostR;
+            if (s.burn) s.burn *= t.boostD;
+            if (s.beam) s.beam *= t.boostD;
           }
           if (s.range) s.range *= MAPS[mapKey].range || 1;
           // One Cookie No More: nothing can make cookies
@@ -2870,7 +2949,7 @@
           const stats = G.tw.map((o) => [o, st(o)]),
             forges = stats.filter(([, s]) => s.forge),
             haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
-          for (const t of G.tw) {
+          for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
             const s = st(t);
             // a Fiery Forge gives nearby gadgets burning attacks
             if (!s.forge)
@@ -4196,6 +4275,7 @@
           ],
         };
         // Draws the upgrade parts a gadget has earned so far.
+        ART.odyssey = { power: [], speed: [] };
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
@@ -4204,6 +4284,13 @@
           pc.restore();
         }
         function drawTower(c, type, lvl, ang, x, y, hot) {
+          if (type === "odyssey") {
+            c.fillStyle = "#ffd740";
+            c.beginPath();
+            c.arc(x, y, 16, 0, 7);
+            c.fill();
+            return;
+          }
           if (TT[type].mix || type === "bakery") {
             drawMix(c, type, ang, x, y, hot);
             return;
@@ -6367,7 +6454,7 @@
             );
           }
           for (const t of G.tw) {
-            if (G.fusing && G.sel && canFuse(G.sel, t)) {
+            if (G.fusing && G.sel && canFuseAny(G.sel, t)) {
               cx.fillStyle = "rgba(120,255,160,.5)";
               cx.beginPath();
               cx.arc(t.x, t.y, 30, 0, 7);
@@ -6381,7 +6468,8 @@
             cx.translate(t.x, t.y);
             cx.scale(size, size);
             drawStand(t);
-            drawTower(
+            if (t.parts) drawOdyssey(t);
+            else drawTower(
               cx,
               t.type,
               t.lvl,
@@ -6397,8 +6485,8 @@
           }
           if (G.fusing && G.sel)
             for (const t of G.tw) {
-              if (!canFuse(G.sel, t)) continue;
-              const price = fuseCost(G.sel, t.type);
+              if (!canFuseAny(G.sel, t)) continue;
+              const price = fusePrice(G.sel, t);
               cx.font = "800 16px Nunito, sans-serif";
               cx.textAlign = "center";
               cx.lineWidth = 4;
@@ -6692,6 +6780,8 @@
             ? "Wave " + G.wave + " in progress"
             : "Start wave " + (G.wave + 1);
           $("jump").hidden = !endless;
+          $("superbtn").textContent = "🌟 Super powers: " + (G.superOn ? "ON" : "Off");
+          $("superbtn").setAttribute("aria-pressed", String(!!G.superOn));
           drawPeek();
           const wait = Math.ceil(G.milk || 0);
           $("milk").disabled = wait > 0 || !G.running || G.over;
@@ -6752,8 +6842,14 @@
                   ? `<p class="upn">Next: ${upNames(t)[t.lvl]}<br><small>${upDesc(t.type, t.path, t.lvl)}</small></p>`
                   : '<p class="upn">Fully upgraded</p>') +
                 `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one allowed!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
-            (t.fused
-              ? '<p class="upn">⭐ Fused super gadget!</p>'
+            (t.parts
+              ? '<p class="upn">🌌 Odyssey! Two fusions in one.</p>'
+              : t.fused
+              ? odysseyOk(t) && !G.fusing
+                ? `<p class="upn">⭐ Fused super gadget!</p><div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < odysseyPrice(t) ? "disabled" : ""}>🌌 Odyssey fuse $${odysseyPrice(t)}</button></div><p class="upn"><small>Needs another maxed fusion (a different kind).</small></p>`
+                : G.fusing
+                  ? '<p class="upn">Tap a green glowing fusion to make an Odyssey.<span class="only-mouse"> Esc cancels.</span></p>'
+                  : '<p class="upn">⭐ Fused super gadget!</p>'
               : !partners(t).length
                 ? ""
                 : G.fusing
@@ -6906,6 +7002,14 @@
         };
         for (const [type, paths] of Object.entries(TIER5))
           for (const [path, up] of Object.entries(paths)) UP_DESC[type + " " + path + " 5"] = up.desc + synNote(type + " " + path);
+        Object.assign(UP_DESC, {
+          "odyssey power 1": "Both halves hit 2.5x as hard",
+          "odyssey power 2": "Both halves hit 3.2x as hard",
+          "odyssey power 3": "Both halves hit 3.9x as hard",
+          "odyssey speed 1": "Both halves shoot 1.65x faster",
+          "odyssey speed 2": "Both halves shoot 2x faster",
+          "odyssey speed 3": "Both halves shoot 2.35x faster",
+        });
         function upDesc(type, path, i) {
           if (type === "bakery") {
             const p = PATHS[path];
@@ -6944,7 +7048,9 @@
           const ups = Object.keys(pathsOf(t.type))
             .map((k) => upList(t, k))
             .join("");
-          const fusions = t.fused
+          const fusions = t.parts
+            ? `<p>🌌 Odyssey of ${t.parts.map((k) => TT[k].name).join(" + ")}</p>`
+            : t.fused
             ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : T.mix).map((k) => TT[k].name).join(" + ")}</p>`
             : !partners(t).length
               ? "<p>This gadget can't be fused.</p>"
@@ -7022,7 +7128,7 @@
             G.fusing = false;
           }
           if (e.target.id.startsWith("up-")) upgrade(t, e.target.id.slice(3));
-          if (e.target.id === "fuse" && !t.fused && G.coins >= cheapest(t)) {
+          if (e.target.id === "fuse" && (t.fused ? odysseyOk(t) && G.coins >= odysseyPrice(t) : G.coins >= cheapest(t))) {
             G.fusing = true;
             G.place = null;
           }
@@ -7081,6 +7187,10 @@
         $("jumpto").addEventListener("click", () => {
           const answer = prompt("Which wave do you want next?", G.wave + 1);
           if (answer && answer.trim()) setNextWave(Number(answer));
+        });
+        $("superbtn").addEventListener("click", () => {
+          if (modeKey === "sandbox") G.superOn = !G.superOn;
+          lastKey = "";
         });
         $("milk").addEventListener("click", () => {
           audioInit();
@@ -7276,11 +7386,29 @@
             const a = G.sel;
             if (
               near &&
-              canFuse(a, near) &&
-              G.coins >= fuseCost(a, near.type)
+              canFuseAny(a, near) &&
+              G.coins >= fusePrice(a, near)
             ) {
-              const price = fuseCost(a, near.type);
+              const price = fusePrice(a, near);
               G.coins -= price;
+              if (!canFuse(a, near)) {
+                // Odyssey: both halves keep fighting side by side
+                a.parts = [a.type, near.type];
+                a.partPaths = [a.path || "power", near.path || "power"];
+                a.sub = null;
+                a.type = "odyssey";
+                a.cd = 0;
+                a.spent += near.spent + price;
+                a.lvl = 0;
+                a.path = undefined;
+                G.tw = G.tw.filter((x) => x !== near);
+                snd(660, 0.5, "sawtooth", 0.08, 3);
+                G.shake = 0.8;
+                celebrate(a, 120, ["#ffd740", "#ff5fd0", "#4dc3ff", "#fff"], "ODYSSEY!");
+                G.fusing = false;
+                lastKey = "";
+                return;
+              }
               const third = a.type === "blender" && near.type === "blender" && thirdBlender(a, near);
               a.type = resultOf(a, near.type);
               a.cd = 0;
