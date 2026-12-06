@@ -835,6 +835,15 @@
               ><button id="snd">Sound on</button
               ><button id="fs" hidden>Fullscreen</button>
             </div>
+            <div id="jump" hidden>
+              <div class="ctl four">
+                <button data-jump="-10">-10</button><button data-jump="-1">-1</button
+                ><button data-jump="1">+1</button><button data-jump="10">+10</button>
+              </div>
+              <div class="ctl">
+                <button id="jumpto" style="grid-column: 1 / -1">🎯 Type a wave number</button>
+              </div>
+            </div>
           </div>
           <p class="hint only-touch">
             Drag a gadget from the shop onto the counter. Tap a placed gadget
@@ -6052,6 +6061,7 @@
           go.textContent = G.running
             ? "Wave " + G.wave + " in progress"
             : "Start wave " + (G.wave + 1);
+          $("jump").hidden = !endless;
           $("spd").textContent = "⏩ " + G.speed + "x";
           $("spd").title = "Game speed";
           $("auto").setAttribute("aria-pressed", String(G.auto));
@@ -6417,6 +6427,23 @@
         $("go").addEventListener("click", () => {
           audioInit();
           startWave();
+        });
+        // Sandbox only: choose which wave comes next. Any gummies on the board are cleared away.
+        function setNextWave(n) {
+          if (modeKey !== "sandbox" || G.over || G.paused || !Number.isFinite(n)) return;
+          G.wave = Math.max(1, Math.min(999, Math.round(n))) - 1;
+          G.running = false;
+          G.en = [];
+          G.add = [];
+          G.queue = [];
+          G.pr = [];
+          G.autoT = 0;
+        }
+        for (const b of $("jump").querySelectorAll("[data-jump]"))
+          b.addEventListener("click", () => setNextWave(G.wave + 1 + Number(b.dataset.jump)));
+        $("jumpto").addEventListener("click", () => {
+          const answer = prompt("Which wave do you want next?", G.wave + 1);
+          if (answer && answer.trim()) setNextWave(Number(answer));
         });
         $("spd").addEventListener("click", () => {
           G.speed = (G.speed % 3) + 1;
