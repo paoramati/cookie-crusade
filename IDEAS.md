@@ -7,7 +7,7 @@ Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. 
 - [x] pepper shaker speed two: double shots shoots out of two cannons
 - [x] pepper shaker speed three: homing shots come back around after piercing
 - [x] pepper shaker speed four, one per round: plasma accelerator around the shaker making it shoot at record speed making a solid line of annihilation before exploding into plasma and reloading again, price 20000
-- [ ] give everything a tier four upgrade with super high price and a style similar to mine (Toast Popper, Ice Tray and Microwave done)
+- [x] give everything a tier four upgrade with super high price and a style similar to mine (Toast Popper, Ice Tray, Microwave and Blender done)
 - [x] make more gummie types
 - [x] different bosses as the rounds go on
 - [ ] add a few more unique gadgets each with their own fusions and upgrades (Fork Magnet gadget and fusions done)

@@ -1351,7 +1351,7 @@
           dmg: 0.8,
           orb: "#b45cff",
           desc: "Chops everything close",
-          up: ["Sharp blades", "Smoothie goo", "Mega blender"],
+          up: ["Sharp blades", "Smoothie goo", "Mega blender", "Pulp Apocalypse"],
         };
         // TWEAK ME: the Laser Pointer. Weak at first, scary when upgraded.
         TT.lasertower = {
@@ -1387,6 +1387,7 @@
           pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
           toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
           freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
+          blender: { power: 20000, speed: 24000 }, // Pulp Apocalypse, Cyclone Blender
           fork: { power: 11000, speed: 13000 }, // Metal Maelstrom, Magnet Scam
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
         };
@@ -1488,7 +1489,7 @@
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
           lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
-          blender: ["Turbo spin", "Wide jug", "Fruit tornado"],
+          blender: ["Turbo spin", "Wide jug", "Fruit tornado", "Cyclone Blender"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
           toaster: ["Spring loaded", "High launch", "Rapid toast", "Toast Tornado"],
@@ -2033,6 +2034,18 @@
             if (t.path === "power" && L >= 2) s.slow = 0.55; // smoothie goo is sticky
             if (t.path === "power" && L >= 3) s.dmg *= 2; // mega blender
             if (t.path === "speed" && L >= 3) s.yank = 25; // fruit tornado throws gummies back
+            // TWEAK ME: Pulp Apocalypse (Power) and Cyclone Blender (Speed).
+            if (t.path === "power" && L >= 4) {
+              s.dmg *= 2.5; // even more chopping
+              s.slow = 0.35; // very sticky
+              s.burn = s.dmg * 0.3; // boiling pulp
+              s.range = b.range * 2.2;
+            }
+            if (t.path === "speed" && L >= 4) {
+              s.rate = 0.08; // super fast spin
+              s.range = b.range * 3;
+              s.yank = 70; // throws gummies way back
+            }
           }
           // TWEAK ME: Blend-o-Tron upgrades.
           if (t.type === "megablender") {
@@ -5672,12 +5685,24 @@
                 both((s) => P("#e2453c", s * 9, -33, s * 24, -46, s * 20, -30));
                 D("#fff23d", 0, -28, 3);
               },
+              () => {
+                // pulp apocalypse: golden crown and bubbling pulp
+                B("#ffd23f", -22, -40, 44, 7);
+                [-18, -6, 6, 18].forEach((x) => P("#ffd23f", x - 5, -40, x, -54, x + 5, -40));
+                [-26, 0, 26].forEach((x, i) => D("#ff5fa2", x, 30 + wave(8 + i, 3), 7));
+                O("rgba(255,95,162,.7)", 0, 4, 38, 3);
+              },
             ],
             speed: [
               () => both((s) => L("#4db8ff", 3, s * 19, -12, s * 31, -8)),
               () => O("rgba(200,235,255,.9)", 0, -2, 27, 3),
               () =>
                 orbit(8, 40, 28, -4, 11, (x, y, i) => D(["#ff3b3b", "#ffd23f", "#7ed67e", "#ff9f2e"][i % 4], x, y, 5)),
+              () => {
+                // cyclone: whirling rings of wind
+                [30, 42, 54].forEach((r, i) => O("rgba(200,235,255,.6)", wave(10 + i * 3, 3), -4, r, 2));
+                orbit(10, 50, 38, -4, 13, (x, y, i) => D(["#4db8ff", "#fff"][i % 2], x, y, 4));
+              },
             ],
           },
           fork: {
@@ -8792,6 +8817,8 @@
           "blender speed 1": "Turbo spin: chops much faster",
           "blender speed 2": "Wide jug: bigger reach",
           "blender speed 3": "Fruit tornado: throws gummies backwards",
+          "blender power 4": "Pulp Apocalypse: giant range, monster chopping, boiling sticky pulp",
+          "blender speed 4": "Cyclone Blender: spins crazy fast, reaches far, flings gummies way back",
           "megablender blend 1": "Wide suction: drags gummies in, then launches them back",
           "megablender blend 2": "Witchcraft: popped gummies become smoothies that power up nearby gadgets",
           "megablender blend 3": "Super maelstrom: the whole map blends! Magnets make it stronger, Metal Maelstrom most",
