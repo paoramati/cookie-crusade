@@ -240,6 +240,7 @@
                 <div class="maps" id="maps" hidden></div>
                 <div class="maps modes" id="modes" hidden></div>
                 <p id="modeabout" hidden></p>
+                <div class="lb" id="lb" hidden></div>
                 <button class="big" id="cont" hidden>▶ Continue</button>
                 <button class="big" id="mb">Let's cook</button>
               </div>
@@ -446,6 +447,21 @@
           .maps.modes button[data-mode] {
             width: auto;
             padding: 6px 10px;
+          }
+          .lb {
+            display: grid;
+            gap: 4px;
+            margin: 8px auto 4px;
+            max-width: 420px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.55);
+            font-size: 14px;
+            text-align: left;
+          }
+          .lb span {
+            display: flex;
+            justify-content: space-between;
           }
           .maps button {
             width: 170px;
@@ -894,6 +910,21 @@
         try {
           Object.assign(ST, JSON.parse(localStorage.getItem(STAT_KEY) || "{}"));
         } catch (e) {}
+        // 🏆 LEADERBOARD: the highest round you cleared on each map, for each mode. Saved on this device.
+        const LB_KEY = "cookie-leaderboard";
+        let LB = {};
+        try {
+          LB = JSON.parse(localStorage.getItem(LB_KEY) || "{}") || {};
+        } catch (e) {}
+        const lbGet = (mode, map) => LB[mode + "|" + map] || 0;
+        function lbSave(mode, map, wave) {
+          if (mode === "sandbox" || wave <= lbGet(mode, map)) return false;
+          LB[mode + "|" + map] = wave;
+          try {
+            localStorage.setItem(LB_KEY, JSON.stringify(LB));
+          } catch (e) {}
+          return true;
+        }
         const saveStats = () => {
           try {
             localStorage.setItem(STAT_KEY, JSON.stringify(ST));
@@ -2622,6 +2653,8 @@
             life: 1.2,
             max: 1.2,
           });
+          if (lbSave(modeKey, mapKey, G.wave))
+            G.fx.push({ k: "big", s: "🏆 New best: wave " + G.wave, life: 1.6, max: 1.6 });
           if (G.wave > best && modeKey !== "sandbox") {
             best = G.wave;
             try {
@@ -2708,8 +2741,28 @@
           }
           loadMap(chosen);
         }
+        // The leaderboard in the main menu: the best maps for the chosen mode, highest round first.
+        function drawLeaderboard() {
+          const box = $("lb");
+          if (modeKey === "sandbox") {
+            box.hidden = true;
+            return;
+          }
+          const rows = Object.keys(MAPS)
+            .map((k) => [k, lbGet(modeKey, k)])
+            .filter((r) => r[1] > 0)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5);
+          box.hidden = false;
+          box.innerHTML =
+            "<b>🏆 Highest rounds: " + MODES[modeKey].name + "</b>" +
+            (rows.length
+              ? rows.map((r, i) => "<span>" + ["🥇", "🥈", "🥉", "4.", "5."][i] + " " + MAPS[r[0]].name + " <i>wave " + r[1] + "</i></span>").join("")
+              : "<span>No scores yet. Beat a wave to get on the board!</span>");
+        }
         function drawModeButtons() {
           const box = $("modes");
+          drawLeaderboard();
           box.innerHTML = "";
           $("modeabout").textContent = MODES[modeKey].about + starNote();
           for (const [key, m] of Object.entries(MODES)) {
@@ -2732,7 +2785,7 @@
           $("msg").classList.remove("main");
           $("cont").hidden = true;
           $("brand").hidden = $("maps").hidden = true;
-          $("modes").hidden = $("modeabout").hidden = true;
+          $("modes").hidden = $("modeabout").hidden = true; $("lb").hidden = true;
           $("mt").textContent = t;
           $("mp").textContent = p;
           $("mb").textContent = b;
