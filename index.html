@@ -14,6 +14,28 @@
     <meta property="og:title" content="Cookie Crusade: Free Tower Defense Game" />
     <meta property="og:description" content="Build kitchen gadgets, fuse them, and stop the gummies from stealing your cookies. Free in your browser." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://paoramati.github.io/cookie-crusade/" />
+    <meta property="og:image" content="https://paoramati.github.io/cookie-crusade/social.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://paoramati.github.io/cookie-crusade/social.png" />
+    <link rel="canonical" href="https://paoramati.github.io/cookie-crusade/" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Cookie Crusade",
+        "description": "A free tower defense game you play in your browser. Build kitchen gadgets, fuse them, and stop the gummies from stealing your cookies.",
+        "url": "https://paoramati.github.io/cookie-crusade/",
+        "image": "https://paoramati.github.io/cookie-crusade/social.png",
+        "genre": ["Tower defense", "Strategy"],
+        "applicationCategory": "Game",
+        "operatingSystem": "Any (web browser)",
+        "playMode": ["SinglePlayer", "CoOp"],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
     <meta name="robots" content="index, follow" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -138,6 +160,16 @@
         border-radius: 12px;
         padding: 4px 14px;
         font-weight: 800;
+      }
+      .install {
+        font: inherit;
+        font-weight: 800;
+        padding: 6px 16px;
+        border: 3px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+        cursor: pointer;
+        margin: 4px 0;
       }
       .net {
         z-index: 60;
@@ -290,6 +322,7 @@
                 <div class="maps modes" id="modes" hidden></div>
                 <p id="modeabout" hidden></p>
                 <div class="lb" id="lb" hidden></div>
+                <button id="install" class="install" type="button" hidden>📲 Install the game</button>
                 <button class="big" id="cont" hidden>▶ Continue</button>
                 <button class="big" id="mb">Let's cook</button>
               </div>
@@ -9783,6 +9816,28 @@
         });
         // ---------- install as an app: needs the service worker in sw.js.
         // Skipped on localhost and on the tailnet preview (.ts.net) so the live-reload dev server keeps working.
+        // 📲 Install button: Chrome and Android install it as an app. On iPhone it shows how.
+        {
+          let deferred = null;
+          const btn = $("install"),
+            standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone,
+            ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+          if (ios && !standalone) btn.hidden = false;
+          addEventListener("beforeinstallprompt", (e) => {
+            e.preventDefault();
+            deferred = e;
+            btn.hidden = false;
+          });
+          addEventListener("appinstalled", () => (btn.hidden = true));
+          btn.addEventListener("click", async () => {
+            if (deferred) {
+              deferred.prompt();
+              await deferred.userChoice.catch(() => {});
+              deferred = null;
+              btn.hidden = true;
+            } else alert("To install: tap the Share button, then 'Add to Home Screen'.");
+          });
+        }
         if ("serviceWorker" in navigator && location.protocol === "https:" && !location.hostname.endsWith(".ts.net"))
           addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
         // ---------- touch extras: fullscreen button, and keep the screen awake
