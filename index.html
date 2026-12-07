@@ -139,8 +139,16 @@
         padding: 4px 14px;
         font-weight: 800;
       }
+      .who {
+        border: 3px solid #3b82f6;
+        border-radius: 12px;
+        padding: 4px 14px;
+        font: inherit;
+        font-weight: 800;
+        background: #fff;
+        cursor: pointer;
+      }
       .hud b {
-        font-family: "Lilita One", sans-serif;
         font-weight: 400;
         font-size: 22px;
         margin-left: 6px;
@@ -222,6 +230,7 @@
           <div class="hud">
             <div class="l">Cookies<b id="lives">50</b></div>
             <div class="c">Coins<b id="coins">0</b></div>
+            <button id="who" class="who" type="button" hidden></button>
             <div>Wave<b id="wave">0</b></div>
             <div>Best<b id="best">0</b></div>
           </div>
@@ -1142,6 +1151,8 @@
           hard: { name: "🔥 Hard", about: "Fewer coins and cookies, tough fast gummies", coins: 400, cookies: 30, hp: 1.5, speed: 1.15 },
           one: { name: "☝️ One Cookie No More", about: "Just ONE cookie, and nothing can make more!", coins: 1400, cookies: 1, hp: 1, speed: 1 },
           sandbox: { name: "🏖️ Sandbox", about: "Endless coins and cookies. Try anything!", coins: 1e9, cookies: 999, hp: 1, speed: 1 },
+          // TWEAK ME: co-op. Two players share the board and the cookie jar, but each has their own coins.
+          coop: { name: "🤝 Co-op", about: "Two players, one board, one cookie jar! Each has their own coins. Tap the player button to switch.", coins: 450, cookies: 80, hp: 1.5, speed: 1.05 },
           super: { name: "🌟 Super", about: "Tougher gummies, but you unlock tier 5 upgrades!", coins: 450, cookies: 50, hp: 1.6, speed: 1.1 },
         };
         let modeKey = "normal";
@@ -2351,6 +2362,21 @@
             hpMul: 1,
             paused: false,
           };
+          // Co-op: two coin purses. G.coins always means the purse of whoever's turn it is.
+          if (modeKey === "coop") {
+            G.pc = [MODES.coop.coins, MODES.coop.coins];
+            G.turn = 0;
+            Object.defineProperty(G, "coins", {
+              get() {
+                return this.pc[this.turn];
+              },
+              set(v) {
+                this.pc[this.turn] = v;
+              },
+              enumerable: true,
+              configurable: true,
+            });
+          }
         }
         // ---------- audio
         let AC = null,
@@ -2443,7 +2469,7 @@
           try {
             localStorage.setItem(
               SAVE_KEY,
-              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
+              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
             );
           } catch (e) {}
         }
@@ -2641,12 +2667,12 @@
             const s = st(t);
             if (!s.roundCoins) continue;
             const coins = Math.round(s.roundCoins * moneyMult());
-            G.coins += coins;
+            payAll(coins);
             G.lives += s.roundCookies;
             G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + (s.roundCookies ? " +" + s.roundCookies + " cookies" : ""), life: 1.5, max: 1.5 });
           }
           const bonus = 40 + G.wave * 6;
-          G.coins += Math.round(bonus * moneyMult());
+          payAll(Math.round(bonus * moneyMult()));
           G.fx.push({
             k: "big",
             s: "+" + Math.round(bonus * moneyMult()) + " bonus",
@@ -2760,6 +2786,7 @@
               ? rows.map((r, i) => "<span>" + ["🥇", "🥈", "🥉", "4.", "5."][i] + " " + MAPS[r[0]].name + " <i>wave " + r[1] + "</i></span>").join("")
               : "<span>No scores yet. Beat a wave to get on the board!</span>");
         }
+        $("who").addEventListener("click", switchPlayer);
         function drawModeButtons() {
           const box = $("modes");
           drawLeaderboard();
@@ -2839,7 +2866,7 @@
               v = 60 + Math.random() * 90;
             G.fx.push({ k: "drop", star: true, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: "#fff6c2", r: 3.5, life: 0.35, max: 0.35 });
           }
-          G.coins += T.bounty * moneyMult() * (MAPS[mapKey].coins || 1);
+          payAll(T.bounty * moneyMult() * (MAPS[mapKey].coins || 1));
           for (let i = 0; i < 10; i++) {
             const a = Math.random() * 6.28,
               v = 40 + Math.random() * 120;
@@ -3242,6 +3269,25 @@
           return b;
         }
         // Sandbox never runs out. One Cookie can never get a second cookie.
+        // coins for everybody (co-op players both get paid when a gummy pops)
+        const payAll = (n) => {
+          if (G.pc) {
+            G.pc[0] += n;
+            G.pc[1] += n;
+          } else G.coins += n;
+        };
+        const PLAYER = [
+          { name: "Player 1", c: "#3b82f6", e: "🟦" },
+          { name: "Player 2", c: "#ef4444", e: "🟥" },
+        ];
+        function switchPlayer() {
+          if (!G.pc) return;
+          G.turn = 1 - G.turn;
+          G.sel = null;
+          G.place = null;
+          G.fusing = false;
+          G.fx.push({ k: "big", s: PLAYER[G.turn].e + " " + PLAYER[G.turn].name, life: 0.8, max: 0.8 });
+        }
         function modeRules() {
           if (modeKey === "sandbox") {
             G.coins = MODES.sandbox.coins;
@@ -8422,6 +8468,16 @@
             drawParts(t);
             drawDetail(t);
             cx.restore();
+            if (G.pc) {
+              // co-op: a coloured dot shows whose gadget it is
+              cx.fillStyle = PLAYER[t.owner || 0].c;
+              cx.strokeStyle = "#fff";
+              cx.lineWidth = 2;
+              cx.beginPath();
+              cx.arc(t.x + 16, t.y + 16, 6, 0, 7);
+              cx.fill();
+              cx.stroke();
+            }
             if (t.fused) drawSparks(t);
           }
           if (G.fusing && G.sel)
@@ -8705,6 +8761,12 @@
           const endless = modeKey === "sandbox";
           $("lives").textContent = endless ? "∞" : Math.max(0, G.lives);
           $("coins").textContent = endless ? "∞" : Math.floor(G.coins);
+          $("who").hidden = !G.pc;
+          if (G.pc) {
+            const w = $("who");
+            w.style.borderColor = PLAYER[G.turn].c;
+            w.textContent = PLAYER[G.turn].e + " " + PLAYER[G.turn].name + "'s turn (tap to switch) · other: $" + Math.floor(G.pc[1 - G.turn]);
+          }
           $("wave").textContent = G.wave;
           $("best").textContent = best;
           for (const b of shopBtns) {
@@ -9164,6 +9226,10 @@
           loadMap(sv.map);
           reset();
           Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, tw: sv.tw });
+          if (G.pc && Array.isArray(sv.pc)) {
+            G.pc = sv.pc;
+            G.turn = sv.turn || 0;
+          }
           G.nid = 1000 + Math.max(0, ...sv.tw.map((t) => t.id || 0));
           $("msg").hidden = true;
           G.paused = false;
@@ -9233,6 +9299,7 @@
             ang: 0,
             flash: 0,
             spent: cost,
+            owner: G.turn || 0,
           });
           snd(520, 0.1, "triangle", 0.06, 1.4);
           buzz(15);
