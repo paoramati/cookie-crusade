@@ -139,6 +139,27 @@
         padding: 4px 14px;
         font-weight: 800;
       }
+      .net {
+        z-index: 60;
+      }
+      .netcode {
+        font-family: "Lilita One", sans-serif;
+        font-size: 64px;
+        letter-spacing: 8px;
+        margin: 8px 0;
+      }
+      .netin {
+        font: inherit;
+        font-size: 40px;
+        font-weight: 800;
+        text-align: center;
+        text-transform: uppercase;
+        letter-spacing: 8px;
+        width: 220px;
+        border: 3px solid var(--line);
+        border-radius: 12px;
+        margin: 8px 0;
+      }
       .who {
         border: 3px solid #3b82f6;
         border-radius: 12px;
@@ -146,7 +167,7 @@
         font: inherit;
         font-weight: 800;
         background: #fff;
-        cursor: pointer;
+        cursor: default;
       }
       .hud b {
         font-weight: 400;
@@ -238,6 +259,25 @@
             <canvas id="cv" aria-label="Game board"></canvas>
             <div class="box pop" id="info" hidden></div>
             <button id="restart" class="restart">🔄 Restart</button>
+            <div class="msg net" id="net" hidden>
+              <div class="card">
+                <h2>🤝 Co-op</h2>
+                <div id="netchoose">
+                  <p>Play together online. One of you makes a code, the other types it in.</p>
+                  <button class="big" id="netcreate">🆕 Make a code</button>
+                  <button class="big" id="netjoinbtn">🔑 Type a code</button>
+                </div>
+                <div id="netcodebox" hidden>
+                  <div class="netcode" id="netcode">-----</div>
+                </div>
+                <div id="netjoin" hidden>
+                  <input id="netin" class="netin" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="CODE" />
+                  <button class="big" id="netgo">Join</button>
+                </div>
+                <p id="netmsg"></p>
+                <button id="netback">Back</button>
+              </div>
+            </div>
             <div class="msg" id="msg">
               <div class="card">
                 <div class="brand" id="brand" hidden>🏠 Main Menu</div>
@@ -1152,7 +1192,7 @@
           one: { name: "☝️ One Cookie No More", about: "Just ONE cookie, and nothing can make more!", coins: 1400, cookies: 1, hp: 1, speed: 1 },
           sandbox: { name: "🏖️ Sandbox", about: "Endless coins and cookies. Try anything!", coins: 1e9, cookies: 999, hp: 1, speed: 1 },
           // TWEAK ME: co-op. Two players share the board and the cookie jar, but each has their own coins.
-          coop: { name: "🤝 Co-op", about: "Two players, one board, one cookie jar! Each has their own coins. Tap the player button to switch.", coins: 450, cookies: 80, hp: 1.5, speed: 1.05 },
+          coop: { name: "🤝 Co-op", about: "Play online with a friend! One of you makes a code, the other types it in. One board, one cookie jar, your own coins each.", coins: 450, cookies: 80, hp: 1.5, speed: 1.05 },
           super: { name: "🌟 Super", about: "Tougher gummies, but you unlock tier 5 upgrades!", coins: 450, cookies: 50, hp: 1.6, speed: 1.1 },
         };
         let modeKey = "normal";
@@ -2465,7 +2505,7 @@
         // Auto-save: your base is remembered between waves, so you can close the game and come back.
         const SAVE_KEY = "cookie-crusade-save";
         function autosave() {
-          if (!G || G.running || G.over || (!G.wave && !G.tw.length)) return;
+          if (!G || G.running || G.over || (!G.wave && !G.tw.length) || modeKey === "coop") return;
           try {
             localStorage.setItem(
               SAVE_KEY,
@@ -2481,7 +2521,7 @@
         function loadSave() {
           try {
             const sv = JSON.parse(localStorage.getItem(SAVE_KEY));
-            return sv && sv.v === 1 && Array.isArray(sv.tw) && MODES[sv.mode] && MAPS[sv.map] ? sv : null;
+            return sv && sv.v === 1 && Array.isArray(sv.tw) && MODES[sv.mode] && sv.mode !== "coop" && MAPS[sv.map] ? sv : null;
           } catch (e) {
             return null;
           }
@@ -2587,6 +2627,7 @@
         const MILK_PUSH = 320; // how far gummies get washed back
         const MILK_BOSS_PUSH = 120; // bosses are heavy, so they move less
         function milkFlood() {
+          if (NET.role === "guest") return netSend({ t: "cmd", c: "milk" });
           if (G.over || G.paused || !G.running || G.milk > 0 || !G.en.length) return;
           G.milk = modeKey === "sandbox" ? 3 : MILK_WAIT;
           for (const e of G.en) {
@@ -2651,6 +2692,7 @@
               .join("");
         }
         function startWave() {
+          if (NET.role === "guest") return G.running || G.over ? 0 : netSend({ t: "cmd", c: "wave" });
           if (G.running || G.over || G.paused) return;
           G.wave++;
           if (modeKey !== "sandbox") ST.played[mapKey] = 1;
@@ -2786,7 +2828,6 @@
               ? rows.map((r, i) => "<span>" + ["🥇", "🥈", "🥉", "4.", "5."][i] + " " + MAPS[r[0]].name + " <i>wave " + r[1] + "</i></span>").join("")
               : "<span>No scores yet. Beat a wave to get on the board!</span>");
         }
-        $("who").addEventListener("click", switchPlayer);
         function drawModeButtons() {
           const box = $("modes");
           drawLeaderboard();
@@ -2808,7 +2849,227 @@
             box.appendChild(b);
           }
         }
+        // ---------- ONLINE CO-OP. Two browsers talk straight to each other (WebRTC).
+        // The host runs the whole game. The guest sends what they want to do and sees the host's game.
+        // To meet, they swap a few lines of text through the free ntfy.sh message board, under the secret code.
+        const NET = { role: null, ch: null, pc: null, es: null, acc: 0, last: 0 };
+        const me = () => (NET.role === "guest" ? 1 : 0);
+        const NTFY = "https://ntfy.sh/";
+        const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] };
+        const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I to mix up
+        const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
+        const topic = (code, end) => NTFY + "cookiecrusade-" + code.toLowerCase() + "-" + end;
+        const netSend = (m) => {
+          if (NET.ch && NET.ch.readyState === "open" && NET.ch.bufferedAmount < 400000) NET.ch.send(JSON.stringify(m));
+        };
+        const netStatus = (txt) => ($("netmsg").textContent = txt);
+        function netClose() {
+          try { NET.ch && NET.ch.close(); } catch (e) {}
+          try { NET.pc && NET.pc.close(); } catch (e) {}
+          try { NET.es && NET.es.close(); } catch (e) {}
+          NET.role = NET.ch = NET.pc = NET.es = null;
+          NET.ready = false;
+        }
+        const waitIce = (pc) =>
+          new Promise((done) => {
+            if (pc.iceGatheringState === "complete") return done();
+            pc.addEventListener("icegatheringstatechange", () => pc.iceGatheringState === "complete" && done());
+            setTimeout(done, 4000);
+          });
+        function netWire(ch) {
+          NET.ch = ch;
+          ch.onopen = () => {
+            NET.ready = true;
+            $("net").hidden = true;
+            $("msg").hidden = true;
+            if (NET.role === "host") {
+              netSend({ t: "hello", map: mapKey });
+              G.turn = 0;
+              G.paused = false;
+            }
+          };
+          ch.onmessage = (ev) => {
+            let m;
+            try { m = JSON.parse(ev.data); } catch (e) { return; }
+            if (m.t === "hello" && NET.role === "guest") {
+              modeKey = "coop";
+              loadMap(m.map);
+              reset();
+              G.turn = 1;
+              lastKey = "";
+              G.paused = false;
+            }
+            if (m.t === "s" && NET.role === "guest") netApply(m);
+            if (m.t === "cmd" && NET.role === "host") netCmd(m);
+            if (m.t === "show" && NET.role === "guest") {
+              show(...m.a);
+              if (m.over) G.over = true;
+            }
+          };
+          ch.onclose = () => {
+            if (!NET.role) return;
+            const wasGuest = NET.role === "guest";
+            netClose();
+            if (wasGuest) {
+              show("Connection lost", "Your friend left the game.", "Back to menu");
+              G.over = true;
+            } else G.fx.push({ k: "big", s: "Your friend left", life: 2, max: 2 });
+          };
+        }
+        async function netHost() {
+          const code = makeCode();
+          NET.role = "host";
+          $("netcode").textContent = code;
+          netStatus("Making your game...");
+          try {
+            const pc = (NET.pc = new RTCPeerConnection(ICE));
+            netWire(pc.createDataChannel("cc"));
+            await pc.setLocalDescription(await pc.createOffer());
+            await waitIce(pc);
+            const r = await fetch(topic(code, "o"), { method: "POST", body: JSON.stringify(pc.localDescription) });
+            if (!r.ok) throw new Error("post " + r.status);
+            netStatus("Tell your friend this code, then wait here...");
+            const es = (NET.es = new EventSource(topic(code, "a") + "/sse"));
+            es.onmessage = async (ev) => {
+              const m = JSON.parse(ev.data);
+              if (m.event !== "message") return;
+              es.close();
+              await pc.setRemoteDescription(JSON.parse(m.message));
+              netStatus("Friend found! Connecting...");
+            };
+          } catch (e) {
+            netClose();
+            netStatus("Could not make a game. Check the internet and try again.");
+          }
+        }
+        async function netJoin(code) {
+          code = code.trim().toUpperCase();
+          if (code.length !== 5) return netStatus("Codes have 5 letters or numbers.");
+          NET.role = "guest";
+          netStatus("Looking for the game...");
+          try {
+            const r = await fetch(topic(code, "o") + "/json?poll=1&since=all");
+            const lines = (await r.text()).split("\n").filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.event === "message");
+            if (!lines.length) {
+              netClose();
+              return netStatus("No game with that code. Check it and try again.");
+            }
+            const pc = (NET.pc = new RTCPeerConnection(ICE));
+            pc.ondatachannel = (e) => netWire(e.channel);
+            await pc.setRemoteDescription(JSON.parse(lines[lines.length - 1].message));
+            await pc.setLocalDescription(await pc.createAnswer());
+            await waitIce(pc);
+            await fetch(topic(code, "a"), { method: "POST", body: JSON.stringify(pc.localDescription) });
+            netStatus("Connecting to your friend...");
+            setTimeout(() => {
+              if (NET.role === "guest" && !NET.ready) {
+                netClose();
+                netStatus("Could not connect. Ask your friend to make a new code.");
+              }
+            }, 25000);
+          } catch (e) {
+            netClose();
+            netStatus("Could not join. Check the code and the internet.");
+          }
+        }
+        // host: do what the guest asked, using the guest's coins
+        function netCmd(m) {
+          const keep = [G.turn, G.sel, G.place, G.fusing];
+          G.turn = 1;
+          try {
+            const t = G.tw.find((x) => x.id === m.id);
+            if (m.c === "place" && TT[m.type]) tryPlace(m.type, m.x, m.y);
+            else if (m.c === "up" && t) upgrade(t, m.path);
+            else if (m.c === "sell" && t && t.owner === 1) {
+              G.coins += Math.round(t.spent * 0.7);
+              G.tw = G.tw.filter((x) => x !== t);
+              if (keep[1] === t) keep[1] = null;
+            } else if (m.c === "aim" && t && AIMS.includes(m.v)) t.target = m.v;
+            else if (m.c === "wave") startWave();
+            else if (m.c === "milk") milkFlood();
+          } finally {
+            [G.turn, G.sel, G.place, G.fusing] = keep;
+          }
+        }
+        // host: tell the guest what the game looks like (15 times a second)
+        function netSnap() {
+          const drop = (k, v) => (v instanceof Set || (k === "target" && typeof v === "object") || k === "sub" ? undefined : v);
+          const base = { t: "s", pc: G.pc, lives: G.lives, wave: G.wave, running: G.running, over: G.over, won: G.won, milk: G.milk, hpMul: G.hpMul, lost: G.lost || 0, speed: G.speed, auto: G.auto, tw: G.tw, en: G.en };
+          try {
+            netSend(JSON.parse(JSON.stringify({ ...base, pr: G.pr }, drop)));
+          } catch (e) {
+            try {
+              netSend(JSON.parse(JSON.stringify(base, drop)));
+            } catch (e2) {}
+          }
+        }
+        // guest: take the host's picture of the game
+        function netApply(m) {
+          const now = performance.now(),
+            gap = Math.max(0.03, (now - NET.last) / 1000),
+            old = new Map(G.en.map((e) => [e.id, e]));
+          NET.last = now;
+          for (const e of m.en) {
+            const o = old.get(e.id);
+            e.v = o ? Math.max(-400, Math.min(400, (e.d - o.d) / gap)) : 0;
+          }
+          const selId = G.sel && G.sel.id;
+          for (const k of ["pc", "lives", "wave", "running", "over", "won", "milk", "hpMul", "lost", "speed", "auto", "tw", "en", "pr"]) if (m[k] !== undefined) G[k] = m[k];
+          G.pr = m.pr || [];
+          G.sel = selId === undefined ? null : G.tw.find((t) => t.id === selId) || null;
+        }
+        // guest: move things smoothly between the host's pictures
+        function netGuestTick(dt) {
+          G.t += dt;
+          if (G.shake > 0) G.shake -= dt;
+          for (const e of G.en) {
+            if (!e.v || e.dead) continue;
+            e.d += e.v * dt;
+            [e.x, e.y] = posAt(e.d);
+          }
+          for (const t of G.tw) {
+            if (t.cd > 0) t.cd -= dt;
+            if (t.flash > 0) t.flash -= dt;
+          }
+          for (const f of G.fx) {
+            f.life -= dt;
+            if (f.vx !== undefined) {
+              f.x += f.vx * dt;
+              f.y += f.vy * dt;
+            }
+          }
+          G.fx = G.fx.filter((f) => f.life > 0);
+        }
+        function netLobby() {
+          $("netchoose").hidden = false;
+          $("netjoin").hidden = true;
+          $("netcodebox").hidden = true;
+          netStatus("");
+          $("net").hidden = false;
+        }
+        $("netcreate").addEventListener("click", () => {
+          audioInit();
+          $("netchoose").hidden = true;
+          $("netcodebox").hidden = false;
+          netHost();
+        });
+        $("netjoinbtn").addEventListener("click", () => {
+          $("netchoose").hidden = true;
+          $("netjoin").hidden = false;
+          netStatus("Type the 5 letter code from your friend.");
+          $("netin").focus();
+        });
+        $("netgo").addEventListener("click", () => {
+          audioInit();
+          netJoin($("netin").value);
+        });
+        $("netin").addEventListener("keydown", (e) => e.key === "Enter" && $("netgo").click());
+        $("netback").addEventListener("click", () => {
+          netClose();
+          $("net").hidden = true;
+        });
         function show(t, p, b) {
+          if (NET.role === "host" && NET.ready) netSend({ t: "show", a: [t, p, b], over: !!G.over });
           $("msg").classList.remove("main");
           $("cont").hidden = true;
           $("brand").hidden = $("maps").hidden = true;
@@ -3280,14 +3541,6 @@
           { name: "Player 1", c: "#3b82f6", e: "🟦" },
           { name: "Player 2", c: "#ef4444", e: "🟥" },
         ];
-        function switchPlayer() {
-          if (!G.pc) return;
-          G.turn = 1 - G.turn;
-          G.sel = null;
-          G.place = null;
-          G.fusing = false;
-          G.fx.push({ k: "big", s: PLAYER[G.turn].e + " " + PLAYER[G.turn].name, life: 0.8, max: 0.8 });
-        }
         function modeRules() {
           if (modeKey === "sandbox") {
             G.coins = MODES.sandbox.coins;
@@ -8764,8 +9017,8 @@
           $("who").hidden = !G.pc;
           if (G.pc) {
             const w = $("who");
-            w.style.borderColor = PLAYER[G.turn].c;
-            w.textContent = PLAYER[G.turn].e + " " + PLAYER[G.turn].name + "'s turn (tap to switch) · other: $" + Math.floor(G.pc[1 - G.turn]);
+            w.style.borderColor = PLAYER[me()].c;
+            w.textContent = PLAYER[me()].e + " You are " + PLAYER[me()].name + " · friend has $" + Math.floor(G.pc[1 - me()]);
           }
           $("wave").textContent = G.wave;
           $("best").textContent = best;
@@ -9110,6 +9363,10 @@
         });
         const noCookies = (path) => modeKey === "one" && path === "cookie";
         function upgrade(t, path) {
+          if (NET.role === "guest") {
+            if (t.lvl < maxLvl(t) && !castleTaken(t) && G.coins >= upCost(t) && !noCookies(path || t.path)) netSend({ t: "cmd", c: "up", id: t.id, path });
+            return;
+          }
           if (noCookies(path || t.path)) return;
           if (t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < upCost(t)) return;
           if (needsPath(t)) {
@@ -9130,7 +9387,11 @@
           if (!t) return;
           if (e.target.id === "up") upgrade(t);
           if (e.target.id === "more") openMenu(t);
-          if (e.target.id === "aim") t.target = AIMS[(AIMS.indexOf(t.target || "first") + 1) % AIMS.length];
+          if (e.target.id === "aim") {
+            t.target = AIMS[(AIMS.indexOf(t.target || "first") + 1) % AIMS.length];
+            if (NET.role === "guest") netSend({ t: "cmd", c: "aim", id: t.id, v: t.target });
+          }
+          if (e.target.id === "fuse" && NET.role === "guest") return; // only the host can fuse for now
           if (e.target.id === "closep") {
             G.sel = null;
             G.fusing = false;
@@ -9149,6 +9410,15 @@
             }
             sellArm = null;
             buzz(15);
+            if (G.pc && (t.owner || 0) !== me()) {
+              G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "Not your gadget", life: 1, max: 1 });
+              return;
+            }
+            if (NET.role === "guest") {
+              netSend({ t: "cmd", c: "sell", id: t.id });
+              G.sel = null;
+              return;
+            }
             G.coins += Math.round(t.spent * 0.7);
             G.tw = G.tw.filter((x) => x !== t);
             G.sel = null;
@@ -9171,6 +9441,7 @@
           restartArm = 0;
           b.textContent = "🔄 Restart";
           b.blur();
+          netClose();
           reset();
           lastKey = "";
           mainMenu();
@@ -9208,9 +9479,11 @@
           if (e.key === "m" || e.key === "M") milkFlood();
         });
         $("spd").addEventListener("click", () => {
+          if (NET.role === "guest") return;
           G.speed = (G.speed % 3) + 1;
         });
         $("auto").addEventListener("click", () => {
+          if (NET.role === "guest") return;
           G.auto = !G.auto;
           if (G.auto && !G.running) G.autoT = 0.6;
         });
@@ -9237,8 +9510,10 @@
         });
         $("mb").addEventListener("click", () => {
           audioInit();
+          if (modeKey === "coop" && !NET.role && !G.over && !G.wave && $("msg").classList.contains("main")) return netLobby();
           $("msg").hidden = true;
           if (G.over) {
+            netClose();
             reset();
             lastKey = "";
             mainMenu(); // pick a map for the next game
@@ -9274,6 +9549,12 @@
         function tryPlace(type, x, y, keep, say) {
           const T = TT[type];
           const cost = cheaper(T.cost, x, y);
+          if (NET.role === "guest" && valid(x, y) && G.coins >= cost) {
+            netSend({ t: "cmd", c: "place", type, x, y });
+            G.place = keep && G.coins >= T.cost ? G.place : null;
+            G.sel = null;
+            return true;
+          }
           if (!valid(x, y) || G.coins < cost) {
             snd(120, 0.08, "square", 0.03);
             buzz([20, 40, 20]);
@@ -9542,7 +9823,13 @@
         function loop(n) {
           const dt = Math.min(0.05, (n - last) / 1000);
           last = n;
-          if (!G.paused) for (let i = 0; i < G.speed; i++) update(dt);
+          if (NET.role === "guest") {
+            if (!G.paused) netGuestTick(dt);
+          } else if (!G.paused) for (let i = 0; i < G.speed; i++) update(dt);
+          if (NET.role === "host" && NET.ready && (NET.acc += dt) >= 0.066) {
+            NET.acc = 0;
+            netSnap();
+          }
           render();
           ui();
           requestAnimationFrame(loop);
