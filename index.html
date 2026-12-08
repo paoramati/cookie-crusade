@@ -3558,7 +3558,10 @@
           }
           return found;
         }
+        // TWEAK ME: the Laser Pointer was too strong, so every laser hit does 30% less. 1 means no nerf.
+        const LASER_NERF = 0.7;
         function laserHit(e, s, dmg) {
+          dmg *= LASER_NERF;
           if (s.slow) chill(e, s.slow);
           if (s.stunChance && !power(e, "noslow") && !(e.stunCd > 0) && Math.random() < s.stunChance) {
             e.stunT = 0.8;
@@ -9262,7 +9265,7 @@
           isBigPepper(t) ? ["pepper"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
-          "●".repeat(t.lvl + 1) + "○".repeat(maxLvl(t) - t.lvl);
+          "●".repeat(Math.min(t.lvl, maxLvl(t))) + "○".repeat(Math.max(0, maxLvl(t) - t.lvl));
         // One list of upgrades for the big menu. The Bakery shows one list per path.
         function upList(t, path) {
           const locked = t.path && t.path !== path;
