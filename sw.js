@@ -1,8 +1,8 @@
 // Lets Cookie Crusade install and keep working offline.
 // Network first: you always get the newest game when online, and the saved copy when not.
 // If something looks stale after an update, change CACHE to a new name.
-const CACHE = "cookie-crusade-v1";
-const FILES = ["./", "index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png"];
+const CACHE = "cookie-crusade-v2";
+const FILES = ["./", "index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon-180.png", "social.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
