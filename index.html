@@ -1563,6 +1563,94 @@
           { pair: ["fork power", "lasertower speed"], name: "Singularity",
             up: { "fork power": (s) => { s.every = 5; s.pullHurt = 0.1; }, "lasertower speed": (s) => { s.dmg = 28; s.directions = 40; } } },
         ];
+        // TWEAK ME: COMBOS, like Plants vs Zombies Fusion! There are three ways to switch one on:
+        //   🤝 BUDDIES: two particular gadgets (upgraded at least once) close together each get a bonus.
+        //   👥 SQUADS: three or more of the SAME gadget close together all shoot faster.
+        //   💥 REACTIONS: a gummy hit by two things at once (burning + slowed, and so on) blows up. No placing needed!
+        const BUDDY_RANGE = 170; // how close buddies must be
+        const SQUAD_RANGE = 220; // how close a squad must be
+        const BUDDIES = [
+          { pair: ["pepper", "toaster"], name: "Breakfast Club", icon: "🥞", note: "Pepper shots +25% damage, toast splash +20%", up: { pepper: (s) => (s.dmg *= 1.25), toaster: (s) => (s.splash = (s.splash || 0) * 1.2) } },
+          { pair: ["pepper", "freezer"], name: "Chilli Ice Cream", icon: "🍨", note: "Pepper shots chill gummies, Ice Tray hits 50% harder", up: { pepper: (s) => (s.slow = Math.min(s.slow || 1, 0.7)), freezer: (s) => (s.dmg *= 1.5) } },
+          { pair: ["toaster", "micro"], name: "Toasty Oven", icon: "🔥", note: "Toast sets gummies on fire, Microwave shoots 15% faster", up: { toaster: (s) => (s.burn = Math.max(s.burn || 0, s.dmg * 0.3)), micro: (s) => (s.rate *= 0.85) } },
+          { pair: ["freezer", "micro"], name: "Frozen Dinner", icon: "🍱", note: "Microwave +25% damage, Ice Tray +15% range", up: { micro: (s) => (s.dmg *= 1.25), freezer: (s) => (s.range *= 1.15) } },
+          { pair: ["toaster", "freezer"], name: "Frosted Toast", icon: "🍞", note: "Toast hits 30% harder, Ice Tray freezes a bit more", up: { toaster: (s) => (s.dmg *= 1.3), freezer: (s) => (s.slow = (s.slow || 0.6) * 0.85) } },
+          { pair: ["fork", "bakery"], name: "Piggy Bank", icon: "🐷", note: "Fork grabs 50% more coins, Bakery bakes 25% more", up: { fork: (s) => (s.steal *= 1.5), bakery: (s) => (s.income = (s.income || 0) * 1.25) } },
+          { pair: ["fork", "lasertower"], name: "Magnet Beam", icon: "🧲", note: "Laser hits 30% harder, Fork yanks 1 more gummy", up: { lasertower: (s) => (s.dmg *= 1.3), fork: (s) => (s.pulls += 1) } },
+          { pair: ["blender", "freezer"], name: "Slushie", icon: "🥤", note: "Blender slows gummies, Ice Tray +50% damage", up: { blender: (s) => (s.slow = Math.min(s.slow || 1, 0.5)), freezer: (s) => (s.dmg *= 1.5) } },
+          { pair: ["blender", "bakery"], name: "Smoothie Bar", icon: "🍓", note: "Blender +20% damage, Bakery bakes 30% more", up: { blender: (s) => (s.dmg *= 1.2), bakery: (s) => (s.income = (s.income || 0) * 1.3) } },
+          { pair: ["toaster", "bakery"], name: "Fresh Batch", icon: "🥖", note: "Toast hits 25% harder, Bakery bakes 25% more", up: { toaster: (s) => (s.dmg *= 1.25), bakery: (s) => (s.income = (s.income || 0) * 1.25) } },
+          { pair: ["pepper", "lasertower"], name: "Sniper Nest", icon: "🎯", note: "Both see 25% further", up: { pepper: (s) => (s.range *= 1.25), lasertower: (s) => (s.range *= 1.25) } },
+          { pair: ["micro", "lasertower"], name: "Power Surge", icon: "⚡", note: "Both shoot 15% faster", up: { micro: (s) => (s.rate *= 0.85), lasertower: (s) => (s.rate *= 0.85) } },
+        ];
+        // base gadgets only (not fusions): the ones that can be buddies and squads
+        const comboOk = (t) => !t.parts && !TT[t.type].mix && t.lvl >= 1 && t.x !== undefined;
+        // who is buddies with who right now (looked at again a couple of times a second)
+        function combosOf(t) {
+          if (!G || !comboOk(t)) return { buddies: [], squad: 0 };
+          if (!G.cmb || G.cmbAt < G.t - 0.4 || G.cmbN !== G.tw.length) {
+            G.cmb = new Map();
+            G.cmbAt = G.t;
+            G.cmbN = G.tw.length;
+          }
+          let c = G.cmb.get(t.id);
+          if (!c) {
+            c = { buddies: [], squad: 0 };
+            for (const o of G.tw) {
+              if (o === t || !comboOk(o)) continue;
+              const d = Math.hypot(o.x - t.x, o.y - t.y);
+              if (d <= BUDDY_RANGE) {
+                const b = BUDDIES.find((b) => b.pair.includes(t.type) && b.pair.includes(o.type) && t.type !== o.type);
+                if (b && !c.buddies.some((x) => x.b === b)) c.buddies.push({ b, other: o });
+              }
+              if (o.type === t.type && d <= SQUAD_RANGE) c.squad++;
+            }
+            c.squad = c.squad >= 2 ? Math.min(c.squad + 1, 5) : 0; // 3 or more of the same gadget
+            G.cmb.set(t.id, c);
+          }
+          return c;
+        }
+        // the combos shown in the gadget popup: the ones that are on, and ideas for the ones that could be
+        function comboNote(t) {
+          if (t.parts || TT[t.type].mix) return "";
+          const c = combosOf(t),
+            on = c.buddies.map(({ b, other }) => `<p class="upn">${b.icon} <b>${b.name}</b> with ${TT[other.type].name}<br><small>${b.note}</small></p>`);
+          if (c.squad) on.push(`<p class="upn">👥 <b>Squad of ${c.squad}</b><br><small>All ${TT[t.type].name}s nearby shoot ${Math.round((1 - Math.max(0.7, 1 - 0.08 * (c.squad - 1))) * 100)}% faster</small></p>`);
+          if (on.length) return on.join("");
+          const ideas = BUDDIES.filter((b) => b.pair.includes(t.type)).map((b) => TT[b.pair.find((k) => k !== t.type)].name + " (" + b.name + ")");
+          return t.lvl < 1 ? "" : `<p class="hint">🤝 Combo ideas: put it within a few steps of ${ideas.join(", ")}, or 3 ${TT[t.type].name}s together.</p>`;
+        }
+        function applyCombos(t, s) {
+          const c = combosOf(t);
+          for (const { b } of c.buddies) if (b.up[t.type]) b.up[t.type](s);
+          if (c.squad && s.rate) s.rate *= Math.max(0.7, 1 - 0.08 * (c.squad - 1)); // 3 = 16% faster, 5 = 30% faster
+        }
+        // 💥 REACTIONS: two things on one gummy at the same time
+        const REACTIONS = [
+          { name: "STEAM!", color: "#e8f8ff", has: (e) => e.burnT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 55; s.pct = 0.05; } },
+          { name: "TOXIC BLAZE!", color: "#8dff2f", has: (e) => e.burnT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 70; s.pct = 0.07; } },
+          { name: "FLASH FRY!", color: "#ffb02e", has: (e) => e.burnT > 0 && e.stunT > 0, fx: (e, s) => { s.pay = 4; s.pct = 0.06; } },
+          { name: "CRYO ROT!", color: "#7df9ff", has: (e) => e.toxT > 0 && e.slowT > 0, fx: (e, s) => { s.setback = 60; s.pct = 0.04; } },
+        ];
+        function reactions(e) {
+          if (e.dead || e.reactCd > G.t) return;
+          const r = REACTIONS.find((x) => x.has(e));
+          if (!r) return;
+          e.reactCd = G.t + 2.5;
+          const s = {};
+          r.fx(e, s);
+          const boss = ET[e.type].boss;
+          const dmg = Math.max(e.max * s.pct * (boss ? 0.4 : 1), 6 * G.hpMul);
+          G.fx.push({ k: "ring", x: e.x, y: e.y, r: s.splash || 40, c: "255,255,255", life: 0.4, max: 0.4 });
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 18, s: r.name, life: 0.9, max: 0.9 });
+          if (s.splash) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) hit(o, dmg * 0.5);
+          if (s.pay) G.coins += s.pay * moneyMult();
+          if (s.setback && !power(e, "noslow")) {
+            e.d = Math.max(0, e.d - s.setback);
+            [e.x, e.y] = posAt(e.d);
+          }
+          hit(e, dmg);
+        }
         const t5Key = (t) => t.type + " " + t.path;
         // which synergies are switched on for this gadget right now
         function synergiesOf(t) {
@@ -3629,6 +3717,7 @@
               f = 0;
             }
             if (e.flash > 0) e.flash -= dt;
+            reactions(e);
             if (e.toxT > 0) {
               e.toxT -= dt;
               if (!(e.shieldT > 0)) e.hp -= e.toxD * dt;
@@ -3740,6 +3829,7 @@
           for (const o of G.tw) if (o.parts) odyTick(o, dt);
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
             const s = st(t);
+            applyCombos(t, s);
             AIM = t.target || "first";
             // a Fiery Forge gives nearby gadgets burning attacks
             if (!s.forge)
@@ -8751,6 +8841,27 @@
             drawParts(t);
             drawDetail(t);
             cx.restore();
+            // combo links: a glowing line joins gadgets that are buddies
+            if (comboOk(t))
+              for (const { b, other } of combosOf(t).buddies) {
+                if (other.id < t.id) continue;
+                cx.save();
+                cx.globalAlpha = G.sel === t || G.sel === other ? 0.9 : 0.35;
+                cx.strokeStyle = "#ffd23f";
+                cx.lineWidth = 3;
+                cx.setLineDash([8, 6]);
+                cx.lineDashOffset = -G.t * 20;
+                cx.beginPath();
+                cx.moveTo(t.x, t.y);
+                cx.lineTo(other.x, other.y);
+                cx.stroke();
+                cx.setLineDash([]);
+                cx.globalAlpha = 1;
+                cx.font = "18px sans-serif";
+                cx.textAlign = "center";
+                cx.fillText(b.icon, (t.x + other.x) / 2, (t.y + other.y) / 2 + 6);
+                cx.restore();
+              }
             if (G.pc) {
               // co-op: a coloured dot shows whose gadget it is
               cx.fillStyle = PLAYER[t.owner || 0].c;
@@ -9142,6 +9253,7 @@
                 : G.fusing
                   ? '<p class="upn">Tap a green glowing gadget to fuse.<span class="only-mouse"> Esc cancels.</span></p>'
                   : `<div class="row" style="margin-top:8px"><button id="fuse" ${G.coins < cheapest(t) ? "disabled" : ""}>Fuse from $${cheapest(t)}</button></div>`) +
+            comboNote(t) +
             (t.type === "bakery" ? "" : `<div class="row" style="margin-top:8px"><button id="aim">🎯 Aim: ${AIM_NAMES[t.target || "first"]}</button></div>`) +
             '<p class="hint only-mouse">Double-tap the gadget for the full menu.</p>' +
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
