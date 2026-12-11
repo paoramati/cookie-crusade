@@ -2236,42 +2236,76 @@
         }
         // both halves, side by side, with a golden ring
         function drawSunCore(t) {
-          const pulse = Math.sin(G.t * 4) * 2;
-          glow(0, -4, 60 + pulse * 2, "#ff8a1f", 0.7);
-          // flame tongues around the sun
-          for (let i = 0; i < 12; i++) {
-            const an = G.t * 0.8 + (i * Math.PI) / 6,
-              r = 26 + Math.sin(G.t * 6 + i * 2) * 5;
+          const pulse = Math.sin(G.t * 4) * 2,
+            OUT = "#5a1d05"; // thick dark outline, like the cartoon plants
+          glow(0, -4, 60 + pulse * 2, "#ff8a1f", 0.6);
+          // chunky flame petals with outlines
+          cx.lineJoin = "round";
+          cx.lineWidth = 3;
+          cx.strokeStyle = OUT;
+          for (let i = 0; i < 10; i++) {
+            const an = G.t * 0.8 + (i * Math.PI) / 5,
+              r = 31 + Math.sin(G.t * 6 + i * 2) * 4;
             cx.fillStyle = i % 2 ? "#ff5a1f" : "#ffa31f";
             cx.beginPath();
-            cx.moveTo(Math.cos(an - 0.22) * 20, -4 + Math.sin(an - 0.22) * 20);
+            cx.moveTo(Math.cos(an - 0.3) * 19, -4 + Math.sin(an - 0.3) * 19);
             cx.lineTo(Math.cos(an) * r, -4 + Math.sin(an) * r);
-            cx.lineTo(Math.cos(an + 0.22) * 20, -4 + Math.sin(an + 0.22) * 20);
+            cx.lineTo(Math.cos(an + 0.3) * 19, -4 + Math.sin(an + 0.3) * 19);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+          }
+          // round face with a gradient and a shiny highlight
+          const g = cx.createRadialGradient(-6, -12, 2, 0, -4, 24 + pulse * 0.4);
+          g.addColorStop(0, "#fff2a0");
+          g.addColorStop(0.5, "#ffc73f");
+          g.addColorStop(1, "#ff7a1f");
+          cx.fillStyle = g;
+          cx.lineWidth = 3.5;
+          cx.beginPath();
+          cx.arc(0, -4, 22 + pulse * 0.4, 0, 7);
+          cx.fill();
+          cx.stroke();
+          cx.fillStyle = "rgba(255,255,255,.7)";
+          cx.beginPath();
+          cx.ellipse(-9, -15, 5, 3, -0.6, 0, 7);
+          cx.fill();
+          // rosy cheeks
+          cx.fillStyle = "rgba(255,70,50,.55)";
+          cx.beginPath();
+          cx.arc(-13, 2, 4, 0, 7);
+          cx.arc(13, 2, 4, 0, 7);
+          cx.fill();
+          // big googly eyes that look around
+          const lx = Math.cos(G.t * 1.5) * 1.5;
+          for (const ex of [-7, 7]) {
+            cx.fillStyle = "#fff";
+            cx.lineWidth = 2;
+            cx.beginPath();
+            cx.ellipse(ex, -8, 5.5, 6.5, 0, 0, 7);
+            cx.fill();
+            cx.stroke();
+            cx.fillStyle = "#1c0a02";
+            cx.beginPath();
+            cx.arc(ex + lx, -7, 2.8, 0, 7);
+            cx.fill();
+            cx.fillStyle = "#fff";
+            cx.beginPath();
+            cx.arc(ex + lx - 1, -8.5, 1.1, 0, 7);
             cx.fill();
           }
-          cx.fillStyle = "#ff7a1f";
-          cx.beginPath();
-          cx.arc(0, -4, 21 + pulse * 0.5, 0, 7);
-          cx.fill();
-          cx.fillStyle = "#ffc73f";
-          cx.beginPath();
-          cx.arc(0, -4, 14, 0, 7);
-          cx.fill();
-          cx.fillStyle = "#fff4b0";
-          cx.beginPath();
-          cx.arc(-3, -7, 7, 0, 7);
-          cx.fill();
-          // happy face
-          cx.fillStyle = "#7a2a0a";
-          cx.beginPath();
-          cx.arc(-5, -6, 2, 0, 7);
-          cx.arc(5, -6, 2, 0, 7);
-          cx.fill();
-          cx.strokeStyle = "#7a2a0a";
+          // big open smile
+          cx.fillStyle = "#7a1f0a";
           cx.lineWidth = 2;
           cx.beginPath();
-          cx.arc(0, -3, 6, 0.2, Math.PI - 0.2);
+          cx.arc(0, 1, 7, 0.1, Math.PI - 0.1);
+          cx.closePath();
+          cx.fill();
           cx.stroke();
+          cx.fillStyle = "#ff8a8a";
+          cx.beginPath();
+          cx.ellipse(0, 7, 3.5, 2, 0, 0, 7);
+          cx.fill();
         }
         function drawOdyssey(t) {
           if (odyRecipe(t)?.own === "sun") return drawSunCore(t);
