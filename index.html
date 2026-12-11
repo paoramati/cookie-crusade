@@ -2618,6 +2618,7 @@
         // TWEAK ME: difficulty. Bigger numbers = harder.
         const HARD_HP = 1.3; // gummy toughness
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
+        const LATE_GROWTH = 0.01; // BTD6 style round scaling: after wave 20 toughness climbs faster and faster
         const SUPER_GROWTH = 0.35; // Super mode: extra toughness every wave after wave 30
         const HARD_SPEED = 1.2; // gummy speed
         const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
@@ -2775,29 +2776,35 @@
         function makeWave(n) {
           const q = [];
           let t = 0;
-          const gap = Math.max(0.22, 0.85 - n * 0.025);
+          // TWEAK ME: late waves squeeze together. gap = seconds between gummies, it keeps shrinking every wave.
+          const gap = Math.max(0.09, 0.85 * Math.pow(0.95, n));
+          // weak gummies fade out: full until wave "start", gone by wave "end" (like BTD6, the weak ones stop showing up)
+          const fade = (start, end) => (n <= start ? 1 : n >= end ? 0 : (end - n) / (end - start));
+          const boost = n >= 20 ? 1.3 : 1; // the monster gummies come in bigger crowds late
           const add = (type, c, g = gap) => {
+            c = Math.round(c);
+            if (c <= 0) return;
             for (let i = 0; i < c; i++) {
               q.push({ type, at: t });
               t += g;
             }
-            t += 0.6;
+            t += Math.max(0.15, 0.6 - n * 0.015); // pause between groups shrinks too
           };
-          add("red", 6 + n * 2);
-          if (n >= 3) add("orange", Math.floor(n * 1.2), gap * 0.7);
-          if (n >= 4) add("zoom", Math.floor(n * 0.7), gap * 0.6);
-          if (n >= 5) add("green", Math.floor((n - 3) * 1.3));
-          if (n >= 6) add("sour", Math.floor((n - 4) * 0.7));
+          add("red", (6 + n * 2) * fade(8, 18));
+          if (n >= 3) add("orange", Math.floor(n * 1.2) * fade(14, 26), gap * 0.7);
+          if (n >= 4) add("zoom", Math.floor(n * 0.7) * fade(18, 32), gap * 0.6);
+          if (n >= 5) add("green", Math.floor((n - 3) * 1.3) * fade(22, 36));
+          if (n >= 6) add("sour", Math.floor((n - 4) * 0.7) * fade(26, 42));
           if (n >= 9) add("bear", Math.floor((n - 7) * 0.4), gap * 2);
           if (n >= 11) add("rainbow", Math.floor((n - 9) * 0.6));
           if (n >= 8) add("purple", Math.floor((n - 6) * 0.9));
           if (n >= 12) add("jaw", Math.floor((n - 10) * 0.6), gap * 1.6);
-          if (n >= 15) add("red", n * 2, gap * 0.35);
+          if (n >= 15) add("jaw", Math.floor(n * 0.4), gap * 0.7); // tough armoured crowds instead of lonely reds
           // monster gummies for the late game
-          if (n >= 16) add("iron", Math.floor((n - 14) * 0.5), 0.9);
-          if (n >= 18) add("flash", Math.floor((n - 16) * 0.8), 0.35);
-          if (n >= 21) add("mama", Math.floor((n - 19) * 0.35), 1.4);
-          if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35), 1.4);
+          if (n >= 16) add("iron", Math.floor((n - 14) * 0.5 * boost), Math.min(0.9, gap * 2));
+          if (n >= 18) add("flash", Math.floor((n - 16) * 0.8 * boost), Math.min(0.35, gap));
+          if (n >= 21) add("mama", Math.floor((n - 19) * 0.35 * boost), Math.min(1.4, gap * 3));
+          if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35 * boost), Math.min(1.4, gap * 3));
           if (n === 50 && isSuper()) add("omega", 1, 3);
           if (n % 10 === 0) add(BOSSES[(n / 10 - 1) % BOSSES.length], n / 10, 3);
           if (modeKey === "super" || modeKey === "sandbox") {
@@ -3005,7 +3012,7 @@
           if (G.running || G.over || G.paused) return;
           G.wave++;
           if (modeKey !== "sandbox") ST.played[mapKey] = 1;
-          G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
+          G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + Math.pow(Math.max(0, G.wave - 20), 2) * LATE_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
           G.queue = makeWave(G.wave);
           G.spawnT = 0;
           G.running = true;
