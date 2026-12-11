@@ -324,6 +324,7 @@
                   <span class="only-mouse">Pick a gadget, tap the counter to place it, then start wave 1.</span><span class="only-touch">Pick a gadget, drag it onto the counter, then start wave 1.</span>
                 </p>
                 <div class="homebtns" id="home" hidden>
+                  <p id="bank" class="bank"></p>
                   <button class="big" id="hplay">▶ Play</button>
                   <button class="big" id="hcoop">🤝 Online co-op</button>
                   <button id="hhow">❓ How to play</button>
@@ -529,6 +530,7 @@
           }
           .homebtns { display: grid; gap: 10px; margin: 8px auto 14px; max-width: 340px; }
           .homebtns[hidden] { display: none; }
+          .bank { margin: 0; text-align: center; font-weight: 800; font-size: 1.3em; }
           #pickback { margin-top: 10px; }
           .maps {
             display: flex;
@@ -1047,7 +1049,7 @@
         // Every path should end at [905, 110], where the cookie jar is.
         // Progress that unlocks new maps. It is remembered on this computer.
         const STAT_KEY = "cookie-stats";
-        const ST = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {} };
+        const ST = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {}, bank: 0, done: {} };
         try {
           Object.assign(ST, JSON.parse(localStorage.getItem(STAT_KEY) || "{}"));
         } catch (e) {}
@@ -1071,6 +1073,33 @@
             localStorage.setItem(STAT_KEY, JSON.stringify(ST));
           } catch (e) {}
         };
+        // TWEAK ME: the COOKIE BANK. You win money for clearing wave 30 (and wave 50 in Super mode).
+        // Harder maps pay more, harder modes pay more, and winning the same thing again pays less. Sandbox pays nothing.
+        const WIN_PAY = { clear: 200, super: 500 }; // starting prize for each kind of win
+        const MODE_PAY = { easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, sandbox: 0 }; // harder mode = bigger number
+        const REPEAT_PAY = 0.5; // each time you repeat the same win, the prize is multiplied by this
+        const MIN_PAY = 0.1; // ...but it never drops below this share of the prize
+        function mapPay(key) {
+          const m = MAPS[key],
+            level = m.level || "";
+          let x = (m.hp || 1) * Math.max(1, m.speed || 1) / Math.sqrt(m.coins || 1);
+          if (level.startsWith("Easy")) x *= 0.8;
+          if (level.startsWith("Hard")) x *= 1.3;
+          return Math.max(0.6, x);
+        }
+        // pay for a win and say how much. Returns the coins won (0 in Sandbox).
+        function payWin(kind) {
+          const pay = MODE_PAY[modeKey];
+          if (!pay || G.pc && NET.role === "guest") return 0;
+          const id = modeKey + "|" + mapKey + "|" + kind,
+            times = ST.done[id] || 0,
+            amount = Math.max(1, Math.round(WIN_PAY[kind] * mapPay(mapKey) * pay * Math.max(MIN_PAY, Math.pow(REPEAT_PAY, times))));
+          ST.done[id] = times + 1;
+          ST.bank = (ST.bank || 0) + amount;
+          saveStats();
+          return amount;
+        }
+        const bankNote = (n, times) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");
         const superStars = () => {
           try {
             return +localStorage.getItem("cookie-stars-super") || 0;
@@ -2960,14 +2989,16 @@
     if (stars > (+localStorage.getItem("cookie-stars-super") || 0)) localStorage.setItem("cookie-stars-super", stars);
   } catch (e) {}
   checkUnlocks();
-  show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + " Want to keep going?", "Keep going");
+  const prize = payWin("super");
+  show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + bankNote(prize) + " Want to keep going?", "Keep going");
             return;
           }
           if (G.wave === 30 && !G.won) {
             G.won = true;
+            const prize = payWin("clear");
             show(
               "Wave 30 cleared",
-              "The cookie jar is safe. Waves keep getting nastier from here. Keep going?",
+              "The cookie jar is safe." + bankNote(prize) + " Waves keep getting nastier from here. Keep going?",
               "Keep going",
             );
             return;
@@ -2983,6 +3014,7 @@
           $("mb").hidden = true;
           $("msg").classList.add("home");
           $("home").hidden = false;
+          $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank || 0);
           refreshContinue();
         }
         // Step two: pick a map and a mode.
