@@ -2270,42 +2270,35 @@
           cx.beginPath();
           cx.ellipse(-9, -15, 5, 3, -0.6, 0, 7);
           cx.fill();
-          // rosy cheeks
-          cx.fillStyle = "rgba(255,70,50,.55)";
-          cx.beginPath();
-          cx.arc(-13, 2, 4, 0, 7);
-          cx.arc(13, 2, 4, 0, 7);
-          cx.fill();
-          // big googly eyes that look around
-          const lx = Math.cos(G.t * 1.5) * 1.5;
+          // serious face: no cheeks, glowing slanted eyes, a stern frown
           for (const ex of [-7, 7]) {
-            cx.fillStyle = "#fff";
-            cx.lineWidth = 2;
-            cx.beginPath();
-            cx.ellipse(ex, -8, 5.5, 6.5, 0, 0, 7);
-            cx.fill();
-            cx.stroke();
             cx.fillStyle = "#1c0a02";
             cx.beginPath();
-            cx.arc(ex + lx, -7, 2.8, 0, 7);
+            cx.moveTo(ex - 6 * Math.sign(ex), -10);
+            cx.lineTo(ex + 6 * Math.sign(ex), -5);
+            cx.lineTo(ex - 6 * Math.sign(ex), -4);
+            cx.closePath();
             cx.fill();
-            cx.fillStyle = "#fff";
+            cx.fillStyle = "#ffe14a";
             cx.beginPath();
-            cx.arc(ex + lx - 1, -8.5, 1.1, 0, 7);
+            cx.arc(ex - 1 * Math.sign(ex), -6.5, 1.6, 0, 7);
             cx.fill();
           }
-          // big open smile
-          cx.fillStyle = "#7a1f0a";
-          cx.lineWidth = 2;
+          // angry eyebrows
+          cx.strokeStyle = OUT;
+          cx.lineWidth = 3;
           cx.beginPath();
-          cx.arc(0, 1, 7, 0.1, Math.PI - 0.1);
-          cx.closePath();
-          cx.fill();
+          cx.moveTo(-13, -14);
+          cx.lineTo(-2, -9);
+          cx.moveTo(13, -14);
+          cx.lineTo(2, -9);
           cx.stroke();
-          cx.fillStyle = "#ff8a8a";
+          // stern frown
+          cx.lineWidth = 2.5;
           cx.beginPath();
-          cx.ellipse(0, 7, 3.5, 2, 0, 0, 7);
-          cx.fill();
+          cx.moveTo(-6, 8);
+          cx.quadraticCurveTo(0, 2, 6, 8);
+          cx.stroke();
         }
         function drawOdyssey(t) {
           if (odyRecipe(t)?.own === "sun") return drawSunCore(t);
