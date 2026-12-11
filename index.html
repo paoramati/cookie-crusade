@@ -8457,6 +8457,87 @@
           ],
         };
         OWN_BEHIND.fork = FORK_BEHIND;
+        // LASER TOWER: its own upgrade looks (red cannons and crystals, mirrors and prisms)
+        const RAINBOW = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
+        function prism(x, y, r, rot, color) {
+          const p = (k) => [x + Math.cos(rot + k * 2.094) * r, y + Math.sin(rot + k * 2.094) * r];
+          shape(color, p(0), p(1), p(2));
+        }
+        function mirror(x, y, w, rot) {
+          cx.save();
+          cx.translate(x, y);
+          cx.rotate(rot);
+          box("#d8fbff", -w, -2.5, w * 2, 5, 1.5);
+          cx.restore();
+        }
+        const LASER_BEHIND = {
+          // Power: red crystals and heavy cannons
+          power: [
+            () => {
+              for (const s of [-1, 1]) {
+                box("#4a4f5a", s * 27 - 5, -6, 10, 22, 3);
+                box("#ff2b4e", s * 27 - 3, -12, 6, 8, 2);
+              }
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                shape("#ff2b4e", [s * 30, 12], [s * 24, -18], [s * 30, -34], [s * 36, -18]);
+                shape("#ff9aad", [s * 30, 12], [s * 24, -18], [s * 30, -34]);
+              }
+            },
+            (t) => {
+              glow(0, -22, 52, "#ff2b4e", 0.65);
+              for (let i = 0; i < 2; i++) {
+                cx.beginPath();
+                cx.arc(0, -20, 30 + i * 9, G.t * (i ? -1.5 : 1.5), G.t * (i ? -1.5 : 1.5) + 4.4);
+                cx.strokeStyle = i ? "#ffffff" : "#ff2b4e";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 3 + t.id) * 4;
+              for (const s of [-1, 1]) {
+                shape("#7a0f26", [s * 12, -6], [s * 30, -56 - flap], [s * 66, -46 - flap], [s * 50, -28], [s * 60, -8], [s * 30, -10]);
+                shape("#ff2b4e", [s * 18, -10], [s * 32, -46 - flap], [s * 52, -40 - flap], [s * 40, -24]);
+                line(s * 12, -6, s * 66, -46 - flap, "#ffd0d8", 2);
+                glow(s * 62, -46 - flap, 12, "#ff2b4e", 0.8);
+              }
+            },
+          ],
+          // Speed: mirrors, bouncing beams and prisms
+          speed: [
+            () => {
+              for (const s of [-1, 1]) mirror(s * 28, 4, 9, s * 0.7);
+            },
+            (t) => {
+              for (const s of [-1, 1]) mirror(s * 34, -6, 9, s * 0.7);
+              cx.beginPath();
+              [[-34, -6], [0, -34], [34, -6], [0, 22], [-34, -6]].forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y)));
+              cx.strokeStyle = "rgba(77,200,255," + (0.5 + Math.sin(G.t * 12) * 0.3) + ")";
+              cx.lineWidth = 2;
+              cx.stroke();
+            },
+            (t) => {
+              for (let i = 0; i < 3; i++) {
+                const a = G.t * 2.2 + i * 2.1 + t.id;
+                prism(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 7, a * 2, RAINBOW[(i * 2) % 6]);
+              }
+            },
+            (t) => {
+              glow(0, -22, 55, "#ffffff", 0.4);
+              for (const s of [-1, 1]) {
+                prism(s * 46, -34, 22, G.t * 0.8 * s, "rgba(220,245,255,.9)");
+                prism(s * 46, -34, 12, -G.t * 1.2 * s, "#ffffff");
+              }
+              for (let i = 0; i < 6; i++) {
+                const a = -2.6 + i * 0.4 + Math.sin(G.t * 2 + i) * 0.1;
+                line(0, -20, Math.cos(a) * 66, -20 + Math.sin(a) * 44, RAINBOW[i], 2);
+              }
+            },
+          ],
+        };
+        OWN_BEHIND.lasertower = LASER_BEHIND;
         // the base the gadget stands on: its shape and colour show which path it is on
         function drawStand(t) {
           const tier = tierOf(t);
