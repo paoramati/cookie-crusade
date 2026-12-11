@@ -652,12 +652,26 @@
           .msg.main.home #mp {
             display: block;
           }
+          .msg.main.home {
+            background: linear-gradient(160deg, #ffd9a0, #ff9a6b 55%, #e2453c);
+            padding: 0;
+          }
           .msg.main.home .card {
-            max-width: 620px;
-            padding: 36px 32px 32px;
+            width: 100%;
+            max-width: none;
+            height: 100%;
+            max-height: none;
+            border-radius: 0;
+            box-shadow: none;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
           }
           .msg.main.home h2 {
-            font-size: 56px;
+            font-size: clamp(44px, 9vw, 110px);
             margin-bottom: 8px;
           }
           .msg.main.home #mp {
@@ -665,8 +679,9 @@
             margin-bottom: 18px;
           }
           .msg.main.home .homebtns {
-            max-width: 480px;
-            gap: 16px;
+            width: min(560px, 90%);
+            max-width: none;
+            gap: 18px;
           }
           .msg.main.home .homebtns button {
             font-size: 28px;
