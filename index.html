@@ -8450,6 +8450,153 @@
           ],
         };
         OWN_BEHIND.micro = MICRO_BEHIND;
+        // BLENDER: its own upgrade looks (spinning blades, whirlwinds, smoothies, fruit)
+        function bladeFan(x, y, r, spin, color) {
+          for (let i = 0; i < 4; i++) {
+            const a = spin + (i * Math.PI) / 2;
+            shape(color, [x, y], [x + Math.cos(a - 0.35) * r, y + Math.sin(a - 0.35) * r * 0.5], [x + Math.cos(a + 0.25) * r, y + Math.sin(a + 0.25) * r * 0.5]);
+          }
+          circle(x, y, r * 0.18, "#4a2c6b");
+        }
+        function smoothie(x, y, w, h, color, straw = "#ffffff") {
+          line(x + w * 0.3, y - h, x + w * 0.7, y - h - 8, straw, 2.5);
+          shape("rgba(230,240,255,.9)", [x - w, y - h], [x + w, y - h], [x + w * 0.7, y], [x - w * 0.7, y]);
+          shape(color, [x - w * 0.9, y - h * 0.7], [x + w * 0.9, y - h * 0.7], [x + w * 0.68, y - 1], [x - w * 0.68, y - 1]);
+        }
+        const FRUIT = ["#ff3b5c", "#ffe14d", "#4d6bff", "#7be04a"];
+        const fruit = (x, y, r, i) => circle(x, y, r, FRUIT[i % 4], "rgba(35,22,25,.7)", 0.8);
+        const BLEND_BEHIND = {
+          // Power: giant spinning blades
+          power: [
+            () => {
+              for (const s of [-1, 1]) bladeFan(s * 27, 8, 11, G.t * 8 * s, "#cfd5dc");
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                line(s * 32, 12, s * 32, -22, "#8a8f98", 4);
+                bladeFan(s * 32, -24, 15, G.t * 9 * s, "#e6ebf2");
+              }
+            },
+            (t) => {
+              glow(0, -26, 55, "#c77dff", 0.65);
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.ellipse(0, -8 - i * 14, 34 - i * 6, 9 - i, 0, 0, 7);
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#c77dff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+            },
+            (t) => {
+              for (const s of [-1, 1]) {
+                glow(s * 44, -36, 30, "#c77dff", 0.6);
+                bladeFan(s * 44, -36, 30, G.t * 7 * s, "#e6ebf2");
+                bladeFan(s * 44, -36, 20, -G.t * 9 * s, "#c77dff");
+                line(s * 12, -6, s * 44, -36, "#4a2c6b", 3);
+              }
+            },
+          ],
+          // Speed: a whirling smoothie vortex
+          speed: [
+            () => {
+              for (const s of [-1, 1]) {
+                cx.beginPath();
+                cx.arc(s * 28, 6, 9, G.t * 6, G.t * 6 + 4.5);
+                cx.strokeStyle = "#e8d4ff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+            },
+            () => {
+              for (let i = 0; i < 2; i++) {
+                cx.beginPath();
+                for (let k = 0; k < 30; k++) {
+                  const a = k * 0.3 + G.t * 4 + i * 3.14,
+                    r = 8 + k * 1.3;
+                  k ? cx.lineTo(Math.cos(a) * r, 6 + Math.sin(a) * r * 0.35) : cx.moveTo(Math.cos(a) * r, 6 + Math.sin(a) * r * 0.35);
+                }
+                cx.strokeStyle = i ? "#ffffff" : "#c77dff";
+                cx.lineWidth = 2.5;
+                cx.stroke();
+              }
+            },
+            (t) => {
+              for (let i = 0; i < 4; i++) {
+                const a = G.t * 2.8 + i * 1.57 + t.id;
+                fruit(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 6, i);
+              }
+            },
+            (t) => {
+              glow(0, -20, 52, "#e08aff", 0.6);
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.ellipse(0, -18 - i * 6, 52 - i * 10, 18 - i * 3, G.t * (2 + i), 0, 7);
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#c77dff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+              for (let i = 0; i < 6; i++) {
+                const a = -G.t * 3 + i * 1.047;
+                fruit(Math.cos(a) * 52, -18 + Math.sin(a) * 18, 5, i);
+              }
+            },
+          ],
+          // Coins: golden smoothies
+          coin: [
+            () => {
+              for (const s of [-1, 1]) {
+                smoothie(s * 28, 14, 8, 17, "#ffd000");
+                coinDisc(s * 28, 6, 3.5);
+              }
+            },
+            () => {
+              for (const s of [-1, 1])
+                for (let i = 0; i < 2; i++) {
+                  smoothie(s * (30 + i * 9), 14, 7, 20 - i * 4, "#ffd000");
+                  coinDisc(s * (30 + i * 9), 6, 3);
+                }
+            },
+            () => {
+              smoothie(0, 4, 24, 46, "#ffd000");
+              coinDisc(0, -22, 12);
+            },
+            (t) => {
+              glow(0, -24, 55, "#ffd000", 0.6);
+              for (let i = 0; i < 5; i++) {
+                const a = G.t * 1.2 + (i * 6.283) / 5 + t.id,
+                  x = Math.cos(a) * 50,
+                  y = -8 + Math.sin(a) * 28;
+                smoothie(x, y, 6, 14, "#ffd000");
+                coinDisc(x, y - 6, 3);
+              }
+            },
+          ],
+          // Cookies: a smoothie bar
+          cookie: [
+            () => {
+              for (const s of [-1, 1]) smoothie(s * 28, 14, 8, 17, s < 0 ? "#ff8fc0" : "#8fd4ff", "#ff3b5c");
+            },
+            () => {
+              for (const s of [-1, 1]) for (let i = 0; i < 3; i++) fruit(s * (26 + (i % 2) * 8), 12 - i * 10, 7, i + (s > 0 ? 1 : 0));
+            },
+            () => {
+              smoothie(0, 2, 24, 46, "#ff8fc0", "#ffffff");
+              fruit(14, -44, 6, 0);
+              shape("#ffdd55", [-20, -44], [20, -44], [0, -60]);
+            },
+            (t) => {
+              glow(0, -22, 55, "#ffd1e8", 0.6);
+              for (let i = 0; i < 6; i++) {
+                const a = G.t * 1.3 + (i * 6.283) / 6 + t.id,
+                  x = Math.cos(a) * 49,
+                  y = -14 + Math.sin(a) * 28;
+                if (i % 2) fruit(x, y, 6, i);
+                else cookieDisc(x, y, 6);
+              }
+            },
+          ],
+        };
+        OWN_BEHIND.blender = BLEND_BEHIND;
         // the base the gadget stands on: its shape and colour show which path it is on
         function drawStand(t) {
           const tier = tierOf(t);
