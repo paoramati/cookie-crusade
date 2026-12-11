@@ -294,6 +294,15 @@
             <canvas id="cv" aria-label="Game board"></canvas>
             <div class="box pop" id="info" hidden></div>
             <button id="restart" class="restart">🔄 Restart</button>
+            <div class="tree" id="tree" hidden>
+              <div class="treehead">
+                <b>🌳 Skill Tree</b>
+                <span id="treebank"></span>
+                <button id="treeclose" type="button">✖ Close</button>
+              </div>
+              <svg id="treesvg" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg>
+              <div class="treeinfo" id="treeinfo">Tap a skill to see what it does.</div>
+            </div>
             <div class="msg net" id="net" hidden>
               <div class="card">
                 <h2>🤝 Co-op</h2>
@@ -325,6 +334,7 @@
                 </p>
                 <div class="homebtns" id="home" hidden>
                   <p id="bank" class="bank"></p>
+                  <button class="big" id="htree">🌳 Skill tree</button>
                   <button class="big" id="hplay">▶ Play</button>
                   <button class="big" id="hcoop">🤝 Online co-op</button>
                   <button id="hhow">❓ How to play</button>
@@ -530,6 +540,16 @@
           }
           .homebtns { display: grid; gap: 10px; margin: 8px auto 14px; max-width: 340px; }
           .homebtns[hidden] { display: none; }
+          .tree { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; color: #e9e6ff; background: radial-gradient(ellipse at 50% 100%, #3a2a6e, #14102b 70%); }
+          .tree[hidden] { display: none; }
+          .treehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: 1.4em; }
+          .treehead button { font-size: 0.7em; }
+          #treesvg { flex: 1; min-height: 0; width: 100%; }
+          .treeinfo { padding: 10px 16px 16px; text-align: center; min-height: 84px; font-size: 1.05em; }
+          .treeinfo button { margin-left: 8px; font-size: 1em; }
+          .tnode { cursor: pointer; }
+          .tnode.avail circle.ring { animation: tpulse 1.2s ease-in-out infinite; }
+          @keyframes tpulse { 50% { stroke-opacity: 0.25; } }
           .bank { margin: 0; text-align: center; font-weight: 800; font-size: 1.3em; }
           #pickback { margin-top: 10px; }
           .maps {
@@ -1049,7 +1069,7 @@
         // Every path should end at [905, 110], where the cookie jar is.
         // Progress that unlocks new maps. It is remembered on this computer.
         const STAT_KEY = "cookie-stats";
-        const ST = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {}, bank: 0, done: {} };
+        const ST = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {}, bank: 0, done: {}, skills: {} };
         try {
           Object.assign(ST, JSON.parse(localStorage.getItem(STAT_KEY) || "{}"));
         } catch (e) {}
@@ -1100,6 +1120,51 @@
           return amount;
         }
         const bankNote = (n, times) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");
+        // 🌳 SKILL TREE. Spend your cookie bank money on permanent powers.
+        // TWEAK ME: each path is a row of skills. You must buy them in order, bottom to top.
+        // perk names: startCoins, startCookies, money (extra coins from gummies), restock (cookies after each wave),
+        // dmg, range (0.1 = 10% more), discount (cheaper gadgets), milk (shorter Milk Flood wait), sell (better sell price)
+        const SKILL_PATHS = [
+          { id: "eco", name: "💰 Money", color: "#ffd740", nodes: [
+            { name: "Pocket Change", icon: "🪙", cost: 100, desc: "Start every game with 50 more coins", perk: { startCoins: 50 } },
+            { name: "Tip Jar", icon: "🫙", cost: 200, desc: "Gummies drop 5% more coins", perk: { money: 0.05 } },
+            { name: "Big Savings", icon: "🐷", cost: 400, desc: "Start every game with 100 more coins", perk: { startCoins: 100 } },
+            { name: "Golden Bounty", icon: "🏅", cost: 800, desc: "Gummies drop 10% more coins", perk: { money: 0.1 } },
+            { name: "Cookie Tycoon", icon: "👑", cost: 1600, desc: "Start with 250 more coins and gummies drop 10% more", perk: { startCoins: 250, money: 0.1 } },
+          ] },
+          { id: "jar", name: "🍪 Jar", color: "#ff7a59", nodes: [
+            { name: "Extra Cookies", icon: "🍪", cost: 100, desc: "Start with 5 more cookies", perk: { startCookies: 5 } },
+            { name: "Bigger Jar", icon: "🫙", cost: 200, desc: "Start with 10 more cookies", perk: { startCookies: 10 } },
+            { name: "Cookie Guard", icon: "🛡️", cost: 400, desc: "Start with 15 more cookies", perk: { startCookies: 15 } },
+            { name: "Fresh Batch", icon: "🥐", cost: 800, desc: "Get 1 cookie back after every wave", perk: { restock: 1 } },
+            { name: "Jar of Plenty", icon: "🏺", cost: 1600, desc: "Start with 25 more cookies and get 1 more after every wave", perk: { startCookies: 25, restock: 1 } },
+          ] },
+          { id: "atk", name: "⚔️ Power", color: "#ff4f6d", nodes: [
+            { name: "Sharp Tools", icon: "🔪", cost: 100, desc: "All gadgets hit 5% harder", perk: { dmg: 0.05 } },
+            { name: "Long Reach", icon: "🔭", cost: 200, desc: "All gadgets reach 5% further", perk: { range: 0.05 } },
+            { name: "Extra Spicy", icon: "🌶️", cost: 400, desc: "All gadgets hit 10% harder", perk: { dmg: 0.1 } },
+            { name: "Eagle Eye", icon: "🦅", cost: 800, desc: "All gadgets reach 10% further", perk: { range: 0.1 } },
+            { name: "Master Chef", icon: "👨‍🍳", cost: 1600, desc: "All gadgets hit 15% harder", perk: { dmg: 0.15 } },
+          ] },
+          { id: "smt", name: "🧠 Smart", color: "#4db8ff", nodes: [
+            { name: "Haggler", icon: "🏷️", cost: 100, desc: "Gadgets cost 5% less", perk: { discount: 0.05 } },
+            { name: "Quick Milk", icon: "🥛", cost: 200, desc: "Milk Flood comes back 30% sooner", perk: { milk: 0.3 } },
+            { name: "Good Resale", icon: "💱", cost: 400, desc: "Selling gives back 80% instead of 70%", perk: { sell: 0.1 } },
+            { name: "Bulk Deal", icon: "📦", cost: 800, desc: "Gadgets cost another 5% less", perk: { discount: 0.05 } },
+            { name: "Milk Master", icon: "🧪", cost: 1600, desc: "Milk Flood 30% sooner again, sell back 90%, gadgets 5% cheaper", perk: { milk: 0.3, sell: 0.1, discount: 0.05 } },
+          ] },
+        ];
+        let PERKS = {};
+        const perk = (k) => PERKS[k] || 0;
+        function rebuildPerks() {
+          PERKS = {};
+          for (const p of SKILL_PATHS)
+            p.nodes.forEach((n, i) => {
+              if (ST.skills[p.id + i]) for (const [k, v] of Object.entries(n.perk)) PERKS[k] = (PERKS[k] || 0) + v;
+            });
+        }
+        rebuildPerks();
+        const sellRate = () => 0.7 + perk("sell");
         const superStars = () => {
           try {
             return +localStorage.getItem("cookie-stars-super") || 0;
@@ -2540,7 +2605,8 @@
             if (s.burn) s.burn *= t.boostD;
             if (s.beam) s.beam *= t.boostD;
           }
-          if (s.range) s.range *= MAPS[mapKey].range || 1;
+          if (s.range) s.range *= (MAPS[mapKey].range || 1) * (1 + perk("range"));
+          if (s.dmg) s.dmg *= 1 + perk("dmg");
           // One Cookie No More: nothing can make cookies
           if (modeKey === "one") {
             delete s.cookies;
@@ -2590,11 +2656,11 @@
             if (s.discount && (s.global || Math.hypot(o.x - x, o.y - y) <= s.range))
               off = Math.max(off, s.discount);
           }
-          return Math.round(price * (1 - off));
+          return Math.round(price * Math.max(0.4, 1 - off - perk("discount")));
         }
         // Extra money from the best Forge.
         const moneyMult = () =>
-          (1 + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
+          (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
         const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : priceOf(t.type, type), t.x, t.y);
         const upCost = (t) =>
@@ -2619,8 +2685,8 @@
           ptr = null;
         function reset() {
           G = {
-            coins: MODES[modeKey].coins,
-            lives: MODES[modeKey].cookies,
+            coins: MODES[modeKey].coins + (modeKey === "sandbox" ? 0 : perk("startCoins")),
+            lives: MODES[modeKey].cookies + (modeKey === "sandbox" ? 0 : perk("startCookies")),
             wave: 0,
             running: false,
             queue: [],
@@ -2647,7 +2713,7 @@
           };
           // Co-op: two coin purses. G.coins always means the purse of whoever's turn it is.
           if (coopOn) {
-            G.pc = [MODES[modeKey].coins, MODES[modeKey].coins];
+            G.pc = [G.coins, G.coins];
             G.turn = 0;
             Object.defineProperty(G, "coins", {
               get() {
@@ -2872,7 +2938,7 @@
         function milkFlood() {
           if (NET.role === "guest") return netSend({ t: "cmd", c: "milk" });
           if (G.over || G.paused || !G.running || G.milk > 0 || !G.en.length) return;
-          G.milk = modeKey === "sandbox" ? 3 : MILK_WAIT;
+          G.milk = modeKey === "sandbox" ? 3 : MILK_WAIT * (1 - perk("milk"));
           for (const e of G.en) {
             const heavy = ET[e.type].boss;
             e.d = Math.max(0, e.d - (heavy ? MILK_BOSS_PUSH : MILK_PUSH));
@@ -2956,6 +3022,7 @@
             G.lives += s.roundCookies;
             G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + (s.roundCookies ? " +" + s.roundCookies + " cookies" : ""), life: 1.5, max: 1.5 });
           }
+          if (modeKey !== "one" && modeKey !== "sandbox") G.lives += perk("restock");
           const bonus = 40 + G.wave * 6;
           payAll(Math.round(bonus * moneyMult()));
           G.fx.push({
@@ -3240,7 +3307,7 @@
             if (m.c === "place" && TT[m.type]) tryPlace(m.type, m.x, m.y);
             else if (m.c === "up" && t) upgrade(t, m.path);
             else if (m.c === "sell" && t && t.owner === 1) {
-              G.coins += Math.round(t.spent * 0.7);
+              G.coins += Math.round(t.spent * sellRate());
               G.tw = G.tw.filter((x) => x !== t);
               if (keep[1] === t) keep[1] = null;
             } else if (m.c === "aim" && t && AIMS.includes(m.v)) t.target = m.v;
@@ -9481,7 +9548,7 @@
           const s = st(t),
             T = TT[t.type],
             c = upCost(t),
-            sv = Math.round(t.spent * 0.7);
+            sv = Math.round(t.spent * sellRate());
           info.innerHTML =
             `<div class="ih"><b>${T.name}</b><span class="pips">${pips(t)}</span></div>${statList(s)}` +
             (needsPath(t)
@@ -9828,7 +9895,7 @@
               G.sel = null;
               return;
             }
-            G.coins += Math.round(t.spent * 0.7);
+            G.coins += Math.round(t.spent * sellRate());
             G.tw = G.tw.filter((x) => x !== t);
             G.sel = null;
             snd(300, 0.1, "square", 0.04, 0.6);
@@ -9900,6 +9967,85 @@
         $("snd").addEventListener("click", () => {
           audioInit();
           mute = !mute;
+        });
+        // ---------- the skill tree screen
+        let treePick = null;
+        const SVGNS = "http://www.w3.org/2000/svg";
+        const svgEl = (tag, attrs, parent, text) => {
+          const e = document.createElementNS(SVGNS, tag);
+          for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+          if (text !== undefined) e.textContent = text;
+          if (parent) parent.appendChild(e);
+          return e;
+        };
+        const skillState = (p, i) => (ST.skills[p.id + i] ? "owned" : i === 0 || ST.skills[p.id + (i - 1)] ? "avail" : "locked");
+        function drawTree() {
+          const svg = $("treesvg");
+          svg.innerHTML = "";
+          $("treebank").textContent = "🏦 $" + Math.floor(ST.bank || 0);
+          const rx = 500, ry = 570;
+          SKILL_PATHS.forEach((p, pi) => {
+            const x = 130 + pi * 247,
+              ys = [450, 350, 250, 150, 60];
+            svgEl("text", { x, y: 24, fill: p.color, "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, svg, p.name);
+            let px = rx, py = ry;
+            p.nodes.forEach((n, i) => {
+              const y = ys[i],
+                on = skillState(p, i) !== "locked" ,
+                bright = i === 0 || ST.skills[p.id + (i - 1)];
+              const line = svgEl("path", { d: i === 0 ? `M${px},${py} Q${px},${y + 60} ${x},${y}` : `M${px},${py} L${x},${y}`, fill: "none", stroke: bright ? p.color : "#4a4468", "stroke-width": bright ? 5 : 3, opacity: bright ? 0.9 : 0.6 }, svg);
+              px = x;
+              py = y;
+            });
+            p.nodes.forEach((n, i) => {
+              const y = ys[i], state = skillState(p, i);
+              const g = svgEl("g", { class: "tnode " + state, tabindex: 0 }, svg);
+              svgEl("circle", { class: "ring", cx: x, cy: y, r: 36, fill: state === "owned" ? p.color : "#1d1840", stroke: state === "locked" ? "#4a4468" : p.color, "stroke-width": treePick && treePick[0] === p && treePick[1] === i ? 7 : 4 }, g);
+              svgEl("text", { x, y: y + 11, "text-anchor": "middle", "font-size": 30, opacity: state === "locked" ? 0.35 : 1 }, g, n.icon);
+              svgEl("text", { x, y: y + 56, "text-anchor": "middle", "font-size": 15, fill: state === "owned" ? "#fff" : "#b9b3e6", "font-weight": 700 }, g, state === "owned" ? "✔ " + n.name : "$" + n.cost);
+              g.addEventListener("click", () => {
+                treePick = [p, i];
+                drawTree();
+              });
+            });
+          });
+          svgEl("circle", { cx: rx, cy: ry, r: 34, fill: "#ffd740", stroke: "#fff", "stroke-width": 4 }, svg);
+          svgEl("text", { x: rx, y: ry + 11, "text-anchor": "middle", "font-size": 32 }, svg, "🍪");
+          const info = $("treeinfo");
+          if (!treePick) return (info.textContent = "Tap a skill to see what it does. Earn money by winning games!");
+          const [p, i] = treePick, n = p.nodes[i], state = skillState(p, i);
+          info.innerHTML = `<b>${n.icon} ${n.name}</b> · ${n.desc}<br>`;
+          if (state === "owned") info.append("✔ You have this one!");
+          else if (state === "locked") info.append("🔒 Get the skill before it first. Cost $" + n.cost);
+          else {
+            const can = (ST.bank || 0) >= n.cost,
+              b = document.createElement("button");
+            b.type = "button";
+            b.textContent = can ? "Buy for $" + n.cost : "Need $" + (n.cost - Math.floor(ST.bank || 0)) + " more";
+            b.disabled = !can;
+            b.addEventListener("click", () => {
+              if ((ST.bank || 0) < n.cost || ST.skills[p.id + i]) return;
+              ST.bank -= n.cost;
+              ST.skills[p.id + i] = 1;
+              saveStats();
+              rebuildPerks();
+              snd(660, 0.25, "triangle", 0.08, 2);
+              reset();
+              G.paused = true;
+              drawTree();
+            });
+            info.append(b);
+          }
+        }
+        $("htree").addEventListener("click", () => {
+          audioInit();
+          treePick = null;
+          $("tree").hidden = false;
+          drawTree();
+        });
+        $("treeclose").addEventListener("click", () => {
+          $("tree").hidden = true;
+          $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank || 0);
         });
         $("hplay").addEventListener("click", () => {
           audioInit();
