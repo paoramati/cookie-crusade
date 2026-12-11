@@ -8538,6 +8538,115 @@
           ],
         };
         OWN_BEHIND.lasertower = LASER_BEHIND;
+        // SINK: its own upgrade looks (taps, tidal waves, bubbles and rubber ducks)
+        function tap(x, y, s) {
+          line(x, y + 10, x, y - 6, "#b8c0cc", 4);
+          line(x, y - 6, x + s * 7, y - 6, "#b8c0cc", 4);
+          circle(x + s * 7, y - 3, 1.8, "#4db8ff");
+        }
+        function tidalWave(x, y, w, h, s) {
+          cx.beginPath();
+          cx.moveTo(x, y);
+          cx.quadraticCurveTo(x + s * w * 0.3, y - h * 1.1, x + s * w * 0.9, y - h);
+          cx.quadraticCurveTo(x + s * w * 0.55, y - h * 0.7, x + s * w * 0.6, y - h * 0.45);
+          cx.quadraticCurveTo(x + s * w * 0.9, y - h * 0.1, x + s * w, y);
+          cx.closePath();
+          cx.fillStyle = "#3fa9f5";
+          cx.fill();
+          cx.strokeStyle = "rgba(35,22,25,.7)";
+          cx.lineWidth = 0.8;
+          cx.stroke();
+          cx.beginPath();
+          cx.arc(x + s * w * 0.86, y - h * 0.98, w * 0.08, 0, 7);
+          cx.fillStyle = "#ffffff";
+          cx.fill();
+        }
+        function duck(x, y, r) {
+          circle(x, y, r, "#ffd21f", "#b8860b", 1);
+          circle(x - r * 0.55, y - r * 0.9, r * 0.6, "#ffd21f", "#b8860b", 1);
+          shape("#ff8a1f", [x - r * 1.1, y - r * 0.95], [x - r * 1.7, y - r * 0.8], [x - r * 1.1, y - r * 0.65]);
+          circle(x - r * 0.6, y - r * 1.05, r * 0.14, "#1c0a02");
+        }
+        const bubble = (x, y, r) => circle(x, y, r, "rgba(200,235,255,.45)", "#ffffff", 1.2);
+        const SINK_BEHIND = {
+          // Power: tidal waves
+          power: [
+            () => {
+              for (const s of [-1, 1]) {
+                tap(s * 27, 8, -s);
+                for (let i = 0; i < 2; i++) circle(s * 27 - s * 7, 8 + ((G.t * 30 + i * 8) % 16), 1.6, "#4db8ff");
+              }
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                cx.beginPath();
+                cx.moveTo(s * 30, 12);
+                cx.quadraticCurveTo(s * 34, -40, s * 14, -30 - Math.sin(G.t * 6) * 3);
+                cx.strokeStyle = "#7fd0ff";
+                cx.lineWidth = 5;
+                cx.stroke();
+                cx.strokeStyle = "#ffffff";
+                cx.lineWidth = 1.5;
+                cx.stroke();
+              }
+            },
+            (t) => {
+              glow(0, -22, 52, "#4db8ff", 0.65);
+              for (const s of [-1, 1]) tidalWave(s * 8, 8, 40, 42 + Math.sin(G.t * 3 + t.id) * 3, s);
+            },
+            (t) => {
+              const sway = Math.sin(G.t * 2.5 + t.id) * 4;
+              for (const s of [-1, 1]) {
+                tidalWave(s * 10, 8, 62, 66 + sway, s);
+                tidalWave(s * 10, 12, 44, 40 + sway, s);
+              }
+              glow(0, -30, 40, "#9fe0ff", 0.55);
+              for (let i = 0; i < 6; i++) {
+                const k = (G.t * 0.8 + i / 6) % 1;
+                bubble(-30 + i * 12, -40 - k * 26, 3);
+              }
+            },
+          ],
+          // Speed: bubbles, ducks and a flood
+          speed: [
+            () => {
+              for (const s of [-1, 1]) {
+                bubble(s * 26, 8, 6);
+                bubble(s * 32, -2, 3.5);
+              }
+            },
+            (t) => {
+              for (const s of [-1, 1]) duck(s * 30, 8 + Math.sin(G.t * 3 + s) * 2, 8);
+              for (let i = 0; i < 4; i++) bubble(-30 + i * 20, -4 - ((G.t * 25 + i * 9) % 30), 3);
+            },
+            (t) => {
+              for (let i = 0; i < 4; i++) {
+                const a = G.t * 2.4 + i * 1.57 + t.id,
+                  x = Math.cos(a) * 42,
+                  y = -14 + Math.sin(a) * 22;
+                if (i % 2) duck(x, y, 6);
+                else bubble(x, y, 7);
+              }
+            },
+            (t) => {
+              glow(0, -16, 56, "#3fa9f5", 0.6);
+              for (let i = 0; i < 4; i++) {
+                cx.beginPath();
+                cx.ellipse(0, 6, 28 + i * 11 + ((G.t * 14) % 11), 10 + i * 4, 0, 0, 7);
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#4db8ff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+              for (const s of [-1, 1])
+                for (let i = 0; i < 4; i++) {
+                  const k = (G.t * 1.2 + i / 4) % 1;
+                  circle(s * (22 + k * 34), 0 - Math.sin(k * 3.14) * 50, 4 - k * 2, "#bfe8ff");
+                }
+              duck(0, -36 + Math.sin(G.t * 3) * 2, 10);
+            },
+          ],
+        };
+        OWN_BEHIND.sink = SINK_BEHIND;
         // the base the gadget stands on: its shape and colour show which path it is on
         function drawStand(t) {
           const tier = tierOf(t);
