@@ -8,7 +8,10 @@ const GAME_URL = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
 let browser;
 
 before(async () => {
-  browser = await chromium.launch({ headless: true, channel: process.env.CI ? "chrome" : undefined });
+  browser = await chromium.launch({
+    headless: true,
+    channel: process.env.CI ? "chrome" : undefined,
+  });
 });
 
 after(async () => {
@@ -41,8 +44,10 @@ async function openGame(options = {}) {
   await page.goto(GAME_URL);
   await page.locator("#msg").waitFor({ state: "visible" });
   if (options.isMobile) {
+    await page.locator("#hplay").tap();
     await page.locator("#mb").tap();
   } else {
+    await page.locator("#hplay").click();
     await page.locator("#mb").click();
   }
   await page.locator("#msg").waitFor({ state: "hidden" });
@@ -54,7 +59,11 @@ async function openGame(options = {}) {
 }
 
 function assertNoBrowserErrors(errors) {
-  assert.deepEqual(errors, [], "the page should not log console or runtime errors");
+  assert.deepEqual(
+    errors,
+    [],
+    "the page should not log console or runtime errors",
+  );
 }
 
 async function waitForText(page, selector, expected) {
@@ -75,7 +84,9 @@ async function clickBoard(page, logicalX, logicalY) {
 }
 
 async function dragShopItem(page, context, destination) {
-  const shopItem = await page.locator('#shop button[data-t="pepper"]').boundingBox();
+  const shopItem = await page
+    .locator('#shop button[data-t="pepper"]')
+    .boundingBox();
   const board = await page.locator("#cv").boundingBox();
   assert.ok(shopItem && board, "shop item and board should be visible");
 
@@ -124,7 +135,10 @@ test("loads cleanly, shows the intro, and dismisses it", async (t) => {
   const game = await openGame();
   t.after(() => game.context.close());
 
-  assert.equal(await game.page.locator("#mt").textContent(), "Gummies incoming");
+  assert.equal(
+    await game.page.locator("#mt").textContent(),
+    "Gummies incoming",
+  );
   assert.equal(await game.page.locator("#msg").isVisible(), false);
   assert.equal(await game.page.locator("#coins").textContent(), "450");
   assertNoBrowserErrors(game.errors);
@@ -215,8 +229,14 @@ for (const viewport of [
         ["Start button", layout.go],
         ["Controls row", layout.controls],
       ]) {
-        assert.ok(rect.left >= 0 && rect.right <= layout.viewportWidth, `${name} must fit horizontally`);
-        assert.ok(rect.top >= 0 && rect.bottom <= layout.viewportHeight, `${name} must not be clipped vertically`);
+        assert.ok(
+          rect.left >= 0 && rect.right <= layout.viewportWidth,
+          `${name} must fit horizontally`,
+        );
+        assert.ok(
+          rect.top >= 0 && rect.bottom <= layout.viewportHeight,
+          `${name} must not be clipped vertically`,
+        );
       }
     }
     assertNoBrowserErrors(game.errors);
@@ -242,9 +262,10 @@ test("desktop keeps touch-only controls hidden and the shop at two columns", asy
   t.after(() => game.context.close());
 
   const layout = await game.page.evaluate(() => ({
-    touchHint: getComputedStyle(document.querySelector(".hint.only-touch")).display,
-    shopColumns: getComputedStyle(document.querySelector("#shop")).gridTemplateColumns
-      .trim()
+    touchHint: getComputedStyle(document.querySelector(".hint.only-touch"))
+      .display,
+    shopColumns: getComputedStyle(document.querySelector("#shop"))
+      .gridTemplateColumns.trim()
       .split(" ").length,
   }));
   assert.equal(layout.touchHint, "none");

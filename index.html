@@ -323,6 +323,11 @@
                   They're crawling across the counter toward the cookie jar.
                   <span class="only-mouse">Pick a gadget, tap the counter to place it, then start wave 1.</span><span class="only-touch">Pick a gadget, drag it onto the counter, then start wave 1.</span>
                 </p>
+                <div class="homebtns" id="home" hidden>
+                  <button class="big" id="hplay">▶ Play</button>
+                  <button class="big" id="hcoop">🤝 Online co-op</button>
+                  <button id="hhow">❓ How to play</button>
+                </div>
                 <div class="maps" id="maps" hidden></div>
                 <div class="maps modes" id="modes" hidden></div>
                 <p id="modeabout" hidden></p>
@@ -330,6 +335,7 @@
                 <button id="install" class="install" type="button" hidden>📲 Install the game</button>
                 <button class="big" id="cont" hidden>▶ Continue</button>
                 <button class="big" id="mb">Let's cook</button>
+                <button id="pickback" type="button" hidden>← Back to main menu</button>
               </div>
             </div>
           </div>
@@ -521,6 +527,9 @@
           .brand {
             font-weight: 800;
           }
+          .homebtns { display: grid; gap: 10px; margin: 8px auto 14px; max-width: 340px; }
+          .homebtns[hidden] { display: none; }
+          #pickback { margin-top: 10px; }
           .maps {
             display: flex;
             flex-wrap: wrap;
@@ -639,6 +648,13 @@
           }
           .msg.main #mp {
             display: none;
+          }
+          .msg.main.home #mp {
+            display: block;
+          }
+          .msg.main.home .card {
+            max-width: 420px;
+            padding-bottom: 16px;
           }
           .msg.main .maps::before {
             content: "1. Pick a map";
@@ -2891,7 +2907,18 @@
         const INTRO = $("mp").innerHTML;
         // The main menu: pick a map, then start cooking.
         function mainMenu() {
+          show("🍪 Cookie Crusade", "Stop the gummies before they eat every cookie!", "Let's cook");
+          $("msg").classList.add("main");
+          $("brand").hidden = true;
+          $("mb").hidden = true;
+          $("msg").classList.add("home");
+          $("home").hidden = false;
+          refreshContinue();
+        }
+        // Step two: pick a map and a mode.
+        function pickMenu() {
           show("Gummies incoming", "", "Let's cook");
+          $("pickback").hidden = false;
           $("mp").innerHTML = INTRO;
           $("msg").classList.add("main");
           $("brand").hidden = $("maps").hidden = false;
@@ -3247,10 +3274,12 @@
         });
         function show(t, p, b) {
           if (NET.role === "host" && NET.ready) netSend({ t: "show", a: [t, p, b], over: !!G.over });
-          $("msg").classList.remove("main");
+          $("msg").classList.remove("main", "home");
           $("cont").hidden = true;
           $("brand").hidden = $("maps").hidden = true;
           $("modes").hidden = $("modeabout").hidden = true; $("lb").hidden = true;
+          $("home").hidden = $("pickback").hidden = true;
+          $("mb").hidden = false;
           $("mt").textContent = t;
           $("mp").textContent = p;
           $("mb").textContent = b;
@@ -9694,6 +9723,30 @@
           audioInit();
           mute = !mute;
         });
+        $("hplay").addEventListener("click", () => {
+          audioInit();
+          if (coopOn || modeKey === "coop") {
+            leaveCoop();
+            modeKey = "normal";
+            reset();
+            G.paused = true;
+          }
+          pickMenu();
+        });
+        $("hcoop").addEventListener("click", () => {
+          audioInit();
+          modeKey = "coop";
+          coopOn = false;
+          reset();
+          G.paused = true;
+          lastKey = "";
+          netLobby();
+        });
+        $("hhow").addEventListener("click", () => {
+          $("mp").innerHTML = $("mp").dataset.how ? "Stop the gummies before they eat every cookie!" : INTRO;
+          $("mp").dataset.how = $("mp").dataset.how ? "" : "1";
+        });
+        $("pickback").addEventListener("click", () => mainMenu());
         $("cont").addEventListener("click", () => {
           const sv = loadSave();
           if (!sv) return;
