@@ -294,6 +294,15 @@
             <canvas id="cv" aria-label="Game board"></canvas>
             <div class="box pop" id="info" hidden></div>
             <button id="restart" class="restart">🔄 Restart</button>
+            <div class="tree" id="tree" hidden>
+              <div class="treehead">
+                <b>🌳 Skill Tree</b>
+                <span id="treebank"></span>
+                <button id="treeclose" type="button">✖ Close</button>
+              </div>
+              <svg id="treesvg" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg>
+              <div class="treeinfo" id="treeinfo">Tap a skill to see what it does.</div>
+            </div>
             <div class="msg net" id="net" hidden>
               <div class="card">
                 <h2>🤝 Co-op</h2>
@@ -323,6 +332,13 @@
                   They're crawling across the counter toward the cookie jar.
                   <span class="only-mouse">Pick a gadget, tap the counter to place it, then start wave 1.</span><span class="only-touch">Pick a gadget, drag it onto the counter, then start wave 1.</span>
                 </p>
+                <div class="homebtns" id="home" hidden>
+                  <p id="bank" class="bank"></p>
+                  <button class="big" id="htree">🌳 Skill tree</button>
+                  <button class="big" id="hplay">▶ Play</button>
+                  <button class="big" id="hcoop">🤝 Online co-op</button>
+                  <button id="hhow">❓ How to play</button>
+                </div>
                 <div class="maps" id="maps" hidden></div>
                 <div class="maps modes" id="modes" hidden></div>
                 <p id="modeabout" hidden></p>
@@ -330,6 +346,7 @@
                 <button id="install" class="install" type="button" hidden>📲 Install the game</button>
                 <button class="big" id="cont" hidden>▶ Continue</button>
                 <button class="big" id="mb">Let's cook</button>
+                <button id="pickback" type="button" hidden>← Back to main menu</button>
               </div>
             </div>
           </div>
@@ -521,6 +538,20 @@
           .brand {
             font-weight: 800;
           }
+          .homebtns { display: grid; gap: 10px; margin: 8px auto 14px; max-width: 340px; }
+          .homebtns[hidden] { display: none; }
+          .tree { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; color: #e9e6ff; background: radial-gradient(ellipse at 50% 100%, #3a2a6e, #14102b 70%); }
+          .tree[hidden] { display: none; }
+          .treehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; font-size: 1.4em; }
+          .treehead button { font-size: 0.7em; }
+          #treesvg { flex: 1; min-height: 0; width: 100%; }
+          .treeinfo { padding: 10px 16px 16px; text-align: center; min-height: 84px; font-size: 1.05em; }
+          .treeinfo button { margin-left: 8px; font-size: 1em; }
+          .tnode { cursor: pointer; }
+          .tnode.avail circle.ring { animation: tpulse 1.2s ease-in-out infinite; }
+          @keyframes tpulse { 50% { stroke-opacity: 0.25; } }
+          .bank { margin: 0; text-align: center; font-weight: 800; font-size: 1.3em; }
+          #pickback { margin-top: 10px; }
           .maps {
             display: flex;
             flex-wrap: wrap;
@@ -639,6 +670,51 @@
           }
           .msg.main #mp {
             display: none;
+          }
+          .msg.main.home #mp {
+            display: block;
+          }
+          .msg.main.home {
+            background: linear-gradient(160deg, #ffd9a0, #ff9a6b 55%, #e2453c);
+            padding: 0;
+          }
+          .msg.main.home .card {
+            width: 100%;
+            max-width: none;
+            height: 100%;
+            max-height: none;
+            border-radius: 0;
+            box-shadow: none;
+            background: transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+          }
+          .msg.main.home h2 {
+            font-size: clamp(44px, 9vw, 110px);
+            margin-bottom: 8px;
+          }
+          .msg.main.home #mp {
+            font-size: 20px;
+            margin-bottom: 18px;
+          }
+          .msg.main.home .homebtns {
+            width: min(560px, 90%);
+            max-width: none;
+            gap: 18px;
+          }
+          .msg.main.home .homebtns button {
+            font-size: 28px;
+            padding: 20px 24px;
+          }
+          .msg.main.home .homebtns #hhow {
+            font-size: 20px;
+            padding: 14px;
+          }
+          .msg.main.home #cont {
+            font-size: 20px;
           }
           .msg.main .maps::before {
             content: "1. Pick a map";
@@ -993,7 +1069,7 @@
         // Every path should end at [905, 110], where the cookie jar is.
         // Progress that unlocks new maps. It is remembered on this computer.
         const STAT_KEY = "cookie-stats";
-        const ST = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {} };
+        const ST = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {}, bank: 0, done: {}, skills: {} };
         try {
           Object.assign(ST, JSON.parse(localStorage.getItem(STAT_KEY) || "{}"));
         } catch (e) {}
@@ -1017,6 +1093,78 @@
             localStorage.setItem(STAT_KEY, JSON.stringify(ST));
           } catch (e) {}
         };
+        // TWEAK ME: the COOKIE BANK. You win money for clearing wave 30 (and wave 50 in Super mode).
+        // Harder maps pay more, harder modes pay more, and winning the same thing again pays less. Sandbox pays nothing.
+        const WIN_PAY = { clear: 200, super: 500 }; // starting prize for each kind of win
+        const MODE_PAY = { easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, sandbox: 0 }; // harder mode = bigger number
+        const REPEAT_PAY = 0.5; // each time you repeat the same win, the prize is multiplied by this
+        const MIN_PAY = 0.1; // ...but it never drops below this share of the prize
+        function mapPay(key) {
+          const m = MAPS[key],
+            level = m.level || "";
+          let x = (m.hp || 1) * Math.max(1, m.speed || 1) / Math.sqrt(m.coins || 1);
+          if (level.startsWith("Easy")) x *= 0.8;
+          if (level.startsWith("Hard")) x *= 1.3;
+          return Math.max(0.6, x);
+        }
+        // pay for a win and say how much. Returns the coins won (0 in Sandbox).
+        function payWin(kind) {
+          const pay = MODE_PAY[modeKey];
+          if (!pay || G.pc && NET.role === "guest") return 0;
+          const id = modeKey + "|" + mapKey + "|" + kind,
+            times = ST.done[id] || 0,
+            amount = Math.max(1, Math.round(WIN_PAY[kind] * mapPay(mapKey) * pay * Math.max(MIN_PAY, Math.pow(REPEAT_PAY, times))));
+          ST.done[id] = times + 1;
+          ST.bank = (ST.bank || 0) + amount;
+          saveStats();
+          return amount;
+        }
+        const bankNote = (n, times) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");
+        // 🌳 SKILL TREE. Spend your cookie bank money on permanent powers.
+        // TWEAK ME: each path is a row of skills. You must buy them in order, bottom to top.
+        // perk names: startCoins, startCookies, money (extra coins from gummies), restock (cookies after each wave),
+        // dmg, range (0.1 = 10% more), discount (cheaper gadgets), milk (shorter Milk Flood wait), sell (better sell price)
+        const SKILL_PATHS = [
+          { id: "eco", name: "💰 Money", color: "#ffd740", nodes: [
+            { name: "Pocket Change", icon: "🪙", cost: 100, desc: "Start every game with 50 more coins", perk: { startCoins: 50 } },
+            { name: "Tip Jar", icon: "🫙", cost: 200, desc: "Gummies drop 5% more coins", perk: { money: 0.05 } },
+            { name: "Big Savings", icon: "🐷", cost: 400, desc: "Start every game with 100 more coins", perk: { startCoins: 100 } },
+            { name: "Golden Bounty", icon: "🏅", cost: 800, desc: "Gummies drop 10% more coins", perk: { money: 0.1 } },
+            { name: "Cookie Tycoon", icon: "👑", cost: 1600, desc: "Start with 250 more coins and gummies drop 10% more", perk: { startCoins: 250, money: 0.1 } },
+          ] },
+          { id: "jar", name: "🍪 Jar", color: "#ff7a59", nodes: [
+            { name: "Extra Cookies", icon: "🍪", cost: 100, desc: "Start with 5 more cookies", perk: { startCookies: 5 } },
+            { name: "Bigger Jar", icon: "🫙", cost: 200, desc: "Start with 10 more cookies", perk: { startCookies: 10 } },
+            { name: "Cookie Guard", icon: "🛡️", cost: 400, desc: "Start with 15 more cookies", perk: { startCookies: 15 } },
+            { name: "Fresh Batch", icon: "🥐", cost: 800, desc: "Get 1 cookie back after every wave", perk: { restock: 1 } },
+            { name: "Jar of Plenty", icon: "🏺", cost: 1600, desc: "Start with 25 more cookies and get 1 more after every wave", perk: { startCookies: 25, restock: 1 } },
+          ] },
+          { id: "atk", name: "⚔️ Power", color: "#ff4f6d", nodes: [
+            { name: "Sharp Tools", icon: "🔪", cost: 100, desc: "All gadgets hit 5% harder", perk: { dmg: 0.05 } },
+            { name: "Long Reach", icon: "🔭", cost: 200, desc: "All gadgets reach 5% further", perk: { range: 0.05 } },
+            { name: "Extra Spicy", icon: "🌶️", cost: 400, desc: "All gadgets hit 10% harder", perk: { dmg: 0.1 } },
+            { name: "Eagle Eye", icon: "🦅", cost: 800, desc: "All gadgets reach 10% further", perk: { range: 0.1 } },
+            { name: "Master Chef", icon: "👨‍🍳", cost: 1600, desc: "All gadgets hit 15% harder", perk: { dmg: 0.15 } },
+          ] },
+          { id: "smt", name: "🧠 Smart", color: "#4db8ff", nodes: [
+            { name: "Haggler", icon: "🏷️", cost: 100, desc: "Gadgets cost 5% less", perk: { discount: 0.05 } },
+            { name: "Quick Milk", icon: "🥛", cost: 200, desc: "Milk Flood comes back 30% sooner", perk: { milk: 0.3 } },
+            { name: "Good Resale", icon: "💱", cost: 400, desc: "Selling gives back 80% instead of 70%", perk: { sell: 0.1 } },
+            { name: "Bulk Deal", icon: "📦", cost: 800, desc: "Gadgets cost another 5% less", perk: { discount: 0.05 } },
+            { name: "Milk Master", icon: "🧪", cost: 1600, desc: "Milk Flood 30% sooner again, sell back 90%, gadgets 5% cheaper", perk: { milk: 0.3, sell: 0.1, discount: 0.05 } },
+          ] },
+        ];
+        let PERKS = {};
+        const perk = (k) => PERKS[k] || 0;
+        function rebuildPerks() {
+          PERKS = {};
+          for (const p of SKILL_PATHS)
+            p.nodes.forEach((n, i) => {
+              if (ST.skills[p.id + i]) for (const [k, v] of Object.entries(n.perk)) PERKS[k] = (PERKS[k] || 0) + v;
+            });
+        }
+        rebuildPerks();
+        const sellRate = () => 0.7 + perk("sell");
         const superStars = () => {
           try {
             return +localStorage.getItem("cookie-stars-super") || 0;
@@ -1491,6 +1639,19 @@
           desc: "A weak little beam",
           up: ["Solar panels", "Heated laser", "Fire ray", "Demolition demise"],
         };
+        // TWEAK ME: the Sink Tower. It splashes water that washes gummies backwards and makes them soggy and slow.
+        // push = how far each splash shoves gummies back along the track.
+        TT.sink = {
+          name: "Sink Tower",
+          cost: 220,
+          range: 110,
+          rate: 1.5,
+          dmg: 0.6,
+          push: 18,
+          orb: "#4db8ff",
+          desc: "Splashes gummies backwards",
+          up: ["Strong tap", "Pressure washer", "Fire hose", "Tidal Wave"],
+        };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
           coin: {
@@ -1516,6 +1677,7 @@
           freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
           blender: { power: 20000, speed: 24000 }, // Pulp Apocalypse, Cyclone Blender
           fork: { power: 11000, speed: 13000 }, // Metal Maelstrom, Magnet Scam
+          sink: { power: 12000, speed: 15000 }, // Tidal Wave, Flood Machine
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
         };
         // TWEAK ME: strong 3rd upgrades that have their own higher price.
@@ -1704,6 +1866,7 @@
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
           lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
+          sink: ["Quick drip", "Wide spray", "Dishwasher", "Flood Machine"],
           blender: ["Turbo spin", "Wide jug", "Fruit tornado", "Cyclone Blender"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
@@ -2173,6 +2336,23 @@
             }
           }
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24, 0.18][L];
+          // TWEAK ME: Sink Tower. Wet gummies are slow, and every splash pushes them back.
+          if (t.type === "sink") {
+            s.slow = [0.8, 0.7, 0.6, 0.5, 0.4][L];
+            s.push = b.push + 10 * L;
+            if (t.path === "power" && L >= 3) s.dmg *= 1.5; // fire hose
+            if (t.path === "power" && L >= 4) {
+              s.push = 170; // Tidal Wave: a giant wave
+              s.dmg *= 3;
+              s.range = b.range * 2;
+              s.rate = 1.2;
+            }
+            if (t.path === "speed" && L >= 4) {
+              s.rate = 0.18; // Flood Machine: nonstop spraying
+              s.push = 16;
+              s.range = b.range * 2.6;
+            }
+          }
           // TWEAK ME: the Microwave's Power path: Oven, Lava Oven, Forge, Fiery Forge.
           if (t.type === "micro" && t.path === "power" && L >= 1) {
             s.dmg = b.dmg * 2.5 * Math.pow(1.55, L); // way more damage
@@ -2425,7 +2605,8 @@
             if (s.burn) s.burn *= t.boostD;
             if (s.beam) s.beam *= t.boostD;
           }
-          if (s.range) s.range *= MAPS[mapKey].range || 1;
+          if (s.range) s.range *= (MAPS[mapKey].range || 1) * (1 + perk("range"));
+          if (s.dmg) s.dmg *= 1 + perk("dmg");
           // One Cookie No More: nothing can make cookies
           if (modeKey === "one") {
             delete s.cookies;
@@ -2437,6 +2618,7 @@
         // TWEAK ME: difficulty. Bigger numbers = harder.
         const HARD_HP = 1.3; // gummy toughness
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
+        const LATE_GROWTH = 0.01; // BTD6 style round scaling: after wave 20 toughness climbs faster and faster
         const SUPER_GROWTH = 0.35; // Super mode: extra toughness every wave after wave 30
         const HARD_SPEED = 1.2; // gummy speed
         const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
@@ -2475,11 +2657,11 @@
             if (s.discount && (s.global || Math.hypot(o.x - x, o.y - y) <= s.range))
               off = Math.max(off, s.discount);
           }
-          return Math.round(price * (1 - off));
+          return Math.round(price * Math.max(0.4, 1 - off - perk("discount")));
         }
         // Extra money from the best Forge.
         const moneyMult = () =>
-          (1 + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
+          (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
         const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : priceOf(t.type, type), t.x, t.y);
         const upCost = (t) =>
@@ -2504,8 +2686,8 @@
           ptr = null;
         function reset() {
           G = {
-            coins: MODES[modeKey].coins,
-            lives: MODES[modeKey].cookies,
+            coins: MODES[modeKey].coins + (modeKey === "sandbox" ? 0 : perk("startCoins")),
+            lives: MODES[modeKey].cookies + (modeKey === "sandbox" ? 0 : perk("startCookies")),
             wave: 0,
             running: false,
             queue: [],
@@ -2532,7 +2714,7 @@
           };
           // Co-op: two coin purses. G.coins always means the purse of whoever's turn it is.
           if (coopOn) {
-            G.pc = [MODES[modeKey].coins, MODES[modeKey].coins];
+            G.pc = [G.coins, G.coins];
             G.turn = 0;
             Object.defineProperty(G, "coins", {
               get() {
@@ -2594,29 +2776,35 @@
         function makeWave(n) {
           const q = [];
           let t = 0;
-          const gap = Math.max(0.22, 0.85 - n * 0.025);
+          // TWEAK ME: late waves squeeze together. gap = seconds between gummies, it keeps shrinking every wave.
+          const gap = Math.max(0.09, 0.85 * Math.pow(0.95, n));
+          // weak gummies fade out: full until wave "start", gone by wave "end" (like BTD6, the weak ones stop showing up)
+          const fade = (start, end) => (n <= start ? 1 : n >= end ? 0 : (end - n) / (end - start));
+          const boost = n >= 20 ? 1.3 : 1; // the monster gummies come in bigger crowds late
           const add = (type, c, g = gap) => {
+            c = Math.round(c);
+            if (c <= 0) return;
             for (let i = 0; i < c; i++) {
               q.push({ type, at: t });
               t += g;
             }
-            t += 0.6;
+            t += Math.max(0.15, 0.6 - n * 0.015); // pause between groups shrinks too
           };
-          add("red", 6 + n * 2);
-          if (n >= 3) add("orange", Math.floor(n * 1.2), gap * 0.7);
-          if (n >= 4) add("zoom", Math.floor(n * 0.7), gap * 0.6);
-          if (n >= 5) add("green", Math.floor((n - 3) * 1.3));
-          if (n >= 6) add("sour", Math.floor((n - 4) * 0.7));
+          add("red", (6 + n * 2) * fade(8, 18));
+          if (n >= 3) add("orange", Math.floor(n * 1.2) * fade(14, 26), gap * 0.7);
+          if (n >= 4) add("zoom", Math.floor(n * 0.7) * fade(18, 32), gap * 0.6);
+          if (n >= 5) add("green", Math.floor((n - 3) * 1.3) * fade(22, 36));
+          if (n >= 6) add("sour", Math.floor((n - 4) * 0.7) * fade(26, 42));
           if (n >= 9) add("bear", Math.floor((n - 7) * 0.4), gap * 2);
           if (n >= 11) add("rainbow", Math.floor((n - 9) * 0.6));
           if (n >= 8) add("purple", Math.floor((n - 6) * 0.9));
           if (n >= 12) add("jaw", Math.floor((n - 10) * 0.6), gap * 1.6);
-          if (n >= 15) add("red", n * 2, gap * 0.35);
+          if (n >= 15) add("jaw", Math.floor(n * 0.4), gap * 0.7); // tough armoured crowds instead of lonely reds
           // monster gummies for the late game
-          if (n >= 16) add("iron", Math.floor((n - 14) * 0.5), 0.9);
-          if (n >= 18) add("flash", Math.floor((n - 16) * 0.8), 0.35);
-          if (n >= 21) add("mama", Math.floor((n - 19) * 0.35), 1.4);
-          if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35), 1.4);
+          if (n >= 16) add("iron", Math.floor((n - 14) * 0.5 * boost), Math.min(0.9, gap * 2));
+          if (n >= 18) add("flash", Math.floor((n - 16) * 0.8 * boost), Math.min(0.35, gap));
+          if (n >= 21) add("mama", Math.floor((n - 19) * 0.35 * boost), Math.min(1.4, gap * 3));
+          if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35 * boost), Math.min(1.4, gap * 3));
           if (n === 50 && isSuper()) add("omega", 1, 3);
           if (n % 10 === 0) add(BOSSES[(n / 10 - 1) % BOSSES.length], n / 10, 3);
           if (modeKey === "super" || modeKey === "sandbox") {
@@ -2757,7 +2945,7 @@
         function milkFlood() {
           if (NET.role === "guest") return netSend({ t: "cmd", c: "milk" });
           if (G.over || G.paused || !G.running || G.milk > 0 || !G.en.length) return;
-          G.milk = modeKey === "sandbox" ? 3 : MILK_WAIT;
+          G.milk = modeKey === "sandbox" ? 3 : MILK_WAIT * (1 - perk("milk"));
           for (const e of G.en) {
             const heavy = ET[e.type].boss;
             e.d = Math.max(0, e.d - (heavy ? MILK_BOSS_PUSH : MILK_PUSH));
@@ -2824,7 +3012,7 @@
           if (G.running || G.over || G.paused) return;
           G.wave++;
           if (modeKey !== "sandbox") ST.played[mapKey] = 1;
-          G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
+          G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + Math.pow(Math.max(0, G.wave - 20), 2) * LATE_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
           G.queue = makeWave(G.wave);
           G.spawnT = 0;
           G.running = true;
@@ -2841,6 +3029,7 @@
             G.lives += s.roundCookies;
             G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + (s.roundCookies ? " +" + s.roundCookies + " cookies" : ""), life: 1.5, max: 1.5 });
           }
+          if (modeKey !== "one" && modeKey !== "sandbox") G.lives += perk("restock");
           const bonus = 40 + G.wave * 6;
           payAll(Math.round(bonus * moneyMult()));
           G.fx.push({
@@ -2874,14 +3063,16 @@
     if (stars > (+localStorage.getItem("cookie-stars-super") || 0)) localStorage.setItem("cookie-stars-super", stars);
   } catch (e) {}
   checkUnlocks();
-  show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + " Want to keep going?", "Keep going");
+  const prize = payWin("super");
+  show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + bankNote(prize) + " Want to keep going?", "Keep going");
             return;
           }
           if (G.wave === 30 && !G.won) {
             G.won = true;
+            const prize = payWin("clear");
             show(
               "Wave 30 cleared",
-              "The cookie jar is safe. Waves keep getting nastier from here. Keep going?",
+              "The cookie jar is safe." + bankNote(prize) + " Waves keep getting nastier from here. Keep going?",
               "Keep going",
             );
             return;
@@ -2891,7 +3082,19 @@
         const INTRO = $("mp").innerHTML;
         // The main menu: pick a map, then start cooking.
         function mainMenu() {
+          show("🍪 Cookie Crusade", "Stop the gummies before they eat every cookie!", "Let's cook");
+          $("msg").classList.add("main");
+          $("brand").hidden = true;
+          $("mb").hidden = true;
+          $("msg").classList.add("home");
+          $("home").hidden = false;
+          $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank || 0);
+          refreshContinue();
+        }
+        // Step two: pick a map and a mode.
+        function pickMenu() {
           show("Gummies incoming", "", "Let's cook");
+          $("pickback").hidden = false;
           $("mp").innerHTML = INTRO;
           $("msg").classList.add("main");
           $("brand").hidden = $("maps").hidden = false;
@@ -3111,7 +3314,7 @@
             if (m.c === "place" && TT[m.type]) tryPlace(m.type, m.x, m.y);
             else if (m.c === "up" && t) upgrade(t, m.path);
             else if (m.c === "sell" && t && t.owner === 1) {
-              G.coins += Math.round(t.spent * 0.7);
+              G.coins += Math.round(t.spent * sellRate());
               G.tw = G.tw.filter((x) => x !== t);
               if (keep[1] === t) keep[1] = null;
             } else if (m.c === "aim" && t && AIMS.includes(m.v)) t.target = m.v;
@@ -3247,10 +3450,12 @@
         });
         function show(t, p, b) {
           if (NET.role === "host" && NET.ready) netSend({ t: "show", a: [t, p, b], over: !!G.over });
-          $("msg").classList.remove("main");
+          $("msg").classList.remove("main", "home");
           $("cont").hidden = true;
           $("brand").hidden = $("maps").hidden = true;
           $("modes").hidden = $("modeabout").hidden = true; $("lb").hidden = true;
+          $("home").hidden = $("pickback").hidden = true;
+          $("mb").hidden = false;
           $("mt").textContent = t;
           $("mp").textContent = p;
           $("mb").textContent = b;
@@ -4064,6 +4269,21 @@
                 max: 0.45,
               });
               snd(1400, 0.12, "sine", 0.025, 0.5);
+            } else if (base === "sink") {
+              if (!firstIn(t.x, t.y, s.range)) continue;
+              t.cd = s.rate;
+              for (const e of G.en) {
+                if (e.dead || Math.hypot(e.x - t.x, e.y - t.y) > s.range + ET[e.type].r) continue;
+                if (!power(e, "noslow")) {
+                  e.slowT = 1.6;
+                  e.slowF = s.slow;
+                  e.d = Math.max(0, e.d - s.push * (ET[e.type].boss ? 0.3 : 1)); // bosses are heavy
+                  [e.x, e.y] = posAt(e.d);
+                }
+                hit(e, s.dmg);
+              }
+              G.fx.push({ k: "ring", x: t.x, y: t.y, r: s.range, c: "77,184,255", life: 0.4, max: 0.4 });
+              snd(700, 0.15, "sine", 0.03, 0.4);
             } else if (base === "micro") {
               const list = G.en
                 .filter(
@@ -6696,6 +6916,29 @@
         };
         // Draws the upgrade parts a gadget has earned so far.
         ART.odyssey = { power: [], speed: [] };
+        // the Sink Tower's upgrade parts
+        ART.sink = {
+          power: [
+            () => B("#e2453c", -5, -24, 10, 4),
+            () => both((s) => D("#bfe9ff", s * 22, 4 + wave(6 + s, 2), 4)),
+            () => both((s) => B("#4a4650", s * 22 - 3, -6, 6, 18)),
+            () => {
+              // tidal wave: a big curling wave on top
+              O("rgba(77,184,255,.8)", 0, -14, 28, 5);
+              [-20, -8, 4, 16].forEach((x, i) => D("#ffffff", x, -34 + wave(5 + i, 3), 4));
+            },
+          ],
+          speed: [
+            () => D("#4db8ff", 12, 8 + wave(7, 3), 3),
+            () => both((s) => L("#4db8ff", 2.5, s * 16, -6, s * 26, -2)),
+            () => orbit(3, 26, 14, 0, 4, (x, y) => D("#bfe9ff", x, y, 3)),
+            () => {
+              // flood machine: spinning rings of water
+              [30, 42].forEach((r, i) => O("rgba(77,184,255,.6)", wave(9 + i * 3, 3), -2, r, 3));
+              orbit(8, 44, 30, -2, 8, (x, y, i) => D(["#4db8ff", "#fff"][i % 2], x, y, 4));
+            },
+          ],
+        };
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
@@ -6855,6 +7098,35 @@
             }
             c.fillStyle = "#2f2d33";
             rr(c, -16, -23, 32, 6, 3);
+            c.fill();
+          } else if (type === "sink") {
+            // steel sink with water and a tap
+            c.fillStyle = "#cfd8e3";
+            rr(c, -19, -3, 38, 22, 6);
+            c.fill();
+            c.strokeStyle = "#8a97a8";
+            c.lineWidth = 2;
+            c.stroke();
+            c.fillStyle = "#4db8ff";
+            rr(c, -14, 1, 28, 13, 4);
+            c.fill();
+            c.fillStyle = "rgba(255,255,255,.65)";
+            c.beginPath();
+            c.arc(-6, 6, 2.5, 0, 7);
+            c.fill();
+            c.strokeStyle = "#b8c2d0";
+            c.lineWidth = 5;
+            c.beginPath();
+            c.moveTo(-8, -3);
+            c.lineTo(-8, -16);
+            c.lineTo(4, -16);
+            c.lineTo(4, -9);
+            c.stroke();
+            c.fillStyle = "#e2453c";
+            c.fillRect(-12, -21, 8, 4);
+            c.fillStyle = "#4db8ff";
+            c.beginPath();
+            c.arc(4, -5, 2, 0, 7);
             c.fill();
           } else if (type === "fork") {
             // red horseshoe magnet with a fork pointing at the gummy
@@ -7300,6 +7572,7 @@
           fork: "#ff5a8a",
           blender: "#c77dff",
           lasertower: "#ff2b4e",
+          sink: "#4db8ff",
         };
         function circle(x, y, r, fill, stroke, width = 1) {
           cx.beginPath();
@@ -9282,7 +9555,7 @@
           const s = st(t),
             T = TT[t.type],
             c = upCost(t),
-            sv = Math.round(t.spent * 0.7);
+            sv = Math.round(t.spent * sellRate());
           info.innerHTML =
             `<div class="ih"><b>${T.name}</b><span class="pips">${pips(t)}</span></div>${statList(s)}` +
             (needsPath(t)
@@ -9433,6 +9706,14 @@
           "annihilator nuke 2": "Gatling cannon: way faster shooting",
           "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
           "annihilator nuke 4": "Nukes the whole track every 30s and fires a solid ray of doom",
+          "sink power 1": "Strong tap: splashes shove gummies back further",
+          "sink power 2": "Pressure washer: soggy gummies are much slower",
+          "sink power 3": "Fire hose: hits much harder",
+          "sink power 4": "Tidal Wave: a giant wave sends gummies way back",
+          "sink speed 1": "Quick drip: splashes much more often",
+          "sink speed 2": "Wide spray: reaches further",
+          "sink speed 3": "Dishwasher: non-stop washing",
+          "sink speed 4": "Flood Machine: sprays the whole area nonstop",
           "blender power 1": "Sharp blades: more damage and faster",
           "blender power 2": "Sticky smoothie goo slows gummies",
           "blender power 3": "Mega blender: HUGE chopping damage",
@@ -9621,7 +9902,7 @@
               G.sel = null;
               return;
             }
-            G.coins += Math.round(t.spent * 0.7);
+            G.coins += Math.round(t.spent * sellRate());
             G.tw = G.tw.filter((x) => x !== t);
             G.sel = null;
             snd(300, 0.1, "square", 0.04, 0.6);
@@ -9694,6 +9975,109 @@
           audioInit();
           mute = !mute;
         });
+        // ---------- the skill tree screen
+        let treePick = null;
+        const SVGNS = "http://www.w3.org/2000/svg";
+        const svgEl = (tag, attrs, parent, text) => {
+          const e = document.createElementNS(SVGNS, tag);
+          for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+          if (text !== undefined) e.textContent = text;
+          if (parent) parent.appendChild(e);
+          return e;
+        };
+        const skillState = (p, i) => (ST.skills[p.id + i] ? "owned" : i === 0 || ST.skills[p.id + (i - 1)] ? "avail" : "locked");
+        function drawTree() {
+          const svg = $("treesvg");
+          svg.innerHTML = "";
+          $("treebank").textContent = "🏦 $" + Math.floor(ST.bank || 0);
+          const rx = 500, ry = 570;
+          SKILL_PATHS.forEach((p, pi) => {
+            const x = 130 + pi * 247,
+              ys = [450, 350, 250, 150, 60];
+            svgEl("text", { x, y: 24, fill: p.color, "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, svg, p.name);
+            let px = rx, py = ry;
+            p.nodes.forEach((n, i) => {
+              const y = ys[i],
+                on = skillState(p, i) !== "locked" ,
+                bright = i === 0 || ST.skills[p.id + (i - 1)];
+              const line = svgEl("path", { d: i === 0 ? `M${px},${py} Q${px},${y + 60} ${x},${y}` : `M${px},${py} L${x},${y}`, fill: "none", stroke: bright ? p.color : "#4a4468", "stroke-width": bright ? 5 : 3, opacity: bright ? 0.9 : 0.6 }, svg);
+              px = x;
+              py = y;
+            });
+            p.nodes.forEach((n, i) => {
+              const y = ys[i], state = skillState(p, i);
+              const g = svgEl("g", { class: "tnode " + state, tabindex: 0 }, svg);
+              svgEl("circle", { class: "ring", cx: x, cy: y, r: 36, fill: state === "owned" ? p.color : "#1d1840", stroke: state === "locked" ? "#4a4468" : p.color, "stroke-width": treePick && treePick[0] === p && treePick[1] === i ? 7 : 4 }, g);
+              svgEl("text", { x, y: y + 11, "text-anchor": "middle", "font-size": 30, opacity: state === "locked" ? 0.35 : 1 }, g, n.icon);
+              svgEl("text", { x, y: y + 56, "text-anchor": "middle", "font-size": 15, fill: state === "owned" ? "#fff" : "#b9b3e6", "font-weight": 700 }, g, state === "owned" ? "✔ " + n.name : "$" + n.cost);
+              g.addEventListener("click", () => {
+                treePick = [p, i];
+                drawTree();
+              });
+            });
+          });
+          svgEl("circle", { cx: rx, cy: ry, r: 34, fill: "#ffd740", stroke: "#fff", "stroke-width": 4 }, svg);
+          svgEl("text", { x: rx, y: ry + 11, "text-anchor": "middle", "font-size": 32 }, svg, "🍪");
+          const info = $("treeinfo");
+          if (!treePick) return (info.textContent = "Tap a skill to see what it does. Earn money by winning games!");
+          const [p, i] = treePick, n = p.nodes[i], state = skillState(p, i);
+          info.innerHTML = `<b>${n.icon} ${n.name}</b> · ${n.desc}<br>`;
+          if (state === "owned") info.append("✔ You have this one!");
+          else if (state === "locked") info.append("🔒 Get the skill before it first. Cost $" + n.cost);
+          else {
+            const can = (ST.bank || 0) >= n.cost,
+              b = document.createElement("button");
+            b.type = "button";
+            b.textContent = can ? "Buy for $" + n.cost : "Need $" + (n.cost - Math.floor(ST.bank || 0)) + " more";
+            b.disabled = !can;
+            b.addEventListener("click", () => {
+              if ((ST.bank || 0) < n.cost || ST.skills[p.id + i]) return;
+              ST.bank -= n.cost;
+              ST.skills[p.id + i] = 1;
+              saveStats();
+              rebuildPerks();
+              snd(660, 0.25, "triangle", 0.08, 2);
+              reset();
+              G.paused = true;
+              drawTree();
+            });
+            info.append(b);
+          }
+        }
+        $("htree").addEventListener("click", () => {
+          audioInit();
+          treePick = null;
+          $("tree").hidden = false;
+          drawTree();
+        });
+        $("treeclose").addEventListener("click", () => {
+          $("tree").hidden = true;
+          $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank || 0);
+        });
+        $("hplay").addEventListener("click", () => {
+          audioInit();
+          if (coopOn || modeKey === "coop") {
+            leaveCoop();
+            modeKey = "normal";
+            reset();
+            G.paused = true;
+          }
+          pickMenu();
+        });
+        $("hcoop").addEventListener("click", () => {
+          audioInit();
+          modeKey = "coop";
+          coopOn = false;
+          reset();
+          G.paused = true;
+          lastKey = "";
+          netLobby();
+        });
+        $("hhow").addEventListener("click", () => {
+          $("mp").innerHTML = $("mp").dataset.how ? "Stop the gummies before they eat every cookie!" : INTRO;
+          $("mp").dataset.how = $("mp").dataset.how ? "" : "1";
+        });
+        $("pickback").addEventListener("click", () => mainMenu());
         $("cont").addEventListener("click", () => {
           const sv = loadSave();
           if (!sv) return;
