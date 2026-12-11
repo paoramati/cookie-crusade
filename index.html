@@ -2195,12 +2195,12 @@
           const s = st(t),
             e = firstIn(t.x, t.y, s.range);
           if (!e) return;
-          t.cd = t.path === "speed" ? 0.6 : 1.1;
+          t.cd = t.path === "speed" ? 0.4 : 0.8;
           t.flash = 0.2;
           const dist = Math.hypot(e.x - t.x, e.y - t.y),
             dur = Math.max(0.3, dist / 320),
             [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * (e.slowT > 0 ? e.slowF : 1) * dur);
-          G.pr.push({ k: "toast", kind: "fire", lava: 8 * G.hpMul, burn: s.burn, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.dmg * 2.5, splash: 110, rot: 0 });
+          G.pr.push({ k: "toast", kind: "fire", lava: 8 * G.hpMul, burn: s.burn, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.dmg * 3.5, splash: 120, rot: 0 });
           G.fx.push({ k: "flash", x: t.x, y: t.y - 14, r: 30, c: "#ffb020", life: 0.12, max: 0.12 });
           snd(200, 0.12, "sawtooth", 0.05, 1.5);
         }
@@ -2213,11 +2213,11 @@
           const s = st(t),
             e = firstIn(t.x, t.y, Math.max(s.range || 0, 150));
           if (!e) return;
-          t.cd = t.path === "speed" ? 0.4 : 0.75;
+          t.cd = t.path === "speed" ? 0.3 : 0.55;
           t.flash = 0.2;
           const els = odyKey(t.parts[0], t.parts[1]).split(" "),
             n = (el) => els.filter((x) => x === el).length,
-            dmg = s.dmg * 2.2,
+            dmg = s.dmg * 3.5,
             dist = Math.hypot(e.x - t.x, e.y - t.y),
             dur = Math.max(0.3, dist / 340),
             [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * (e.slowT > 0 ? e.slowF : 1) * dur);
@@ -2260,7 +2260,7 @@
               }
             }
           };
-          G.pr.push({ k: "toast", kind: "ody", col: ODY_COL[els[0]], col2: ODY_COL[els[1]], onLand: land, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg, splash: 85, rot: 0 });
+          G.pr.push({ k: "toast", kind: "ody", col: ODY_COL[els[0]], col2: ODY_COL[els[1]], onLand: land, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg, splash: 105, rot: 0 });
           G.fx.push({ k: "flash", x: t.x, y: t.y - 14, r: 26, c: ODY_COL[els[0]], life: 0.12, max: 0.12 });
           snd(260, 0.1, "triangle", 0.05, 1.8);
         }
