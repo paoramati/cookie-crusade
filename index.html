@@ -1507,6 +1507,19 @@
           desc: "A weak little beam",
           up: ["Solar panels", "Heated laser", "Fire ray", "Demolition demise"],
         };
+        // TWEAK ME: the Sink Tower. It splashes water that washes gummies backwards and makes them soggy and slow.
+        // push = how far each splash shoves gummies back along the track.
+        TT.sink = {
+          name: "Sink Tower",
+          cost: 220,
+          range: 110,
+          rate: 1.5,
+          dmg: 0.6,
+          push: 18,
+          orb: "#4db8ff",
+          desc: "Splashes gummies backwards",
+          up: ["Strong tap", "Pressure washer", "Fire hose", "Tidal Wave"],
+        };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
           coin: {
@@ -1532,6 +1545,7 @@
           freezer: { power: 15000, speed: 21000 }, // Ice Age, Hailstorm
           blender: { power: 20000, speed: 24000 }, // Pulp Apocalypse, Cyclone Blender
           fork: { power: 11000, speed: 13000 }, // Metal Maelstrom, Magnet Scam
+          sink: { power: 12000, speed: 15000 }, // Tidal Wave, Flood Machine
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
         };
         // TWEAK ME: strong 3rd upgrades that have their own higher price.
@@ -1720,6 +1734,7 @@
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
           lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
+          sink: ["Quick drip", "Wide spray", "Dishwasher", "Flood Machine"],
           blender: ["Turbo spin", "Wide jug", "Fruit tornado", "Cyclone Blender"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
@@ -2189,6 +2204,23 @@
             }
           }
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24, 0.18][L];
+          // TWEAK ME: Sink Tower. Wet gummies are slow, and every splash pushes them back.
+          if (t.type === "sink") {
+            s.slow = [0.8, 0.7, 0.6, 0.5, 0.4][L];
+            s.push = b.push + 10 * L;
+            if (t.path === "power" && L >= 3) s.dmg *= 1.5; // fire hose
+            if (t.path === "power" && L >= 4) {
+              s.push = 170; // Tidal Wave: a giant wave
+              s.dmg *= 3;
+              s.range = b.range * 2;
+              s.rate = 1.2;
+            }
+            if (t.path === "speed" && L >= 4) {
+              s.rate = 0.18; // Flood Machine: nonstop spraying
+              s.push = 16;
+              s.range = b.range * 2.6;
+            }
+          }
           // TWEAK ME: the Microwave's Power path: Oven, Lava Oven, Forge, Fiery Forge.
           if (t.type === "micro" && t.path === "power" && L >= 1) {
             s.dmg = b.dmg * 2.5 * Math.pow(1.55, L); // way more damage
@@ -4093,6 +4125,21 @@
                 max: 0.45,
               });
               snd(1400, 0.12, "sine", 0.025, 0.5);
+            } else if (base === "sink") {
+              if (!firstIn(t.x, t.y, s.range)) continue;
+              t.cd = s.rate;
+              for (const e of G.en) {
+                if (e.dead || Math.hypot(e.x - t.x, e.y - t.y) > s.range + ET[e.type].r) continue;
+                if (!power(e, "noslow")) {
+                  e.slowT = 1.6;
+                  e.slowF = s.slow;
+                  e.d = Math.max(0, e.d - s.push * (ET[e.type].boss ? 0.3 : 1)); // bosses are heavy
+                  [e.x, e.y] = posAt(e.d);
+                }
+                hit(e, s.dmg);
+              }
+              G.fx.push({ k: "ring", x: t.x, y: t.y, r: s.range, c: "77,184,255", life: 0.4, max: 0.4 });
+              snd(700, 0.15, "sine", 0.03, 0.4);
             } else if (base === "micro") {
               const list = G.en
                 .filter(
@@ -6725,6 +6772,29 @@
         };
         // Draws the upgrade parts a gadget has earned so far.
         ART.odyssey = { power: [], speed: [] };
+        // the Sink Tower's upgrade parts
+        ART.sink = {
+          power: [
+            () => B("#e2453c", -5, -24, 10, 4),
+            () => both((s) => D("#bfe9ff", s * 22, 4 + wave(6 + s, 2), 4)),
+            () => both((s) => B("#4a4650", s * 22 - 3, -6, 6, 18)),
+            () => {
+              // tidal wave: a big curling wave on top
+              O("rgba(77,184,255,.8)", 0, -14, 28, 5);
+              [-20, -8, 4, 16].forEach((x, i) => D("#ffffff", x, -34 + wave(5 + i, 3), 4));
+            },
+          ],
+          speed: [
+            () => D("#4db8ff", 12, 8 + wave(7, 3), 3),
+            () => both((s) => L("#4db8ff", 2.5, s * 16, -6, s * 26, -2)),
+            () => orbit(3, 26, 14, 0, 4, (x, y) => D("#bfe9ff", x, y, 3)),
+            () => {
+              // flood machine: spinning rings of water
+              [30, 42].forEach((r, i) => O("rgba(77,184,255,.6)", wave(9 + i * 3, 3), -2, r, 3));
+              orbit(8, 44, 30, -2, 8, (x, y, i) => D(["#4db8ff", "#fff"][i % 2], x, y, 4));
+            },
+          ],
+        };
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
@@ -6884,6 +6954,35 @@
             }
             c.fillStyle = "#2f2d33";
             rr(c, -16, -23, 32, 6, 3);
+            c.fill();
+          } else if (type === "sink") {
+            // steel sink with water and a tap
+            c.fillStyle = "#cfd8e3";
+            rr(c, -19, -3, 38, 22, 6);
+            c.fill();
+            c.strokeStyle = "#8a97a8";
+            c.lineWidth = 2;
+            c.stroke();
+            c.fillStyle = "#4db8ff";
+            rr(c, -14, 1, 28, 13, 4);
+            c.fill();
+            c.fillStyle = "rgba(255,255,255,.65)";
+            c.beginPath();
+            c.arc(-6, 6, 2.5, 0, 7);
+            c.fill();
+            c.strokeStyle = "#b8c2d0";
+            c.lineWidth = 5;
+            c.beginPath();
+            c.moveTo(-8, -3);
+            c.lineTo(-8, -16);
+            c.lineTo(4, -16);
+            c.lineTo(4, -9);
+            c.stroke();
+            c.fillStyle = "#e2453c";
+            c.fillRect(-12, -21, 8, 4);
+            c.fillStyle = "#4db8ff";
+            c.beginPath();
+            c.arc(4, -5, 2, 0, 7);
             c.fill();
           } else if (type === "fork") {
             // red horseshoe magnet with a fork pointing at the gummy
@@ -7329,6 +7428,7 @@
           fork: "#ff5a8a",
           blender: "#c77dff",
           lasertower: "#ff2b4e",
+          sink: "#4db8ff",
         };
         function circle(x, y, r, fill, stroke, width = 1) {
           cx.beginPath();
@@ -9462,6 +9562,14 @@
           "annihilator nuke 2": "Gatling cannon: way faster shooting",
           "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
           "annihilator nuke 4": "Nukes the whole track every 30s and fires a solid ray of doom",
+          "sink power 1": "Strong tap: splashes shove gummies back further",
+          "sink power 2": "Pressure washer: soggy gummies are much slower",
+          "sink power 3": "Fire hose: hits much harder",
+          "sink power 4": "Tidal Wave: a giant wave sends gummies way back",
+          "sink speed 1": "Quick drip: splashes much more often",
+          "sink speed 2": "Wide spray: reaches further",
+          "sink speed 3": "Dishwasher: non-stop washing",
+          "sink speed 4": "Flood Machine: sprays the whole area nonstop",
           "blender power 1": "Sharp blades: more damage and faster",
           "blender power 2": "Sticky smoothie goo slows gummies",
           "blender power 3": "Mega blender: HUGE chopping damage",
