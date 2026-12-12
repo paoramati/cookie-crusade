@@ -1861,7 +1861,7 @@
         const tier5Of = (t) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
         const maxLvl = (t) =>
           tier5Of(t) ? 5 :
-          t.type === "bakery" || t.type === "annihilator" || t.type === "wheatfarm" ||
+          t.type === "bakery" || t.type === "annihilator" || t.type === "wheatfarm" || t.type === "antarctica" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
             ? 4
             : MAXL;
@@ -1916,6 +1916,8 @@
               ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up }, chop: { name: "🔪 Shredder path", button: "🔪 Shredder", up: ["Razor blades", "Frenzy spin", "Total shredder"] } }
               : type === "annihilator"
               ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up }, gamma: { name: "☣️ Meltdown path", button: "☣️ Meltdown", up: ["Radioactive rounds", "Long-range reactor", "Gamma rounds", "Critical meltdown"] } }
+              : type === "antarctica"
+              ? { ice: { name: "🐧 Antarctica path", button: "🐧 Antarctica", up: TT.antarctica.up } }
               : type === "wheatfarm"
               ? { wheat: { name: "🌾 Farming path", button: "🌾 Farming", up: TT.wheatfarm.up }, tractor: { name: "🚜 Tractor path", button: "🚜 Tractors", up: ["Rusty tractor", "Combine harvester", "Tractor fleet", "Harvest Day"] } }
               : {
@@ -2228,6 +2230,26 @@
         const NUKE_FUSE = 80000; // price to fuse
         const NUKE_UP = [20000, 30000, 50000, 80000]; // upgrade prices
 
+        // TWEAK ME: ANTARCTICA. Made by fusing two tier 4 Ice Trays. Four upgrades:
+        //   1 Below Zero: a snowman fights for you. 2 Hailstorm: every gummy 35% slower and hail rains on the map.
+        //   3 Budd and Avalanche: the snowman becomes Budd, and an avalanche rolls in every 30 seconds.
+        //   4 Iceberg: replaces the avalanche and the hail with a giant iceberg every 40 seconds.
+        TT.antarctica = {
+          name: "Antarctica",
+          base: "freezer",
+          mix: ["freezer", "freezer"],
+          orb: "#bfe9ff",
+          cost: 600,
+          range: 200,
+          rate: 1.2,
+          dmg: 20,
+          desc: "Two tier 4 Ice Trays frozen into a whole polar kingdom",
+          up: ["Below zero", "Hailstorm", "Budd and Avalanche", "Iceberg"],
+        };
+        const ICE_FUSE = 70000; // price to fuse
+        const ICE_UP = [12000, 20000, 35000, 70000]; // upgrade prices
+        const isBigFreezer = (t) => t.type === "freezer" && t.lvl > 3;
+
         // TWEAK ME: the Wheat Farm. Made by fusing two tier 4 Toast Poppers. It grows wheat towers that fight for a short time.
         TT.wheatfarm = {
           name: "Wheat Farm",
@@ -2273,7 +2295,7 @@
         };
         SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
         const odysseyOk = (t) =>
-          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm"].includes(t.type);
+          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm", "antarctica"].includes(t.type);
         const canOdyssey = (a, b) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
         const odysseyPrice = (t) => cheaper(ODYSSEY_COST, t.x, t.y);
         // TWEAK ME: ODYSSEY RECIPES (like Plants vs Zombies Fusion!). Every fusion has an element.
@@ -2631,7 +2653,7 @@
           );
         const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
         const isBigPepper = (t) => t.type === "pepper" && t.lvl > 3;
-        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : isBigToaster(t) ? "wheatfarm" : mixOf(t.type, type));
+        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : isBigToaster(t) ? "wheatfarm" : isBigFreezer(t) ? "antarctica" : mixOf(t.type, type));
         // The closest other Blender, which also goes into a Blend-o-Tron.
         const thirdBlender = (a, b) =>
           G.tw
@@ -2644,6 +2666,7 @@
           (a.type !== "blender" || b.type !== "blender" || !!thirdBlender(a, b)) &&
           ((isBigPepper(a) && isBigPepper(b)) ||
           (isBigToaster(a) && isBigToaster(b)) ||
+          (isBigFreezer(a) && isBigFreezer(b)) ||
             (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
         const canFuseAny = (a, b) => canFuse(a, b) || canOdyssey(a, b);
         const fusePrice = (a, b) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
@@ -3089,6 +3112,41 @@
             s.rayDmg = 0.8;
             if (L >= 2) s.burn = s.dmg * 0.5; // hot rays
           }
+          // TWEAK ME: Antarctica. Each upgrade turns something on:
+          //   1 snowman (sdmg = snowball damage). 2 iceAge = how much slower EVERY gummy is, and hail. 3 Budd (a stronger snowman) and the avalanche.
+          //   4 the iceberg (it replaces the hail and the avalanche).
+          if (t.type === "antarctica") {
+            s.slow = [0.5, 0.45, 0.4, 0.35, 0.3][L];
+            if (L >= 1) {
+              s.snowman = true;
+              s.sdmg = b.dmg * [0, 1, 1.4, 3, 4][L];
+              s.srange = 150;
+              s.srate = 0.8;
+            }
+            if (L >= 2) s.iceAge = 0.35; // everything is slowed by 35%
+            if (L >= 2 && L < 4) {
+              s.hail = true;
+              s.hailEvery = 0.3; // seconds between hailstones
+              s.hailDmg = b.dmg * 1.5; // splash damage where a hailstone lands
+              s.hailBuff = 6; // seconds a gadget stays buffed
+            }
+            if (L >= 3) {
+              s.budd = true; // the snowman is Budd now
+              s.srange = 190;
+              s.srate = 0.6;
+            }
+            if (L === 3) {
+              s.avalanche = 30; // seconds between avalanches
+              s.avDmg = b.dmg * 8;
+              s.avSlow = 0.4; // snow layer: 0.4 = 60% slower
+            }
+            if (L >= 4) {
+              s.iceberg = 40; // seconds between icebergs
+              s.bergDmg = b.dmg * 400; // catastrophic
+              s.bergR = 170; // how wide the iceberg crashes
+              s.bergSlow = 0.35; // permanent ice layer: 0.35 = 65% slower
+            }
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -3133,6 +3191,11 @@
           for (const { syn } of synergiesOf(t)) {
             syn.up[t5Key(t)](s);
             s.synergy = syn.name;
+          }
+          if (t.hailT > 0) {
+            // a hailstone landed on this gadget: stronger and faster for a while
+            if (s.dmg) s.dmg *= 1.3;
+            if (s.rate) s.rate /= 1.3;
           }
           if (t.boostD) {
             s.dmg *= t.boostD;
@@ -3206,13 +3269,15 @@
         const moneyMult = () =>
           (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
-        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
+        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
         const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
         const upCost = (t) =>
           cheaperT(
             t.type,
             t.type === "annihilator"
               ? NUKE_UP[Math.min(t.lvl, 3)]
+              : t.type === "antarctica"
+                ? ICE_UP[Math.min(t.lvl, 3)]
               : t.type === "wheatfarm"
                 ? WHEAT_UP[Math.min(t.lvl, 3)]
               : t.type === "megablender"
@@ -3248,6 +3313,9 @@
             waste: [],
             wheat: [],
             pud: [],
+            ice: [],
+            hail: [],
+            bergs: [],
             trk: [],
             sel: null,
             place: null,
@@ -4667,6 +4735,253 @@
           }
         }
         // Nuclear warfare: a nuke hits the whole track.
+        // ---- Antarctica ----
+        // One Antarctica: its snowman, its hailstones, its avalanche and its iceberg.
+        function antarctica(t, s, dt) {
+          const live = G.en.some((e) => !e.dead);
+          if (s.snowman) {
+            const m = (t.sm = t.sm || { cd: 0, flash: 0 });
+            m.x = t.x + 40;
+            m.y = t.y + 26;
+            m.budd = !!s.budd;
+            m.cd -= dt;
+            if (m.flash > 0) m.flash -= dt;
+            if (m.cd <= 0) {
+              const e = firstIn(m.x, m.y, s.srange);
+              if (e) {
+                m.cd = s.srate;
+                m.flash = 0.2;
+                G.fx.push({ k: "zap", c: "#ffffff", x1: m.x, y1: m.y - 24, x2: e.x, y2: e.y, life: 0.14, max: 0.14 });
+                if (s.budd) {
+                  // Budd throws big snowballs that splash
+                  for (const o of G.en)
+                    if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= 60 + ET[o.type].r) {
+                      hit(o, s.sdmg * (o === e ? 1 : 0.5));
+                      chill(o, s.slow);
+                    }
+                  G.fx.push({ k: "ring", x: e.x, y: e.y, r: 60, c: "230,245,255", life: 0.3, max: 0.3 });
+                } else {
+                  hit(e, s.sdmg);
+                  chill(e, s.slow);
+                }
+                snd(900, 0.05, "triangle", 0.03, 0.7);
+              }
+            }
+          }
+          if (!live) return;
+          // hail: stones fall all over the map
+          if (s.hail) {
+            t.hcd = (t.hcd ?? 0) - dt;
+            while (t.hcd <= 0) {
+              t.hcd += s.hailEvery;
+              const aimed = G.en.filter((e) => !e.dead);
+              const e = aimed.length && Math.random() < 0.4 ? aimed[Math.floor(Math.random() * aimed.length)] : null;
+              G.hail.push({
+                x: e ? e.x + (Math.random() - 0.5) * 20 : 20 + Math.random() * (W - 40),
+                y: e ? e.y + (Math.random() - 0.5) * 20 : 20 + Math.random() * (H - 40),
+                t: 0,
+                dur: 0.6,
+                dmg: s.hailDmg,
+                buff: s.hailBuff,
+              });
+            }
+          }
+          // avalanche: shoves everything back, stuns, and leaves snow on the track
+          if (s.avalanche) {
+            t.av = (t.av ?? 10) - dt;
+            if (t.av <= 0) {
+              t.av = s.avalanche;
+              for (const e of G.en) {
+                if (e.dead) continue;
+                hit(e, s.avDmg);
+                if (e.dead) continue;
+                e.d = Math.max(0, e.d - (bossy(e) ? 40 : 220));
+                [e.x, e.y] = posAt(e.d);
+                if (!power(e, "noslow")) {
+                  e.stunT = Math.max(e.stunT || 0, bossy(e) ? 0.6 : 2);
+                  e.stunCd = e.stunT + 1;
+                }
+              }
+              for (let d = 20; d < PLEN; d += 45) {
+                const [x, y] = posAt(d);
+                G.ice.push({ x, y, r: 48, slow: s.avSlow, life: 10, max: 10 });
+              }
+              for (let i = 0; i < 80; i++)
+                G.fx.push({ k: "drop", x: Math.random() * W, y: Math.random() * H, vx: 80 + Math.random() * 120, vy: 60, c: i % 2 ? "#fff" : "#cdeeff", r: 5, life: 0.9, max: 0.9 });
+              G.fx.push({ k: "big", s: "🏔️ AVALANCHE!", life: 1.4, max: 1.4 });
+              G.shake = Math.max(G.shake, 0.8);
+              snd(70, 0.8, "sawtooth", 0.1, 0.4);
+            }
+          }
+          // iceberg: one giant iceberg falls on the toughest gummy
+          if (s.iceberg) {
+            t.bg = (t.bg ?? 15) - dt;
+            if (t.bg <= 0) {
+              t.bg = s.iceberg;
+              let target = null;
+              for (const e of G.en) if (!e.dead && (!target || e.hp > target.hp)) target = e;
+              if (target) {
+                G.bergs.push({ x: target.x, y: target.y, t: 0, dur: 1.3, dmg: s.bergDmg, r: s.bergR, slow: s.bergSlow });
+                G.fx.push({ k: "big", s: "🧊 ICEBERG!", life: 1.4, max: 1.4 });
+              }
+            }
+          }
+        }
+        // Everything Antarctica drops from the sky, and the snow it leaves behind.
+        function antarcticaTick(dt) {
+          for (const t of G.tw) if (t.hailT > 0) t.hailT -= dt;
+          for (const h of G.hail) {
+            h.t += dt;
+            if (h.t < h.dur) continue;
+            h.done = true;
+            for (const e of G.en)
+              if (!e.dead && Math.hypot(e.x - h.x, e.y - h.y) <= 50 + ET[e.type].r) hit(e, h.dmg);
+            for (const o of G.tw) if (Math.hypot(o.x - h.x, o.y - h.y) <= 30) o.hailT = h.buff;
+            G.fx.push({ k: "ring", x: h.x, y: h.y, r: 50, c: "200,235,255", life: 0.3, max: 0.3 });
+          }
+          G.hail = G.hail.filter((h) => !h.done);
+          for (const b of G.bergs) {
+            b.t += dt;
+            if (b.t < b.dur) continue;
+            b.done = true;
+            for (const e of G.en) {
+              if (e.dead || Math.hypot(e.x - b.x, e.y - b.y) > b.r + ET[e.type].r) continue;
+              hit(e, b.dmg);
+              if (e.dead || power(e, "noslow")) continue;
+              e.stunT = Math.max(e.stunT || 0, bossy(e) ? 1.5 : 4);
+              e.stunCd = e.stunT + 1;
+            }
+            // the ice stays for ever
+            if (G.ice.filter((p) => p.life > 1e8).length >= 6) G.ice.splice(G.ice.findIndex((p) => p.life > 1e8), 1);
+            G.ice.push({ x: b.x, y: b.y, r: b.r, slow: b.slow, life: 1e9, max: 1e9 });
+            G.fx.push({ k: "ring", x: b.x, y: b.y, r: b.r, c: "190,235,255", life: 0.8, max: 0.8 });
+            for (let i = 0; i < 30; i++) {
+              const a = Math.random() * 6.28,
+                v = 80 + Math.random() * 200;
+              G.fx.push({ k: "drop", star: true, x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: i % 2 ? "#ffffff" : "#9fdcff", r: 6, life: 0.9, max: 0.9 });
+            }
+            G.shake = Math.max(G.shake, 1.2);
+            snd(50, 1, "sawtooth", 0.15, 0.3);
+          }
+          G.bergs = G.bergs.filter((b) => !b.done);
+          for (const p of G.ice) {
+            p.life -= dt;
+            for (const e of G.en) {
+              if (e.dead || power(e, "noslow") || Math.hypot(e.x - p.x, e.y - p.y) > p.r + ET[e.type].r) continue;
+              if (!(e.slowT > 0) || p.slow < e.slowF) e.slowF = p.slow;
+              e.slowT = Math.max(e.slowT || 0, 0.4);
+            }
+          }
+          G.ice = G.ice.filter((p) => p.life > 0);
+        }
+        function drawAntarctica() {
+          for (const p of G.ice || []) {
+            const a = Math.min(1, p.life / 1.5);
+            cx.globalAlpha = 0.6 * a;
+            cx.fillStyle = "#d8f1ff";
+            cx.beginPath();
+            cx.ellipse(p.x, p.y, p.r, p.r * 0.62, 0, 0, 7);
+            cx.fill();
+            cx.globalAlpha = 0.7 * a;
+            cx.fillStyle = "#ffffff";
+            cx.beginPath();
+            cx.ellipse(p.x - p.r * 0.2, p.y - p.r * 0.1, p.r * 0.5, p.r * 0.2, 0, 0, 7);
+            cx.fill();
+          }
+          cx.globalAlpha = 1;
+        }
+        // the things that fall from the sky are drawn above the gadgets
+        function drawSky() {
+          for (const h of G.hail || []) {
+            const k = h.t / h.dur;
+            cx.globalAlpha = 0.5;
+            cx.fillStyle = "#000";
+            cx.beginPath();
+            cx.ellipse(h.x, h.y + 4, 8 * k, 3 * k, 0, 0, 7);
+            cx.fill();
+            cx.globalAlpha = 1;
+            cx.fillStyle = "#ffffff";
+            cx.strokeStyle = "#8fd3ff";
+            cx.beginPath();
+            cx.arc(h.x, h.y - (1 - k) * 160, 5, 0, 7);
+            cx.fill();
+            cx.stroke();
+          }
+          for (const b of G.bergs || []) {
+            const k = b.t / b.dur;
+            cx.globalAlpha = 0.25 + 0.3 * k;
+            cx.fillStyle = "#000";
+            cx.beginPath();
+            cx.ellipse(b.x, b.y, b.r * k, b.r * 0.6 * k, 0, 0, 7);
+            cx.fill();
+            cx.globalAlpha = 1;
+            const y = b.y - (1 - k * k) * 420;
+            cx.fillStyle = "#cdeeff";
+            cx.beginPath();
+            cx.moveTo(b.x - 70, y);
+            cx.lineTo(b.x - 30, y - 90);
+            cx.lineTo(b.x - 5, y - 55);
+            cx.lineTo(b.x + 25, y - 120);
+            cx.lineTo(b.x + 70, y);
+            cx.closePath();
+            cx.fill();
+            cx.fillStyle = "#ffffff";
+            cx.beginPath();
+            cx.moveTo(b.x - 30, y - 90);
+            cx.lineTo(b.x - 5, y - 55);
+            cx.lineTo(b.x - 20, y);
+            cx.closePath();
+            cx.fill();
+          }
+          cx.globalAlpha = 1;
+        }
+        function drawSnowman(t) {
+          const m = t.sm;
+          if (!m || m.x === undefined) return;
+          const k = m.budd ? 1.35 : 1;
+          cx.save();
+          cx.translate(m.x, m.y);
+          cx.scale(k, k);
+          cx.fillStyle = "rgba(0,0,0,.2)";
+          cx.beginPath();
+          cx.ellipse(0, 12, 14, 5, 0, 0, 7);
+          cx.fill();
+          for (const [y, r] of [[4, 11], [-10, 8.5], [-22, 6.5]]) {
+            cx.fillStyle = "#ffffff";
+            cx.strokeStyle = "#a9cfe8";
+            cx.beginPath();
+            cx.arc(0, y, r, 0, 7);
+            cx.fill();
+            cx.stroke();
+          }
+          cx.fillStyle = "#2b2320";
+          cx.fillRect(-3, -25, 2, 2);
+          cx.fillRect(2, -25, 2, 2);
+          cx.fillStyle = "#ff8a1f";
+          cx.beginPath();
+          cx.moveTo(0, -22);
+          cx.lineTo(8 + (m.flash > 0 ? 4 : 0), -21);
+          cx.lineTo(0, -20);
+          cx.fill();
+          cx.strokeStyle = "#6b4a2b";
+          cx.lineWidth = 2;
+          cx.beginPath();
+          cx.moveTo(-8, -10);
+          cx.lineTo(-17, m.flash > 0 ? -20 : -14);
+          cx.moveTo(8, -10);
+          cx.lineTo(17, m.flash > 0 ? -20 : -14);
+          cx.stroke();
+          if (m.budd) {
+            // Budd has a top hat and a red scarf
+            cx.fillStyle = "#2b2320";
+            cx.fillRect(-7, -33, 14, 3);
+            cx.fillRect(-4.5, -42, 9, 10);
+            cx.fillStyle = "#e2352b";
+            cx.fillRect(-8, -16, 16, 3);
+            cx.fillRect(4, -16, 4, 9);
+          }
+          cx.restore();
+        }
         function nuke(t, s, dt) {
           if (t.nuke > 0) t.nuke -= dt;
           if (t.nuke > 0 || !G.en.some((e) => !e.dead)) return;
@@ -4997,6 +5312,7 @@
           G.waste = G.waste.filter((w) => w.life > 0);
           farmTick(dt);
           puddleTick(dt);
+          antarcticaTick(dt);
           for (const l of G.lava) {
             l.life -= dt;
             for (const e of G.en)
@@ -5055,6 +5371,7 @@
             }
             if (s.hailEvery) hailstorm(t, s, dt);
             if (s.nukeEvery) nuke(t, s, dt);
+            if (t.type === "antarctica") antarctica(t, s, dt);
             if (t.type === "sink") {
               hose(t, s, dt);
               continue;
@@ -7130,6 +7447,30 @@
               box("#2f2d33", jx - 11 * size, jy - 23 * size, 22 * size, 6 * size, 2);
             }
             dot("#ff4fd8", 0, 13, 4 + Math.sin(time * 7));
+          } else if (type === "antarctica") {
+            // an igloo on an iceberg with a little flag
+            spike("#9fdcff", -28, 18, -10, -2, 8, 18);
+            spike("#bfe9ff", -6, 18, 14, -6, 30, 18);
+            c.fillStyle = "#f2fbff";
+            c.strokeStyle = "#8fc3e0";
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.arc(0, 6, 20, Math.PI, 0);
+            c.closePath();
+            c.fill();
+            c.stroke();
+            c.beginPath();
+            c.moveTo(-14, -3);
+            c.lineTo(14, -3);
+            c.moveTo(-18, 3);
+            c.lineTo(18, 3);
+            c.moveTo(0, -14);
+            c.lineTo(0, -3);
+            c.stroke();
+            box("#2b4a63", -6, 2, 12, 11, 5);
+            box("#7a5230", 12, -26, 2, 18, 0);
+            spike("#e2352b", 14, -26, 24, -22, 14, -18);
+            for (let i = 0; i < 3; i++) dot("#ffffff", Math.cos(time * 1.5 + i * 2.1) * 26, -6 + Math.sin(time * 1.5 + i * 2.1) * 8 - 14, 2.5);
           } else if (type === "wheatfarm") {
             box("#7a5230", -26, 8, 52, 12, 4);
             for (let i = -3; i <= 3; i++) {
@@ -8047,6 +8388,20 @@
               D("#e0a85c", 8, -42, 7);
               O("#ffd23f", 0, 0, 44 + wave(6, 3), 2);
               orbit(6, 46, 32, 0, 5, (x, y) => D("#fff4b0", x, y, 4));
+            },
+          ],
+        };
+        ART.antarctica = {
+          ice: [
+            () => both((s) => D("#ffffff", s * 28, 14 + wave(5 + s, 2), 5)),
+            () => orbit(4, 34, 18, -26, 3, (x, y) => D("#cdeeff", x, y, 4)),
+            () => {
+              B("#cdeeff", -26, -30, 52, 5);
+              orbit(6, 38, 26, -2, 4, (x, y) => D("#ffffff", x, y, 4));
+            },
+            () => {
+              O("#9fdcff", 0, 0, 46 + wave(7, 3), 3);
+              orbit(8, 48, 34, 0, 6, (x, y, i) => D(["#ffffff", "#9fdcff"][i % 2], x, y, 5));
             },
           ],
         };
@@ -10946,6 +11301,7 @@
           vfxFloor();
           drawWheat();
           drawPuddles();
+          drawAntarctica();
           for (const w of G.waste) {
             cx.globalAlpha = Math.min(0.75, w.life);
             for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]]) {
@@ -11034,6 +11390,7 @@
             drawParts(t);
             drawDetail(t);
             cx.restore();
+            if (t.sm) drawSnowman(t);
             // combo links: a glowing line joins gadgets that are buddies
             if (comboOk(t))
               for (const { b, other } of combosOf(t).buddies) {
@@ -11312,6 +11669,7 @@
           }
           drawTractors();
           drawHoses();
+          drawSky();
           drawMilk();
           drawBossAlerts();
           if (G.place && ptr) {
@@ -11467,7 +11825,7 @@
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
         const partners = (t) =>
-          isBigPepper(t) ? ["pepper"] : isBigToaster(t) ? ["toaster"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
+          isBigPepper(t) ? ["pepper"] : isBigToaster(t) ? ["toaster"] : isBigFreezer(t) ? ["freezer"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(Math.min(t.lvl, maxLvl(t))) + "○".repeat(Math.max(0, maxLvl(t) - t.lvl));
@@ -11504,6 +11862,10 @@
           if (s.demise) rows.push(["Track lava per sec", s.demise]);
           if (s.bounces) rows.push(["Wall bounces", s.bounces]);
           if (s.suckEvery) rows.push(["Big suck every", s.suckEvery + "s"]);
+          if (s.snowman) rows.push([s.budd ? "Budd's snowballs" : "Snowman's snowballs", Math.round(s.sdmg)]);
+          if (s.hail) rows.push(["Hailstone splash", Math.round(s.hailDmg)]);
+          if (s.avalanche) rows.push(["Avalanche every", s.avalanche + "s"]);
+          if (s.iceberg) rows.push(["Iceberg every", s.iceberg + "s"], ["Iceberg damage", Math.round(s.bergDmg)]);
           if (s.witch) rows.push(["Witch smoothies", "Buff nearby"]);
           if (s.storm) rows.push(["Magnets helping", s.magnets], ["Metal Maelstrom", s.metal ? "TRIPLE!" : "Not yet"]);
           if (s.toxic) rows.push(["Poison per sec", s.toxic], ["Poisoned take", s.weak + "x"]);
@@ -11576,6 +11938,10 @@
           "fork power 3": "Mega pull: drags gummies backwards!",
           "fork power 4": "Metal Maelstrom: flings metal everywhere and stuns gummies",
           "fork speed 4": "Magnet Scam: 1.5x cash from everything, 3x from this magnet",
+          "antarctica ice 1": "Below zero: a snowman fights for you, throwing snowballs",
+          "antarctica ice 2": "Hailstorm: every gummy 35% slower, and hail rains on the map: splash damage on gummies, buffs on gadgets",
+          "antarctica ice 3": "Budd the snowman fights for you, and every 30s an avalanche shoves everything back, stuns, and leaves a snow layer",
+          "antarctica ice 4": "Iceberg: replaces the avalanche and the hail with a giant iceberg every 40s: catastrophic damage, stun, and a PERMANENT ice layer",
           "annihilator nuke 1": "Toxic waste puddles and poison: poisoned gummies take more damage",
           "annihilator nuke 2": "Gatling cannon: way faster shooting",
           "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
@@ -11693,15 +12059,15 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) || isBigFreezer(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
                 `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
           // written below the regular fusions: the tier 4 fusion and the Odyssey recipes
           let more = "";
-          const big = t.type === "pepper" ? "annihilator" : t.type === "toaster" ? "wheatfarm" : null;
+          const big = t.type === "pepper" ? "annihilator" : t.type === "toaster" ? "wheatfarm" : t.type === "freezer" ? "antarctica" : null;
           if (big && !t.fused && !t.parts)
-            more += "<p><b>⭐ Tier 4 fusion</b><br>Two tier 4 " + T.name + "s make <b>" + TT[big].name + "</b> for $" + cheaper(big === "annihilator" ? NUKE_FUSE : WHEAT_FUSE, t.x, t.y, t.type) + "<br><small>" + TT[big].desc + "</small></p>";
+            more += "<p><b>⭐ Tier 4 fusion</b><br>Two tier 4 " + T.name + "s make <b>" + TT[big].name + "</b> for $" + cheaper(big === "annihilator" ? NUKE_FUSE : big === "antarctica" ? ICE_FUSE : WHEAT_FUSE, t.x, t.y, t.type) + "<br><small>" + TT[big].desc + "</small></p>";
           if (!t.parts) {
             const el = ODY_ELEMENT[t.type];
             if (el) {
@@ -12095,6 +12461,12 @@
               a.lvl = 0;
               a.path = undefined; // pick Farming or Tractors
               a.wcd = a.tcd = a.swp = undefined;
+            }
+            if (a.type === "antarctica") {
+              // starts fresh on its own upgrade path
+              a.lvl = 0;
+              a.path = undefined;
+              a.sm = a.av = a.bg = a.hcd = undefined;
             }
             if (a.type === "annihilator") {
               // starts fresh on its own upgrade path
