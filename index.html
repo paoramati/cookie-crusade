@@ -1906,6 +1906,7 @@
           steamoven: ["Quick toast", "Long toss", "Toast shower"],
           lasershaker: ["Quick zap", "Far zap", "Laser storm"],
           prismoven: ["Quick flash", "Wide prism", "Beam blur"],
+          frostlaser: ["Quick chill", "Long chill", "Deep freeze"],
         };
         const pathsOf = (type) =>
           type === "bakery"
@@ -2183,6 +2184,19 @@
             desc: "Splits a laser into many beams. The front gummy gets the strongest one!",
             up: ["More beams", "Hot prism", "Rainbow storm"],
           },
+          // TWEAK ME: Frost Laser = Laser Pointer + Ice Tray. An icy beam that slows gummies and sometimes freezes them solid. Frozen gummies SHATTER for extra damage!
+          frostlaser: {
+            name: "Frost Laser",
+            base: "lasertower",
+            mix: ["lasertower", "freezer"],
+            orb: "#9fe8ff",
+            cost: 600,
+            range: 180,
+            rate: 0.12,
+            dmg: 1,
+            desc: "A freezing beam. Frozen gummies shatter for extra damage!",
+            up: ["Cold snap", "Twin beams", "Absolute zero"],
+          },
         });
         // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
         TT.annihilator = {
@@ -2252,7 +2266,7 @@
         // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
         const ODY_ELEMENT = {
           fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
-          frostmag: "ice", frosthose: "ice", iceshooter: "ice", icecube: "ice", blizzard: "ice",
+          frostmag: "ice", frosthose: "ice", frostlaser: "ice", iceshooter: "ice", icecube: "ice", blizzard: "ice",
           stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", prismoven: "zap", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
         const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
@@ -3043,6 +3057,16 @@
             if (L >= 1) s.slow = 0.7; // blinding light
             if (L >= 2) s.burn = s.dmg * 0.5; // hot prism
           }
+          // TWEAK ME: Frost Laser. stunChance = how often a beam freezes a gummy solid. shatter = how many times more damage a frozen gummy takes.
+          if (t.type === "frostlaser") {
+            s.heat = 2;
+            s.color = "#9fe8ff";
+            s.beams = [1, 2, 2, 3][L];
+            s.slow = [0.7, 0.55, 0.45, 0.35][L];
+            s.stunChance = [0.02, 0.04, 0.06, 0.1][L];
+            s.shatter = [1.5, 1.8, 2.2, 3][L];
+            if (L >= 3) s.range = b.range * 1.5; // absolute zero
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -3136,6 +3160,7 @@
           steamoven: 750,
           lasershaker: 850,
           prismoven: 900,
+          frostlaser: 850,
         };
         const priceOf = (a, b) => PRICES[mixOf(a, b)];
         const cheapest = (t) =>
@@ -4687,6 +4712,7 @@
             wet(e, s.slow);
             if (soaked) dmg *= s.wetBonus;
           } else if (s.slow) chill(e, s.slow);
+          if (s.shatter && e.stunT > 0) dmg *= s.shatter; // frozen gummies shatter
           if (s.stunChance && !power(e, "noslow") && !(e.stunCd > 0) && Math.random() < s.stunChance) {
             e.stunT = 0.8;
             e.stunCd = 3;
@@ -7264,6 +7290,24 @@
             spike("#e8fbff", -9, -10, 9, -10, 0, -26);
             spike("#ff7ad9", -4, -12, 4, -12, 0, -21);
             dot("#ffffff", Math.sin(time * 4) * 6, -18, 2);
+          } else if (type === "frostlaser") {
+            // an icy blue box with a snowflake and a laser barrel
+            box("#8fe3ff", -16, -2, 32, 20, 6);
+            box("#e8fbff", -12, 2, 24, 4, 2);
+            c.save();
+            c.translate(0, 10);
+            c.rotate(time * 1.5);
+            for (let i = 0; i < 3; i++) {
+              c.rotate(Math.PI / 3);
+              box("#ffffff", -7, -1, 14, 2, 1);
+            }
+            c.restore();
+            c.save();
+            c.rotate(ang);
+            box("#c9d1dc", -4, -9, 28, 10, 5);
+            box("#9fe8ff", 22, -8, 6, 8, 2);
+            c.restore();
+            dot(hot ? "#ffffff" : "#6fd8ff", 0, -4, 4);
           } else if (type === "iceshooter") {
             for (let i = 0; i < 6; i++) {
               c.save();
@@ -7983,6 +8027,7 @@
         ART.steamoven = ART.toaster;
         ART.lasershaker = ART.pepper;
         ART.prismoven = ART.micro;
+        ART.frostlaser = ART.lasertower;
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
