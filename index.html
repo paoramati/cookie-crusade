@@ -11289,11 +11289,30 @@
                   })
                   .join("") +
                 `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
+          // written below the regular fusions: the tier 4 fusion and the Odyssey recipes
+          let more = "";
+          const big = t.type === "pepper" ? "annihilator" : t.type === "toaster" ? "wheatfarm" : null;
+          if (big && !t.fused && !t.parts)
+            more += "<p><b>⭐ Tier 4 fusion</b><br>Two tier 4 " + T.name + "s make <b>" + TT[big].name + "</b> for $" + cheaper(big === "annihilator" ? NUKE_FUSE : WHEAT_FUSE, t.x, t.y, t.type) + "<br><small>" + TT[big].desc + "</small></p>";
+          if (!t.parts) {
+            const el = ODY_ELEMENT[t.type];
+            if (el) {
+              more += "<p><b>🌌 Odyssey</b> (Super mode)<br><small>Fuse two different fully upgraded fusions for $" + odysseyPrice(t) + ". " + T.name + " is " + ODY_ICON[el] + " " + el + ", so it makes:</small></p><ul>";
+              for (const [key, r] of Object.entries(ODY_RECIPES)) {
+                const [x, y] = key.split(" ");
+                if (x !== el && y !== el) continue;
+                const other = x === el ? y : x;
+                more += "<li><span>" + ODY_ICON[el] + ODY_ICON[other] + " + " + other + "<small><b>" + r.name + "</b>: " + r.desc + "</small></span></li>";
+              }
+              more += "</ul>";
+            } else if (t.fused) more += "<p><b>🌌 Odyssey</b><br><small>This fusion cannot join an Odyssey.</small></p>";
+            else more += "<p><b>🌌 Odyssey</b><br><small>Fuse two different fully upgraded fusions in Super mode to make an Odyssey.</small></p>";
+          }
           menu.innerHTML =
             `<header><canvas width="160" height="160"></canvas><div><h2>${T.name}</h2><span class="pips">${pips(t)}</span><p>Coins: $${Math.floor(G.coins)}</p></div><button data-act="close">✕</button></header>` +
             `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
             `<section><h3>Upgrades</h3>${ups}</section>` +
-            `<section><h3>Fusions</h3>${fusions}</section></div>`;
+            `<section><h3>Fusions</h3>${fusions}${more}</section></div>`;
           const icon = menu.querySelector("canvas").getContext("2d");
           icon.scale(2, 2);
           drawTower(icon, t.type, t.lvl, -0.6, 40, 48, true);
