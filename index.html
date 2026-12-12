@@ -1843,7 +1843,7 @@
         const tier5Of = (t) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
         const maxLvl = (t) =>
           tier5Of(t) ? 5 :
-          t.type === "bakery" || t.type === "annihilator" ||
+          t.type === "bakery" || t.type === "annihilator" || t.type === "wheatfarm" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
             ? 4
             : MAXL;
@@ -1891,6 +1891,8 @@
               ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up } }
               : type === "annihilator"
               ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up } }
+              : type === "wheatfarm"
+              ? { wheat: { name: "🌾 Farming path", button: "🌾 Farming", up: TT.wheatfarm.up } }
               : {
                 power: {
                   name: "💪 Power path",
@@ -2109,6 +2111,24 @@
         };
         const NUKE_FUSE = 80000; // price to fuse
         const NUKE_UP = [20000, 30000, 50000, 80000]; // upgrade prices
+
+        // TWEAK ME: the Wheat Farm. Made by fusing two tier 4 Toast Poppers. It grows wheat towers that fight for a short time.
+        TT.wheatfarm = {
+          name: "Wheat Farm",
+          base: "toaster",
+          mix: ["toaster", "toaster"],
+          orb: "#e8c15a",
+          cost: 600,
+          range: 200, // how far from the farm wheat can grow (until Glowble farming)
+          rate: 1,
+          dmg: 50, // wheat tower damage is based on this
+          desc: "Two tier 4 Toast Poppers planted into a farm",
+          up: ["Glowble farming", "Fast farming", "Wheat monopoly", "True bread"],
+        };
+        const WHEAT_FUSE = 60000; // price to fuse
+        const WHEAT_UP = [12000, 20000, 35000, 60000]; // upgrade prices
+        const isBigToaster = (t) => t.type === "toaster" && t.lvl > 3;
+
         // TWEAK ME: the Blend-o-Tron. Made by fusing THREE Blenders.
         TT.megablender = {
           name: "Blend-o-Tron",
@@ -2137,7 +2157,7 @@
         };
         SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
         const odysseyOk = (t) =>
-          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender"].includes(t.type);
+          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm"].includes(t.type);
         const canOdyssey = (a, b) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
         const odysseyPrice = (t) => cheaper(ODYSSEY_COST, t.x, t.y);
         // TWEAK ME: ODYSSEY RECIPES (like Plants vs Zombies Fusion!). Every fusion has an element.
@@ -2495,7 +2515,7 @@
           );
         const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
         const isBigPepper = (t) => t.type === "pepper" && t.lvl > 3;
-        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : mixOf(t.type, type));
+        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : isBigToaster(t) ? "wheatfarm" : mixOf(t.type, type));
         // The closest other Blender, which also goes into a Blend-o-Tron.
         const thirdBlender = (a, b) =>
           G.tw
@@ -2507,6 +2527,7 @@
           !b.fused &&
           (a.type !== "blender" || b.type !== "blender" || !!thirdBlender(a, b)) &&
           ((isBigPepper(a) && isBigPepper(b)) ||
+          (isBigToaster(a) && isBigToaster(b)) ||
             (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
         const canFuseAny = (a, b) => canFuse(a, b) || canOdyssey(a, b);
         const fusePrice = (a, b) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
@@ -2717,7 +2738,33 @@
               delete s.pierce;
             }
           }
-          // TWEAK ME: Blender.
+          // TWEAK ME: Wheat Farm upgrades.
+          if (t.type === "wheatfarm") {
+            s.range = b.range * (1 + 0.06 * L);
+            s.anywhere = L >= 1; // Glowble farming: wheat grows anywhere
+            s.plantEvery = [3.2, 2.6, 1.9, 1.4, 1.0][L]; // seconds between new wheat towers
+            s.wheatLife = [7, 8, 9, 10, 15][L]; // seconds a wheat tower lasts
+            s.wheatMax = 4 + 2 * L; // most wheat towers at once
+            s.wheatRange = 110 + 8 * L;
+            s.wheatRate = [0.6, 0.55, 0.45, 0.35, 0.3][L];
+            s.wheatDmg = b.dmg * [1, 1.5, 2, 3.5, 6][L];
+            if (L >= 2) {
+              s.tractorEvery = [0, 0, 7, 5, 4][L]; // Fast farming: hurls tractors
+              s.tractorDmg = b.dmg * [0, 0, 6, 8, 12][L];
+            }
+            if (L >= 3) {
+              s.discount = L >= 4 ? 0.35 : 0.25; // Wheat monopoly: toast poppers and bakeries cost less
+              s.global = true;
+              s.discOnly = ["toaster", "bakery"];
+            }
+            if (L >= 4) {
+              s.wheatSplash = 70; // True bread
+              s.wheatExplode = b.dmg * 8;
+              s.sweepEvery = 30; // Full farm: seconds between big tractors
+              s.sweepDmg = b.dmg * 10;
+            }
+          }
+        // TWEAK ME: Blender.
           if (t.type === "blender") {
             s.chop = true;
             if (t.path === "power" && L >= 2) s.slow = 0.55; // smoothie goo is sticky
@@ -2899,11 +2946,11 @@
             ),
           );
         // A Forge makes things cheaper nearby. The Fiery Forge makes everything cheaper.
-        function cheaper(price, x, y) {
+        function cheaper(price, x, y, type) {
           let off = 0;
           for (const o of G.tw) {
             const s = st(o);
-            if (s.discount && (s.global || Math.hypot(o.x - x, o.y - y) <= s.range))
+            if (s.discount && (!s.discOnly || (type && s.discOnly.includes(baseOf(type)))) && (s.global || Math.hypot(o.x - x, o.y - y) <= s.range))
               off = Math.max(off, s.discount);
           }
           return Math.round(price * Math.max(0.4, 1 - off - perk("discount")));
@@ -2912,11 +2959,15 @@
         const moneyMult = () =>
           (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
-        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : priceOf(t.type, type), t.x, t.y);
+        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
+        const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
         const upCost = (t) =>
-          cheaper(
+          cheaperT(
+            t.type,
             t.type === "annihilator"
               ? NUKE_UP[Math.min(t.lvl, 3)]
+              : t.type === "wheatfarm"
+                ? WHEAT_UP[Math.min(t.lvl, 3)]
               : t.type === "megablender"
                 ? BLEND_UP[Math.min(t.lvl, 2)]
                 : t.lvl === 4 && tier5Of(t)
@@ -2948,6 +2999,8 @@
             fx: [],
             lava: [],
             waste: [],
+            wheat: [],
+            trk: [],
             sel: null,
             place: null,
             speed: G ? G.speed : 1,
@@ -4008,6 +4061,234 @@
             old.weak = Math.max(old.weak, weak);
           } else if (distToPath(x, y) < 30) G.waste.push({ x, y, dps, weak, life: 5, r: dps > 30 ? 40 : 28 });
         }
+        // ---- Wheat Farm ----
+        const bossy = (e) => ET[e.type].boss || ET[e.type].insane || e.type === "boss" || e.type === "king";
+        // Finds a good spot to grow wheat: near the gummy the farm is aiming at, covering lots of track.
+        function wheatSpot(t, s, e) {
+          let best = null,
+            bs = -1e9;
+          for (let i = 0; i < 40; i++) {
+            const [px, py] = posAt(Math.max(0, e.d + Math.random() * 220 - 60)),
+              a = Math.random() * 6.283,
+              r = 28 + Math.random() * 50,
+              x = px + Math.cos(a) * r,
+              y = py + Math.sin(a) * r;
+            if (x < 22 || x > W - 22 || y < 22 || y > H - 22 || (x > 870 && y < 175)) continue;
+            if (distToPath(x, y) < 24 || blocked(x, y)) continue;
+            if (!s.anywhere && Math.hypot(x - t.x, y - t.y) > s.range) continue;
+            if (G.tw.some((o) => Math.hypot(o.x - x, o.y - y) < 30) || G.wheat.some((w) => Math.hypot(w.x - x, w.y - y) < 30)) continue;
+            let sc = 0;
+            for (let k = 0; k < 9; k++) {
+              const [qx, qy] = posAt(e.d + k * 30);
+              if (Math.hypot(qx - x, qy - y) <= s.wheatRange) sc++;
+            }
+            for (const o of G.en) if (!o.dead && Math.hypot(o.x - x, o.y - y) <= s.wheatRange) sc += 0.5;
+            if (sc > bs) {
+              bs = sc;
+              best = { x, y };
+            }
+          }
+          return best;
+        }
+        function farm(t, s, dt) {
+          t.wcd = (t.wcd ?? 1) - dt;
+          t.tcd = (t.tcd ?? 3) - dt;
+          if (s.sweepEvery) t.swp = (t.swp ?? s.sweepEvery) - dt;
+          if (!G.en.some((e) => !e.dead)) return;
+          if (t.wcd <= 0 && G.wheat.filter((w) => w.from === t.id).length < s.wheatMax) {
+            const e = firstIn(t.x, t.y, s.anywhere ? 9999 : s.range + s.wheatRange),
+              spot = e && wheatSpot(t, s, e);
+            t.wcd = spot ? s.plantEvery : 0.4;
+            if (spot) {
+              G.wheat.push({
+                x: spot.x,
+                y: spot.y,
+                from: t.id,
+                life: s.wheatLife,
+                max: s.wheatLife,
+                cd: 0.3,
+                dmg: s.wheatDmg,
+                rate: s.wheatRate,
+                range: s.wheatRange,
+                splash: s.wheatSplash || 0,
+                explode: s.wheatExplode || 0,
+                big: !!s.sweepEvery,
+                sway: Math.random() * 6,
+              });
+              G.fx.push({ k: "ring", x: spot.x, y: spot.y, r: 30, c: "240,210,90", life: 0.4, max: 0.4 });
+              snd(500, 0.06, "triangle", 0.03, 1.5);
+            }
+          }
+          if (s.tractorEvery && t.tcd <= 0) {
+            const e = firstIn(t.x, t.y, 9999);
+            if (e) {
+              t.tcd = s.tractorEvery;
+              const dur = Math.max(0.5, Math.hypot(e.x - t.x, e.y - t.y) / 260),
+                [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * dur);
+              G.trk.push({ kind: "hurl", sx: t.x, sy: t.y - 10, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.tractorDmg });
+              snd(180, 0.12, "sawtooth", 0.04, 1.4);
+            }
+          }
+          if (s.sweepEvery && t.swp <= 0) {
+            t.swp = s.sweepEvery;
+            G.trk.push({ kind: "sweep", id: G.nid++, d: PLEN, prev: PLEN, x: 0, y: 0, dmg: s.sweepDmg });
+            G.fx.push({ k: "big", s: "🚜 FARM TRACTOR!", life: 1.4, max: 1.4 });
+            snd(120, 0.4, "sawtooth", 0.06, 1.3);
+          }
+        }
+        function farmTick(dt) {
+          for (const w of G.wheat) {
+            w.life -= dt;
+            w.cd -= dt;
+            if (w.cd <= 0) {
+              let b = null;
+              for (const e of G.en)
+                if (!e.dead && Math.hypot(e.x - w.x, e.y - w.y) <= w.range + ET[e.type].r && (!b || e.d > b.d)) b = e;
+              if (b) {
+                w.cd = w.rate;
+                G.fx.push({ k: "zap", c: "#ffd96a", x1: w.x, y1: w.y - 20, x2: b.x, y2: b.y, life: 0.12, max: 0.12 });
+                if (w.splash) {
+                  for (const o of G.en) if (o !== b && !o.dead && Math.hypot(o.x - b.x, o.y - b.y) <= w.splash) hit(o, w.dmg * 0.5);
+                  G.fx.push({ k: "ring", x: b.x, y: b.y, r: w.splash, c: "255,210,90", life: 0.3, max: 0.3 });
+                }
+                hit(b, w.dmg);
+              }
+            }
+            if (w.life <= 0 && w.explode) {
+              for (const e of G.en) if (!e.dead && Math.hypot(e.x - w.x, e.y - w.y) <= 100 + ET[e.type].r) hit(e, w.explode);
+              G.fx.push({ k: "ring", x: w.x, y: w.y, r: 100, c: "255,200,80", life: 0.6, max: 0.6 });
+              for (let i = 0; i < 8; i++) {
+                const a = Math.random() * 6.28,
+                  v = 60 + Math.random() * 120;
+                G.fx.push({ k: "drop", x: w.x, y: w.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: i % 2 ? "#ffd23f" : "#c98a44", r: 5, life: 0.7, max: 0.7 });
+              }
+              snd(150, 0.2, "sawtooth", 0.04, 1.5);
+            }
+          }
+          G.wheat = G.wheat.filter((w) => w.life > 0);
+          for (const k of G.trk) {
+            if (k.kind === "hurl") {
+              k.t += dt;
+              if (k.t < k.dur) continue;
+              k.done = true;
+              for (const e of G.en) {
+                if (e.dead || Math.hypot(e.x - k.tx, e.y - k.ty) > 75 + ET[e.type].r) continue;
+                hit(e, k.dmg);
+                if (e.dead) continue;
+                e.d = Math.max(0, e.d - (bossy(e) ? 10 : 45));
+                [e.x, e.y] = posAt(e.d);
+                if (!bossy(e) && !power(e, "noslow")) e.stunT = Math.max(e.stunT || 0, 0.5);
+              }
+              G.fx.push({ k: "ring", x: k.tx, y: k.ty, r: 75, c: "255,120,60", life: 0.5, max: 0.5 });
+              G.shake = Math.max(G.shake, 0.25);
+              snd(90, 0.15, "square", 0.05, 1.5);
+            } else {
+              k.prev = k.d;
+              k.d -= (PLEN / 2.8) * dt;
+              [k.x, k.y] = posAt(Math.max(0, k.d));
+              for (const e of G.en) {
+                if (e.dead || e.trk === k.id || e.d < k.d - 45 || e.d > k.prev + 45) continue;
+                e.trk = k.id;
+                hit(e, k.dmg);
+                if (e.dead) continue;
+                if (bossy(e)) e.d = Math.max(0, e.d - 160);
+                else {
+                  e.d = Math.max(0, e.d - 40);
+                  if (!power(e, "noslow")) e.stunT = Math.max(e.stunT || 0, 3);
+                }
+                [e.x, e.y] = posAt(e.d);
+                G.fx.push({ k: "ring", x: e.x, y: e.y, r: 40, c: "255,210,90", life: 0.35, max: 0.35 });
+              }
+              if (k.d < -60) k.done = true;
+            }
+          }
+          G.trk = G.trk.filter((k) => !k.done);
+        }
+        // draws one little tractor facing right
+        function tractorShape(c) {
+          c.fillStyle = "rgba(0,0,0,.25)";
+          c.beginPath();
+          c.ellipse(0, 12, 22, 5, 0, 0, 7);
+          c.fill();
+          c.fillStyle = "#d9342b";
+          c.fillRect(-14, -6, 26, 12);
+          c.fillRect(8, -10, 8, 6);
+          c.fillStyle = "#f5e6c8";
+          c.fillRect(-12, -17, 12, 11);
+          c.fillStyle = "#2b2320";
+          c.fillRect(-15, -17, 16, 3);
+          for (const [wx, wy, wr] of [[-9, 7, 8], [11, 9, 5]]) {
+            c.beginPath();
+            c.arc(wx, wy, wr, 0, 7);
+            c.fillStyle = "#2b2320";
+            c.fill();
+            c.beginPath();
+            c.arc(wx, wy, wr * 0.45, 0, 7);
+            c.fillStyle = "#ffd23f";
+            c.fill();
+          }
+        }
+        function drawWheat() {
+          for (const w of G.wheat) {
+            cx.save();
+            cx.translate(w.x, w.y);
+            cx.globalAlpha = Math.min(1, w.life / 1.2);
+            if (w.big) {
+              cx.fillStyle = "rgba(255,210,90,.22)";
+              cx.beginPath();
+              cx.arc(0, -8, 26 + Math.sin(G.t * 4 + w.sway) * 2, 0, 7);
+              cx.fill();
+            }
+            cx.fillStyle = "rgba(0,0,0,.25)";
+            cx.beginPath();
+            cx.ellipse(0, 6, 17, 6, 0, 0, 7);
+            cx.fill();
+            cx.fillStyle = "#7a5230";
+            cx.beginPath();
+            cx.ellipse(0, 4, 15, 6, 0, 0, 7);
+            cx.fill();
+            const sw = Math.sin(G.t * 3 + w.sway) * 3;
+            for (let i = -2; i <= 2; i++) {
+              const tx = i * 5 + sw * (1 - Math.abs(i) * 0.15),
+                ty = -20 - (2 - Math.abs(i)) * 3;
+              cx.strokeStyle = "#c9a23a";
+              cx.lineWidth = 2.2;
+              cx.beginPath();
+              cx.moveTo(i * 4, 4);
+              cx.lineTo(tx, ty);
+              cx.stroke();
+              cx.fillStyle = w.big ? "#ffe27a" : "#f4d56a";
+              for (const o of [0, 5]) {
+                cx.beginPath();
+                cx.ellipse(tx, ty + o, 2.6, 4.4, 0, 0, 7);
+                cx.fill();
+              }
+            }
+            cx.fillStyle = "rgba(0,0,0,.4)";
+            cx.fillRect(-12, 11, 24, 3);
+            cx.fillStyle = "#f4d56a";
+            cx.fillRect(-12, 11, 24 * Math.max(0, w.life / w.max), 3);
+            cx.restore();
+          }
+        }
+        function drawTractors() {
+          for (const k of G.trk) {
+            cx.save();
+            if (k.kind === "hurl") {
+              const p = Math.min(1, k.t / k.dur);
+              cx.translate(k.sx + (k.tx - k.sx) * p, k.sy + (k.ty - k.sy) * p - Math.sin(p * Math.PI) * 90);
+              cx.rotate(k.t * 9);
+              cx.scale(0.8, 0.8);
+            } else {
+              const [bx, by] = posAt(Math.max(0, k.d - 14));
+              cx.translate(k.x, k.y - 6);
+              cx.rotate(Math.atan2(by - k.y, bx - k.x));
+              cx.scale(1.3, 1.3);
+            }
+            tractorShape(cx);
+            cx.restore();
+          }
+        }
         // Nuclear warfare: a nuke hits the whole track.
         function nuke(t, s, dt) {
           if (t.nuke > 0) t.nuke -= dt;
@@ -4330,6 +4611,7 @@
                 poison(e, w.dps, w.weak, 1);
           }
           G.waste = G.waste.filter((w) => w.life > 0);
+          farmTick(dt);
           for (const l of G.lava) {
             l.life -= dt;
             for (const e of G.en)
@@ -4388,6 +4670,10 @@
             }
             if (s.hailEvery) hailstorm(t, s, dt);
             if (s.nukeEvery) nuke(t, s, dt);
+            if (t.type === "wheatfarm") {
+              farm(t, s, dt);
+              continue;
+            }
             if (s.beam) {
               plasmaBeam(t, s, dt);
               continue;
@@ -6415,6 +6701,30 @@
               box("#2f2d33", jx - 11 * size, jy - 23 * size, 22 * size, 6 * size, 2);
             }
             dot("#ff4fd8", 0, 13, 4 + Math.sin(time * 7));
+          } else if (type === "wheatfarm") {
+            box("#7a5230", -26, 8, 52, 12, 4);
+            for (let i = -3; i <= 3; i++) {
+              const sx = i * 7 + Math.sin(time * 2 + i) * 3;
+              c.strokeStyle = "#c9a23a";
+              c.lineWidth = 2.5;
+              c.beginPath();
+              c.moveTo(i * 7, 10);
+              c.lineTo(sx, -8);
+              c.stroke();
+              dot("#f4d56a", sx, -10, 3.5);
+            }
+            box("#c0392b", -14, -20, 28, 26, 3);
+            spike("#7b241c", -19, -19, 0, -35, 19, -19);
+            box("#f5e6c8", -6, -4, 12, 10, 1);
+            c.strokeStyle = "#c0392b";
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.moveTo(-6, -4);
+            c.lineTo(6, 6);
+            c.moveTo(6, -4);
+            c.lineTo(-6, 6);
+            c.stroke();
+            dot("#f4d56a", 0, -24, 3);
           } else if (type === "annihilator") {
             dot("#1f2418", 0, 2, 23);
             c.strokeStyle = "rgba(141,255,47," + (0.5 + Math.sin(time * 5) * 0.3) + ")";
@@ -7162,6 +7472,21 @@
                 P("#e2453c", s * 44 - 5, -22, s * 44, -34, s * 44 + 5, -22);
                 B("#ffd23f", s * 44 - 5, -10, 10, 5);
               });
+            },
+          ],
+        };
+        ART.wheatfarm = {
+          wheat: [
+            () => both((s) => (L("#c9a23a", 2.5, s * 32, 12, s * 32 + wave(4 + s, 2), -4), D("#f4d56a", s * 32 + wave(4 + s, 2), -6, 4))),
+            () => both((s) => (B("#d9342b", s * 34 - 9, 4, 18, 9), D("#2b2320", s * 34 - 5, 15, 5), D("#2b2320", s * 34 + 6, 15, 4))),
+            () => orbit(5, 40, 28, 0, 3, (x, y) => D("#ffd23f", x, y, 5)),
+            () => {
+              // true bread: a golden loaf crown and sparkling wheat
+              B("#c98a44", -16, -42, 32, 12);
+              D("#e0a85c", -8, -42, 7);
+              D("#e0a85c", 8, -42, 7);
+              O("#ffd23f", 0, 0, 44 + wave(6, 3), 2);
+              orbit(6, 46, 32, 0, 5, (x, y) => D("#fff4b0", x, y, 4));
             },
           ],
         };
@@ -10044,6 +10369,7 @@
           cx.drawImage(bg, 0, 0, W, H);
           drawGround();
           vfxFloor();
+          drawWheat();
           for (const w of G.waste) {
             cx.globalAlpha = Math.min(0.75, w.life);
             for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]]) {
@@ -10408,10 +10734,11 @@
             }
             cx.globalAlpha = 1;
           }
+          drawTractors();
           drawMilk();
           drawBossAlerts();
           if (G.place && ptr) {
-            const ok = valid(ptr.x, ptr.y) && G.coins >= cheaper(TT[G.place].cost, ptr.x, ptr.y);
+            const ok = valid(ptr.x, ptr.y) && G.coins >= cheaper(TT[G.place].cost, ptr.x, ptr.y, G.place);
             ring(
               ptr.x,
               ptr.y,
@@ -10469,7 +10796,7 @@
           $("best").textContent = best;
           for (const b of shopBtns) {
             // the shop shows the price after a Fiery Forge discount
-            const cost = cheaper(TT[b.dataset.t].cost, -9999, -9999),
+            const cost = cheaper(TT[b.dataset.t].cost, -9999, -9999, b.dataset.t),
               label = b.querySelector(".p");
             if (label.textContent !== "$" + cost) label.textContent = "$" + cost;
             b.disabled = G.coins < cost && G.place !== b.dataset.t;
@@ -10563,7 +10890,7 @@
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
         const partners = (t) =>
-          isBigPepper(t) ? ["pepper"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
+          isBigPepper(t) ? ["pepper"] : isBigToaster(t) ? ["toaster"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(Math.min(t.lvl, maxLvl(t))) + "○".repeat(Math.max(0, maxLvl(t) - t.lvl));
@@ -10676,6 +11003,10 @@
           "annihilator nuke 2": "Gatling cannon: way faster shooting",
           "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
           "annihilator nuke 4": "Nukes the whole track every 30s and fires a solid ray of doom",
+          "wheatfarm wheat 1": "Glowble farming: wheat towers grow anywhere, in the best spots for your aim",
+          "wheatfarm wheat 2": "Fast farming: hurls tractors at gummies and grows wheat faster",
+          "wheatfarm wheat 3": "Wheat monopoly: toast poppers and bakeries cost less, wheat is stronger and faster",
+          "wheatfarm wheat 4": "True bread: splashy wheat that lasts longer and explodes, plus a tractor every 30s that shoves bosses back and stuns gummies",
           "sink power 1": "Strong tap: splashes shove gummies back further",
           "sink power 2": "Pressure washer: soggy gummies are much slower",
           "sink power 3": "Fire hose: hits much harder",
@@ -10774,7 +11105,7 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
                 `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
@@ -11152,6 +11483,12 @@
               a.path = "blend";
               G.tw = G.tw.filter((x) => x !== third);
             }
+            if (a.type === "wheatfarm") {
+              // starts fresh on its own upgrade path
+              a.lvl = 0;
+              a.path = "wheat";
+              a.wcd = a.tcd = a.swp = undefined;
+            }
             if (a.type === "annihilator") {
               // starts fresh on its own upgrade path
               a.lvl = 0;
@@ -11172,7 +11509,7 @@
         // Puts a gadget down if the spot is free and there are enough coins.
         function tryPlace(type, x, y, keep, say) {
           const T = TT[type];
-          const cost = cheaper(T.cost, x, y);
+          const cost = cheaper(T.cost, x, y, type);
           if (NET.role === "guest" && valid(x, y) && G.coins >= cost) {
             netSend({ t: "cmd", c: "place", type, x, y });
             G.place = keep && G.coins >= T.cost ? G.place : null;
