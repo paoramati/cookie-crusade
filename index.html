@@ -1667,7 +1667,7 @@
           rate: 1,
           dmg: 10,
           orb: "#4db8ff",
-          desc: "A stream of water that leaves slowing puddles",
+          desc: "A stream of water that leaves slowing puddles. Soaked gummies freeze solid when ice hits them!",
           up: ["Pressure pump", "Soaking puddles", "Fire hose", "Tidal Hose"],
         };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
@@ -3818,6 +3818,18 @@
           if (power(e, "noslow")) return;
           e.slowT = 1.6;
           e.slowF = slow;
+          iceBlock(e);
+        }
+        // TWEAK ME: gummies soaked by a Hose Tower freeze solid when ice hits them.
+        const WET_FREEZE = 1.2; // seconds frozen solid (bosses only get a third of that)
+        function iceBlock(e) {
+          if (!(e.wetT > 0) || e.freezeCd > 0 || power(e, "noslow")) return;
+          e.wetT = 0;
+          e.freezeCd = 4; // can only be frozen solid every 4 seconds
+          e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? WET_FREEZE / 3 : WET_FREEZE);
+          G.fx.push({ k: "ring", x: e.x, y: e.y, r: 34, c: "200,240,255", life: 0.5, max: 0.5 });
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 22, s: "❄️ FROZEN!", life: 0.8, max: 0.8 });
+          snd(1500, 0.1, "sine", 0.04, 0.6);
         }
         function kill(e) {
           if (e.dead) return;
@@ -4105,6 +4117,7 @@
           if (power(e, "noslow")) return;
           if (!(e.slowT > 0) || slow < e.slowF) e.slowF = slow;
           e.slowT = Math.max(e.slowT || 0, 0.4);
+          e.wetT = 1.5; // soaked: ice will freeze it solid
         }
         function addPuddle(x, y, s) {
           const old = G.pud.find((p) => Math.hypot(p.x - x, p.y - y) < p.r * 0.6);
@@ -4656,6 +4669,8 @@
               f = e.slowF;
             }
             if (e.stunCd > 0) e.stunCd -= dt;
+            if (e.wetT > 0) e.wetT -= dt;
+            if (e.freezeCd > 0) e.freezeCd -= dt;
             if (e.stunT > 0) {
               e.stunT -= dt;
               f = 0;
@@ -4945,6 +4960,7 @@
                 if (!power(e, "noslow")) {
                   e.slowT = 1.6;
                   e.slowF = s.slow;
+                  iceBlock(e);
                 }
                 ignite(e, s.burn);
                 hit(e, s.dmg);
