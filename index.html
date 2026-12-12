@@ -300,7 +300,7 @@
                 <span id="treebank"></span>
                 <button id="treeclose" type="button">✖ Close</button>
               </div>
-              <svg id="treesvg" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"></svg>
+              <svg id="treesvg" viewBox="0 0 1000 820" preserveAspectRatio="xMidYMid meet"></svg>
               <div class="treeinfo" id="treeinfo">Tap a skill to see what it does.</div>
             </div>
             <div class="msg net" id="net" hidden>
@@ -1117,12 +1117,14 @@
           ST.done[id] = times + 1;
           ST.bank = (ST.bank || 0) + amount;
           saveStats();
+          if (G.pc && NET.role === "host") netSend({ t: "pay", id, amount }); // player 2 gets paid too
           return amount;
         }
         const bankNote = (n, times) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");
         // 🌳 SKILL TREE. Spend your cookie bank money on permanent powers.
         // TWEAK ME: each path is a row of skills. You must buy them in order, bottom to top.
         // perk names: startCoins, startCookies, money (extra coins from gummies), restock (cookies after each wave),
+        // rate (0.1 = shoot 10% faster), waveCoins (extra coins after each wave),
         // dmg, range (0.1 = 10% more), discount (cheaper gadgets), milk (shorter Milk Flood wait), sell (better sell price)
         const SKILL_PATHS = [
           { id: "eco", name: "💰 Money", color: "#ffd740", nodes: [
@@ -1131,6 +1133,8 @@
             { name: "Big Savings", icon: "🐷", cost: 400, desc: "Start every game with 100 more coins", perk: { startCoins: 100 } },
             { name: "Golden Bounty", icon: "🏅", cost: 800, desc: "Gummies drop 10% more coins", perk: { money: 0.1 } },
             { name: "Cookie Tycoon", icon: "👑", cost: 1600, desc: "Start with 250 more coins and gummies drop 10% more", perk: { startCoins: 250, money: 0.1 } },
+            { name: "Money Machine", icon: "🏧", cost: 3200, desc: "Gummies drop 15% more coins", perk: { money: 0.15 } },
+            { name: "Cookie Billionaire", icon: "💎", cost: 6400, desc: "Start with 500 more coins and gummies drop 20% more", perk: { startCoins: 500, money: 0.2 } },
           ] },
           { id: "jar", name: "🍪 Jar", color: "#ff7a59", nodes: [
             { name: "Extra Cookies", icon: "🍪", cost: 100, desc: "Start with 5 more cookies", perk: { startCookies: 5 } },
@@ -1138,6 +1142,8 @@
             { name: "Cookie Guard", icon: "🛡️", cost: 400, desc: "Start with 15 more cookies", perk: { startCookies: 15 } },
             { name: "Fresh Batch", icon: "🥐", cost: 800, desc: "Get 1 cookie back after every wave", perk: { restock: 1 } },
             { name: "Jar of Plenty", icon: "🏺", cost: 1600, desc: "Start with 25 more cookies and get 1 more after every wave", perk: { startCookies: 25, restock: 1 } },
+            { name: "Cookie Fortress", icon: "🏰", cost: 3200, desc: "Start with 30 more cookies", perk: { startCookies: 30 } },
+            { name: "Eternal Jar", icon: "♾️", cost: 6400, desc: "Start with 50 more cookies and get 1 more after every wave", perk: { startCookies: 50, restock: 1 } },
           ] },
           { id: "atk", name: "⚔️ Power", color: "#ff4f6d", nodes: [
             { name: "Sharp Tools", icon: "🔪", cost: 100, desc: "All gadgets hit 5% harder", perk: { dmg: 0.05 } },
@@ -1145,6 +1151,17 @@
             { name: "Extra Spicy", icon: "🌶️", cost: 400, desc: "All gadgets hit 10% harder", perk: { dmg: 0.1 } },
             { name: "Eagle Eye", icon: "🦅", cost: 800, desc: "All gadgets reach 10% further", perk: { range: 0.1 } },
             { name: "Master Chef", icon: "👨‍🍳", cost: 1600, desc: "All gadgets hit 15% harder", perk: { dmg: 0.15 } },
+            { name: "Falcon Eyes", icon: "🦉", cost: 3200, desc: "All gadgets reach 15% further", perk: { range: 0.15 } },
+            { name: "Legendary Chef", icon: "🍳", cost: 6400, desc: "All gadgets hit 25% harder and reach 10% further", perk: { dmg: 0.25, range: 0.1 } },
+          ] },
+          { id: "spd", name: "⚡ Speed", color: "#5fe36a", nodes: [
+            { name: "Quick Hands", icon: "👐", cost: 100, desc: "All gadgets shoot 5% faster", perk: { rate: 0.05 } },
+            { name: "Wave Bonus", icon: "🎁", cost: 200, desc: "Get $25 extra after every wave", perk: { waveCoins: 25 } },
+            { name: "Turbo Gears", icon: "⚙️", cost: 400, desc: "All gadgets shoot another 5% faster", perk: { rate: 0.05 } },
+            { name: "Bonus Plus", icon: "🎀", cost: 800, desc: "Get $50 extra after every wave", perk: { waveCoins: 50 } },
+            { name: "Overdrive", icon: "🚀", cost: 1600, desc: "All gadgets shoot another 10% faster", perk: { rate: 0.1 } },
+            { name: "Wave Jackpot", icon: "🎰", cost: 3200, desc: "Get $100 extra after every wave", perk: { waveCoins: 100 } },
+            { name: "Lightning Fast", icon: "⚡", cost: 6400, desc: "All gadgets shoot another 10% faster", perk: { rate: 0.1 } },
           ] },
           { id: "smt", name: "🧠 Smart", color: "#4db8ff", nodes: [
             { name: "Haggler", icon: "🏷️", cost: 100, desc: "Gadgets cost 5% less", perk: { discount: 0.05 } },
@@ -1152,6 +1169,8 @@
             { name: "Good Resale", icon: "💱", cost: 400, desc: "Selling gives back 80% instead of 70%", perk: { sell: 0.1 } },
             { name: "Bulk Deal", icon: "📦", cost: 800, desc: "Gadgets cost another 5% less", perk: { discount: 0.05 } },
             { name: "Milk Master", icon: "🧪", cost: 1600, desc: "Milk Flood 30% sooner again, sell back 90%, gadgets 5% cheaper", perk: { milk: 0.3, sell: 0.1, discount: 0.05 } },
+            { name: "Milk Genius", icon: "🥤", cost: 3200, desc: "Milk Flood comes back 20% sooner again", perk: { milk: 0.2 } },
+            { name: "Grand Bargain", icon: "🛒", cost: 6400, desc: "Gadgets cost another 5% less", perk: { discount: 0.05 } },
           ] },
         ];
         let PERKS = {};
@@ -2915,6 +2934,7 @@
           }
           if (s.range) s.range *= (MAPS[mapKey].range || 1) * (1 + perk("range"));
           if (s.dmg) s.dmg *= 1 + perk("dmg");
+          if (s.rate && perk("rate")) s.rate *= 1 - perk("rate");
           // One Cookie No More: nothing can make cookies
           if (modeKey === "one") {
             delete s.cookies;
@@ -3347,6 +3367,7 @@
           if (modeKey !== "one" && modeKey !== "sandbox") G.lives += perk("restock");
           const bonus = 40 + G.wave * 6;
           payAll(Math.round(bonus * moneyMult()));
+          if (perk("waveCoins")) payAll(perk("waveCoins"));
           G.fx.push({
             k: "big",
             s: "+" + Math.round(bonus * moneyMult()) + " bonus",
@@ -3549,6 +3570,11 @@
             }
             if (m.t === "s" && NET.role === "guest") netApply(m);
             if (m.t === "cmd" && NET.role === "host") netCmd(m);
+            if (m.t === "pay" && NET.role === "guest" && m.amount > 0) {
+              ST.bank = (ST.bank || 0) + m.amount;
+              ST.done[m.id] = (ST.done[m.id] || 0) + 1;
+              saveStats();
+            }
             if (m.t === "show" && NET.role === "guest") {
               show(...m.a);
               if (m.over) G.over = true;
@@ -11429,10 +11455,10 @@
           const svg = $("treesvg");
           svg.innerHTML = "";
           $("treebank").textContent = "🏦 $" + Math.floor(ST.bank || 0);
-          const rx = 500, ry = 570;
+          const rx = 500, ry = 770;
           SKILL_PATHS.forEach((p, pi) => {
-            const x = 130 + pi * 247,
-              ys = [450, 350, 250, 150, 60];
+            const x = 100 + pi * 200,
+              ys = [670, 570, 470, 370, 270, 170, 70];
             svgEl("text", { x, y: 24, fill: p.color, "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, svg, p.name);
             let px = rx, py = ry;
             p.nodes.forEach((n, i) => {
