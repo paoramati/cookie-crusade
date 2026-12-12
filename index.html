@@ -1639,18 +1639,17 @@
           desc: "A weak little beam",
           up: ["Solar panels", "Heated laser", "Fire ray", "Demolition demise"],
         };
-        // TWEAK ME: the Sink Tower. It splashes water that washes gummies backwards and makes them soggy and slow.
-        // push = how far each splash shoves gummies back along the track.
+        // TWEAK ME: the Hose Tower. It sprays a stream of water that hurts gummies and leaves puddles that slow them down.
+        // dmg = damage every second the stream is on a gummy.
         TT.sink = {
-          name: "Sink Tower",
+          name: "Hose Tower",
           cost: 220,
           range: 125,
-          rate: 1.1,
-          dmg: 4,
-          push: 26,
+          rate: 1,
+          dmg: 10,
           orb: "#4db8ff",
-          desc: "Splashes gummies backwards",
-          up: ["Strong tap", "Pressure washer", "Fire hose", "Tidal Wave"],
+          desc: "A stream of water that leaves slowing puddles",
+          up: ["Pressure pump", "Soaking puddles", "Fire hose", "Tidal Hose"],
         };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
@@ -1866,7 +1865,7 @@
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
           lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
-          sink: ["Quick drip", "Wide spray", "Dishwasher", "Flood Machine"],
+          sink: ["Quick puddles", "Long hose", "Twin streams", "Flood Machine"],
           blender: ["Turbo spin", "Wide jug", "Fruit tornado", "Cyclone Blender"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
@@ -2608,19 +2607,32 @@
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24, 0.18][L];
           // TWEAK ME: Sink Tower. Wet gummies are slow, and every splash pushes them back.
           if (t.type === "sink") {
-            s.slow = [0.7, 0.6, 0.5, 0.4, 0.3][L];
-            s.push = b.push + 14 * L;
-            if (t.path === "power" && L >= 3) s.dmg *= 1.5; // fire hose
-            if (t.path === "power" && L >= 4) {
-              s.push = 230; // Tidal Wave: a giant wave
-              s.dmg *= 4;
-              s.range = b.range * 2;
-              s.rate = 1.2;
+            s.slow = [0.7, 0.6, 0.5, 0.4, 0.3][L]; // puddle slowness (smaller = slower gummies)
+            s.puddleR = 28 + 5 * L; // puddle size
+            s.puddleLife = 4 + L; // seconds a puddle stays
+            s.puddleEvery = 0.6; // seconds between new puddles
+            s.streams = 1; // gummies hosed at once
+            s.push = 0; // how hard the water shoves gummies back each second
+            if (t.path === "power" && L >= 2) s.puddleR += 10;
+            if (t.path === "power" && L >= 3) {
+              s.dmg *= 1.5; // fire hose
+              s.puddleDps = s.dmg * 0.3; // puddles hurt too
             }
+            if (t.path === "power" && L >= 4) {
+              s.dmg *= 3; // Tidal Hose
+              s.push = 70;
+              s.streams = 2;
+              s.puddleR = 75;
+              s.puddleLife = 9;
+              s.puddleDps = s.dmg * 0.3;
+            }
+            if (t.path === "speed" && L >= 1) s.puddleEvery = 0.35;
+            if (t.path === "speed" && L >= 3) s.streams = 2;
             if (t.path === "speed" && L >= 4) {
-              s.rate = 0.18; // Flood Machine: nonstop spraying
-              s.push = 16;
-              s.range = b.range * 2.6;
+              s.streams = 5; // Flood Machine
+              s.puddleEvery = 0.15;
+              s.range = b.range * 2.4;
+              s.dmg *= 1.5;
             }
           }
           // TWEAK ME: the Microwave's Power path: Oven, Lava Oven, Forge, Fiery Forge.
@@ -3000,6 +3012,7 @@
             lava: [],
             waste: [],
             wheat: [],
+            pud: [],
             trk: [],
             sel: null,
             place: null,
@@ -4061,6 +4074,116 @@
             old.weak = Math.max(old.weak, weak);
           } else if (distToPath(x, y) < 30) G.waste.push({ x, y, dps, weak, life: 5, r: dps > 30 ? 40 : 28 });
         }
+        // ---- Hose Tower ----
+        function wet(e, slow) {
+          if (power(e, "noslow")) return;
+          if (!(e.slowT > 0) || slow < e.slowF) e.slowF = slow;
+          e.slowT = Math.max(e.slowT || 0, 0.4);
+        }
+        function addPuddle(x, y, s) {
+          const old = G.pud.find((p) => Math.hypot(p.x - x, p.y - y) < p.r * 0.6);
+          if (old) {
+            old.life = old.max = s.puddleLife;
+            old.r = Math.max(old.r, s.puddleR);
+            old.slow = Math.min(old.slow, s.slow);
+            old.dps = Math.max(old.dps, s.puddleDps || 0);
+            return;
+          }
+          if (G.pud.length > 90) G.pud.shift();
+          G.pud.push({ x, y, r: s.puddleR, life: s.puddleLife, max: s.puddleLife, slow: s.slow, dps: s.puddleDps || 0, acc: 0 });
+        }
+        function hose(t, s, dt) {
+          const list = G.en
+            .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
+            .sort((p, q) => (better(p, q) ? -1 : better(q, p) ? 1 : 0))
+            .slice(0, s.streams);
+          t.hose = list.map((e) => ({ x: e.x, y: e.y }));
+          t.hoseAt = G.t;
+          if (!list.length) return;
+          t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
+          t.hacc = (t.hacc || 0) + dt;
+          t.pcd = (t.pcd || 0) - dt;
+          const tick = t.hacc >= 0.2;
+          for (const e of list) {
+            wet(e, s.slow);
+            if (s.push && !power(e, "noslow")) {
+              e.d = Math.max(0, e.d - s.push * dt * (ET[e.type].boss ? 0.3 : 1));
+              [e.x, e.y] = posAt(e.d);
+            }
+            if (tick) hit(e, s.dmg * t.hacc);
+          }
+          if (tick) t.hacc = 0;
+          if (t.pcd <= 0) {
+            t.pcd = s.puddleEvery;
+            for (const e of list) addPuddle(e.x, e.y, s);
+          }
+        }
+        function puddleTick(dt) {
+          for (const p of G.pud) {
+            p.life -= dt;
+            p.acc += dt;
+            const tick = p.acc >= 0.25;
+            for (const e of G.en) {
+              if (e.dead || Math.hypot(e.x - p.x, e.y - p.y) > p.r + ET[e.type].r) continue;
+              wet(e, p.slow);
+              if (p.dps && tick) hit(e, p.dps * p.acc);
+            }
+            if (tick) p.acc = 0;
+          }
+          G.pud = G.pud.filter((p) => p.life > 0);
+        }
+        function drawPuddles() {
+          for (const p of G.pud) {
+            const a = Math.min(1, p.life / 1.2);
+            cx.globalAlpha = 0.55 * a;
+            cx.fillStyle = "#2c86d8";
+            cx.beginPath();
+            cx.ellipse(p.x, p.y, p.r, p.r * 0.62, 0, 0, 7);
+            cx.fill();
+            cx.globalAlpha = 0.5 * a;
+            cx.fillStyle = "#9fdcff";
+            cx.beginPath();
+            cx.ellipse(p.x - p.r * 0.2, p.y - p.r * 0.12, p.r * 0.45, p.r * 0.2, 0, 0, 7);
+            cx.fill();
+            const k = (G.t * 0.8 + p.x * 0.01) % 1;
+            cx.globalAlpha = 0.6 * a * (1 - k);
+            cx.strokeStyle = "#ffffff";
+            cx.lineWidth = 1.5;
+            cx.beginPath();
+            cx.ellipse(p.x, p.y, p.r * k, p.r * 0.62 * k, 0, 0, 7);
+            cx.stroke();
+          }
+          cx.globalAlpha = 1;
+        }
+        function drawHoses() {
+          for (const t of G.tw) {
+            if (t.type !== "sink" || !t.hose || G.t - t.hoseAt > 0.15) continue;
+            for (const h of t.hose) {
+              const mx = (t.x + h.x) / 2,
+                my = Math.min(t.y, h.y) - 22 - Math.hypot(h.x - t.x, h.y - t.y) * 0.12;
+              cx.lineCap = "round";
+              cx.strokeStyle = "rgba(77,184,255,.85)";
+              cx.lineWidth = 6;
+              cx.beginPath();
+              cx.moveTo(t.x, t.y - 14);
+              cx.quadraticCurveTo(mx, my, h.x, h.y);
+              cx.stroke();
+              cx.strokeStyle = "rgba(255,255,255,.8)";
+              cx.lineWidth = 2;
+              cx.setLineDash([8, 10]);
+              cx.lineDashOffset = -G.t * 140;
+              cx.stroke();
+              cx.setLineDash([]);
+              cx.fillStyle = "rgba(190,235,255,.8)";
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.arc(h.x + Math.sin(G.t * 20 + i * 2) * 10, h.y + Math.cos(G.t * 17 + i * 3) * 6, 3, 0, 7);
+                cx.fill();
+              }
+              cx.lineCap = "butt";
+            }
+          }
+        }
         // ---- Wheat Farm ----
         const bossy = (e) => ET[e.type].boss || ET[e.type].insane || e.type === "boss" || e.type === "king";
         // Finds a good spot to grow wheat: near the gummy the farm is aiming at, covering lots of track.
@@ -4612,6 +4735,7 @@
           }
           G.waste = G.waste.filter((w) => w.life > 0);
           farmTick(dt);
+          puddleTick(dt);
           for (const l of G.lava) {
             l.life -= dt;
             for (const e of G.en)
@@ -4670,6 +4794,10 @@
             }
             if (s.hailEvery) hailstorm(t, s, dt);
             if (s.nukeEvery) nuke(t, s, dt);
+            if (t.type === "sink") {
+              hose(t, s, dt);
+              continue;
+            }
             if (t.type === "wheatfarm") {
               farm(t, s, dt);
               continue;
@@ -7676,7 +7804,15 @@
             rr(c, -16, -23, 32, 6, 3);
             c.fill();
           } else if (type === "sink") {
-            // steel sink with water and a tap
+            // steel sink with water and a tap, plus a coiled green hose
+            c.strokeStyle = "#2f9e44";
+            c.lineWidth = 4;
+            c.beginPath();
+            c.arc(25, 9, 8, 0, 7);
+            c.stroke();
+            c.beginPath();
+            c.arc(25, 9, 3.5, 0, 7);
+            c.stroke();
             c.fillStyle = "#cfd8e3";
             rr(c, -19, -3, 38, 22, 6);
             c.fill();
@@ -10370,6 +10506,7 @@
           drawGround();
           vfxFloor();
           drawWheat();
+          drawPuddles();
           for (const w of G.waste) {
             cx.globalAlpha = Math.min(0.75, w.life);
             for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]]) {
@@ -10735,6 +10872,7 @@
             cx.globalAlpha = 1;
           }
           drawTractors();
+          drawHoses();
           drawMilk();
           drawBossAlerts();
           if (G.place && ptr) {
@@ -11007,14 +11145,14 @@
           "wheatfarm wheat 2": "Fast farming: hurls tractors at gummies and grows wheat faster",
           "wheatfarm wheat 3": "Wheat monopoly: toast poppers and bakeries cost less, wheat is stronger and faster",
           "wheatfarm wheat 4": "True bread: splashy wheat that lasts longer and explodes, plus a tractor every 30s that shoves bosses back and stuns gummies",
-          "sink power 1": "Strong tap: splashes shove gummies back further",
-          "sink power 2": "Pressure washer: soggy gummies are much slower",
-          "sink power 3": "Fire hose: hits much harder",
-          "sink power 4": "Tidal Wave: a giant wave sends gummies way back",
-          "sink speed 1": "Quick drip: splashes much more often",
-          "sink speed 2": "Wide spray: reaches further",
-          "sink speed 3": "Dishwasher: non-stop washing",
-          "sink speed 4": "Flood Machine: sprays the whole area nonstop",
+          "sink power 1": "Pressure pump: the stream hits harder and puddles are soggier",
+          "sink power 2": "Soaking puddles: much bigger puddles",
+          "sink power 3": "Fire hose: hits much harder and puddles hurt gummies",
+          "sink power 4": "Tidal Hose: two huge streams that shove gummies back, with giant puddles",
+          "sink speed 1": "Quick puddles: leaves puddles much more often",
+          "sink speed 2": "Long hose: reaches further",
+          "sink speed 3": "Twin streams: hoses two gummies at once",
+          "sink speed 4": "Flood Machine: five streams and puddles everywhere",
           "blender power 1": "Sharp blades: more damage and faster",
           "blender power 2": "Sticky smoothie goo slows gummies",
           "blender power 3": "Mega blender: HUGE chopping damage",
