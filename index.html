@@ -1902,6 +1902,7 @@
           icecube: ["Quick chill", "Cube catapult", "Cube storm"],
           fire: ["Fast flame", "Fire throw", "Wildfire"],
           hydrolaser: ["Quick drip", "Long stream", "Flash flood"],
+          frosthose: ["Cold drip", "Wide spray", "Ice rain"],
         };
         const pathsOf = (type) =>
           type === "bakery"
@@ -2127,6 +2128,19 @@
             desc: "A laser that soaks gummies. Soaked gummies take extra damage!",
             up: ["Twin streams", "Soaking beam", "Tsunami laser"],
           },
+          // TWEAK ME: Frost Hose = Hose Tower + Ice Tray. Every pulse soaks gummies and then freezes them solid, and leaves slowing puddles.
+          frosthose: {
+            name: "Frost Hose",
+            base: "freezer",
+            mix: ["sink", "freezer"],
+            orb: "#8fe3ff",
+            cost: 600,
+            range: 130,
+            rate: 1.6,
+            dmg: 3,
+            desc: "Soaks gummies, then freezes them solid. Leaves icy puddles!",
+            up: ["Deep freeze", "Glacier puddles", "Frozen flood"],
+          },
         });
         // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
         TT.annihilator = {
@@ -2196,7 +2210,7 @@
         // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
         const ODY_ELEMENT = {
           fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
-          frostmag: "ice", iceshooter: "ice", icecube: "ice", blizzard: "ice",
+          frostmag: "ice", frosthose: "ice", iceshooter: "ice", icecube: "ice", blizzard: "ice",
           stormmag: "zap", hydrolaser: "zap", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
         const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
@@ -2951,6 +2965,15 @@
               s.range = b.range * 1.6;
             }
           }
+          // TWEAK ME: Frost Hose. slow = how slow the icy water makes gummies. Puddles are made under every gummy it freezes.
+          if (t.type === "frosthose") {
+            s.soak = true;
+            s.slow = [0.55, 0.45, 0.35, 0.25][L];
+            s.puddleR = 30 + 8 * L;
+            s.puddleLife = 4 + L;
+            if (L >= 2) s.puddleDps = s.dmg * 0.3;
+            if (L >= 3) s.range = b.range * 1.7; // frozen flood
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -3040,6 +3063,7 @@
           plasma: 900,
           thunder: 1200,
           hydrolaser: 900,
+          frosthose: 800,
         };
         const priceOf = (a, b) => PRICES[mixOf(a, b)];
         const cheapest = (t) =>
@@ -5035,6 +5059,10 @@
                 if (!power(e, "noslow")) {
                   e.slowT = 1.6;
                   e.slowF = s.slow;
+                  if (s.soak) {
+                    e.wetT = 1.5; // soaked first, so the ice freezes it solid
+                    addPuddle(e.x, e.y, s);
+                  }
                   iceBlock(e);
                 }
                 ignite(e, s.burn);
@@ -7085,6 +7113,25 @@
             box("#35b8ff", 22, -8, 6, 8, 2);
             c.restore();
             dot(hot ? "#ffffff" : "#35e0ff", 0, -4, 4);
+          } else if (type === "frosthose") {
+            // an icy blue tank with a coiled hose and a snowflake
+            c.strokeStyle = "#2f9e44";
+            c.lineWidth = 4;
+            c.beginPath();
+            c.arc(-20, 8, 7, 0, 7);
+            c.stroke();
+            box("#8fe3ff", -15, -8, 30, 26, 7);
+            box("#e8fbff", -11, -4, 22, 5, 2);
+            c.save();
+            c.translate(0, 8);
+            c.rotate(time * 1.5);
+            for (let i = 0; i < 3; i++) {
+              c.rotate(Math.PI / 3);
+              box("#ffffff", -9, -1, 18, 2, 1);
+            }
+            c.restore();
+            dot("#2c86d8", 20, 8 + Math.sin(time * 3) * 2, 3);
+            dot("#ffffff", 0, -12, 4);
           } else if (type === "iceshooter") {
             for (let i = 0; i < 6; i++) {
               c.save();
@@ -7800,6 +7847,7 @@
           ],
         };
         ART.hydrolaser = ART.sink;
+        ART.frosthose = ART.freezer;
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
