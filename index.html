@@ -1729,7 +1729,7 @@
           },
           lasertower: {
             power: { name: "Orbital Strike", cost: 100000, desc: "Every 8 seconds a giant space laser blasts the toughest gummy", stats: (s) => { s.t5 = "orbital"; s.every = 8; } },
-            speed: { name: "Rainbow Ray", cost: 110000, desc: "28 rainbow beams that bounce 8 times", stats: (s) => { s.directions = 28; s.bounces = 8; s.dmg = 14; } },
+            speed: { name: "Rainbow Ray", cost: 110000, desc: "ONE giant rainbow beam that bounces 8 times and burns everything it touches", stats: (s) => { s.directions = 28; s.oneBeam = true; s.bounces = 8; s.dmg = 60; } },
           },
         };
         // TWEAK ME: TIER 5 SYNERGIES. Put two particular tier 5 gadgets close together and both get a secret bonus!
@@ -5089,7 +5089,15 @@
             for (const l of lines) ray(...l, width, color);
             return onLines(lines, limit, width);
           };
-          if (s.directions) {
+          if (s.directions && s.oneBeam) {
+            // Rainbow Ray: all the beams squeeze into ONE giant rainbow beam
+            const lines = laserPath(t.x, t.y, t.ang, s.bounces),
+              RB = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
+            RB.forEach((c, i) => {
+              for (const l of lines) ray(...l, 14 - i * 2, c);
+            });
+            for (const e of onLines(lines, 99, 12)) laserHit(e, s, s.dmg);
+          } else if (s.directions) {
             // Laser frenzy: every direction, all bouncing
             t.spin = (t.spin || 0) + 0.045;
             const struck = new Set();
