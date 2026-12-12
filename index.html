@@ -1904,6 +1904,7 @@
           hydrolaser: ["Quick drip", "Long stream", "Flash flood"],
           frosthose: ["Cold drip", "Wide spray", "Ice rain"],
           steamoven: ["Quick toast", "Long toss", "Toast shower"],
+          lasershaker: ["Quick zap", "Far zap", "Laser storm"],
         };
         const pathsOf = (type) =>
           type === "bakery"
@@ -2155,6 +2156,19 @@
             desc: "Soggy toast soaks gummies. Soaked gummies that are burning blow up in steam!",
             up: ["Hot steam", "Soaking splash", "Steam storm"],
           },
+          // TWEAK ME: Laser Shaker = Laser Pointer + Pepper Shaker. Long range, fast pepper-lasers that pierce. Stay on one gummy and the shots heat up!
+          lasershaker: {
+            name: "Laser Shaker",
+            base: "pepper",
+            mix: ["lasertower", "pepper"],
+            orb: "#ff2b4e",
+            cost: 600,
+            range: 240,
+            rate: 0.9,
+            dmg: 5,
+            desc: "Long-range laser peppers that pierce and heat up on one target",
+            up: ["Red hot lens", "Double barrel", "Death ray"],
+          },
         });
         // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
         TT.annihilator = {
@@ -2225,7 +2239,7 @@
         const ODY_ELEMENT = {
           fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
           frostmag: "ice", frosthose: "ice", iceshooter: "ice", icecube: "ice", blizzard: "ice",
-          stormmag: "zap", hydrolaser: "zap", steamoven: "fire", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
+          stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
         const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
         const ODY_RECIPES = {
@@ -2999,6 +3013,15 @@
             s.puddleLife = 4 + L;
             if (L >= 2) s.puddleDps = s.dmg * 0.3;
           }
+          // TWEAK ME: Laser Shaker. heat = how many times stronger a shot gets when it stays on one gummy.
+          if (t.type === "lasershaker") {
+            s.color = "#ff2b4e";
+            s.heat = [2, 3, 4, 6][L];
+            s.pierce = [4, 6, 9, 30][L];
+            if (L >= 1) s.burn = s.dmg * 0.5; // red hot lens
+            if (L >= 2) s.shots = 2; // double barrel
+            if (L >= 3) s.range = b.range * 1.5; // death ray
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -3090,6 +3113,7 @@
           hydrolaser: 900,
           frosthose: 800,
           steamoven: 750,
+          lasershaker: 850,
         };
         const priceOf = (a, b) => PRICES[mixOf(a, b)];
         const cheapest = (t) =>
@@ -5002,9 +5026,17 @@
               t.cd = s.rate;
               if (base === "pepper" && !(t.type === "pepper" && s.splash)) {
                 // two barrels shoot side by side
+                // staying on one gummy heats the shots up, like the Laser Pointer
+                let boost = 1;
+                if (s.heat) {
+                  t.hot = t.lock === e.id ? (t.hot || 0) + s.rate : 0;
+                  t.lock = e.id;
+                  boost = Math.min(s.heat, 1 + t.hot * 1.5);
+                }
                 for (const side of s.shots === 2 ? [-7, 7] : [0])
                   G.pr.push({
                     k: "pel",
+                    col: s.color,
                     kind: t.type,
                     toxic: s.toxic,
                     weak: s.weak,
@@ -5015,7 +5047,7 @@
                     tg: e,
                     ang: t.ang,
                     pierce: s.pierce,
-                    dmg: s.dmg,
+                    dmg: s.dmg * boost,
                     hits: new Set(),
                     homing: s.homing,
                     life: s.homing ? 1.6 : 1,
@@ -7189,6 +7221,18 @@
               dot("#ffffff", -8 + i * 8 + Math.sin(time * 3 + i) * 3, -12 - k * 18, 3 + k * 4);
             }
             c.globalAlpha = 1;
+          } else if (type === "lasershaker") {
+            // a red pepper shaker with a glowing laser barrel
+            box("#8a8f98", -14, 2, 28, 16, 5);
+            dot("#e2352b", -7, 6, 4);
+            dot("#e2352b", 7, 6, 4);
+            c.save();
+            c.rotate(ang);
+            box("#4a4650", -4, -6, 30, 12, 5);
+            box("#ff2b4e", 24, -5, 6, 10, 2);
+            box("#ffd23f", 2, -2, 14, 4, 2);
+            c.restore();
+            dot(hot ? "#ffffff" : "#ff2b4e", 0, -2, 5);
           } else if (type === "iceshooter") {
             for (let i = 0; i < 6; i++) {
               c.save();
@@ -7906,6 +7950,7 @@
         ART.hydrolaser = ART.sink;
         ART.frosthose = ART.freezer;
         ART.steamoven = ART.toaster;
+        ART.lasershaker = ART.pepper;
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
