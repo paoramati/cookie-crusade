@@ -1644,10 +1644,10 @@
         TT.sink = {
           name: "Sink Tower",
           cost: 220,
-          range: 110,
-          rate: 1.5,
-          dmg: 0.6,
-          push: 18,
+          range: 125,
+          rate: 1.1,
+          dmg: 4,
+          push: 26,
           orb: "#4db8ff",
           desc: "Splashes gummies backwards",
           up: ["Strong tap", "Pressure washer", "Fire hose", "Tidal Wave"],
@@ -2608,12 +2608,12 @@
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24, 0.18][L];
           // TWEAK ME: Sink Tower. Wet gummies are slow, and every splash pushes them back.
           if (t.type === "sink") {
-            s.slow = [0.8, 0.7, 0.6, 0.5, 0.4][L];
-            s.push = b.push + 10 * L;
+            s.slow = [0.7, 0.6, 0.5, 0.4, 0.3][L];
+            s.push = b.push + 14 * L;
             if (t.path === "power" && L >= 3) s.dmg *= 1.5; // fire hose
             if (t.path === "power" && L >= 4) {
-              s.push = 170; // Tidal Wave: a giant wave
-              s.dmg *= 3;
+              s.push = 230; // Tidal Wave: a giant wave
+              s.dmg *= 4;
               s.range = b.range * 2;
               s.rate = 1.2;
             }
@@ -4813,7 +4813,7 @@
                 if (!power(e, "noslow")) {
                   e.slowT = 1.6;
                   e.slowF = s.slow;
-                  e.d = Math.max(0, e.d - s.push * (ET[e.type].boss ? 0.3 : 1)); // bosses are heavy
+                  e.d = Math.max(0, e.d - s.push * (ET[e.type].boss ? 0.5 : 1)); // bosses are heavy
                   [e.x, e.y] = posAt(e.d);
                 }
                 hit(e, s.dmg);
