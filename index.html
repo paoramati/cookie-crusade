@@ -1639,18 +1639,17 @@
           desc: "A weak little beam",
           up: ["Solar panels", "Heated laser", "Fire ray", "Demolition demise"],
         };
-        // TWEAK ME: the Sink Tower. It splashes water that washes gummies backwards and makes them soggy and slow.
-        // push = how far each splash shoves gummies back along the track.
+        // TWEAK ME: the Hose Tower. It sprays a stream of water that hurts gummies and leaves puddles that slow them down.
+        // dmg = damage every second the stream is on a gummy.
         TT.sink = {
-          name: "Sink Tower",
+          name: "Hose Tower",
           cost: 220,
-          range: 110,
-          rate: 1.5,
-          dmg: 0.6,
-          push: 18,
+          range: 125,
+          rate: 1,
+          dmg: 10,
           orb: "#4db8ff",
-          desc: "Splashes gummies backwards",
-          up: ["Strong tap", "Pressure washer", "Fire hose", "Tidal Wave"],
+          desc: "A stream of water that leaves slowing puddles",
+          up: ["Pressure pump", "Soaking puddles", "Fire hose", "Tidal Hose"],
         };
         // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
         const PATHS = {
@@ -1843,7 +1842,7 @@
         const tier5Of = (t) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
         const maxLvl = (t) =>
           tier5Of(t) ? 5 :
-          t.type === "bakery" || t.type === "annihilator" ||
+          t.type === "bakery" || t.type === "annihilator" || t.type === "wheatfarm" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
             ? 4
             : MAXL;
@@ -1866,7 +1865,7 @@
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
           lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
-          sink: ["Quick drip", "Wide spray", "Dishwasher", "Flood Machine"],
+          sink: ["Quick puddles", "Long hose", "Twin streams", "Flood Machine"],
           blender: ["Turbo spin", "Wide jug", "Fruit tornado", "Cyclone Blender"],
           fork: ["Quick flick", "Wide field", "Coin vacuum", "Magnet Scam"],
           pepper: ["Speedy wrist", "Double shots", "Homing shots", "Plasma Accelerator"],
@@ -1891,6 +1890,8 @@
               ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up } }
               : type === "annihilator"
               ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up } }
+              : type === "wheatfarm"
+              ? { wheat: { name: "🌾 Farming path", button: "🌾 Farming", up: TT.wheatfarm.up } }
               : {
                 power: {
                   name: "💪 Power path",
@@ -2109,6 +2110,24 @@
         };
         const NUKE_FUSE = 80000; // price to fuse
         const NUKE_UP = [20000, 30000, 50000, 80000]; // upgrade prices
+
+        // TWEAK ME: the Wheat Farm. Made by fusing two tier 4 Toast Poppers. It grows wheat towers that fight for a short time.
+        TT.wheatfarm = {
+          name: "Wheat Farm",
+          base: "toaster",
+          mix: ["toaster", "toaster"],
+          orb: "#e8c15a",
+          cost: 600,
+          range: 200, // how far from the farm wheat can grow (until Glowble farming)
+          rate: 1,
+          dmg: 50, // wheat tower damage is based on this
+          desc: "Two tier 4 Toast Poppers planted into a farm",
+          up: ["Glowble farming", "Fast farming", "Wheat monopoly", "True bread"],
+        };
+        const WHEAT_FUSE = 60000; // price to fuse
+        const WHEAT_UP = [12000, 20000, 35000, 60000]; // upgrade prices
+        const isBigToaster = (t) => t.type === "toaster" && t.lvl > 3;
+
         // TWEAK ME: the Blend-o-Tron. Made by fusing THREE Blenders.
         TT.megablender = {
           name: "Blend-o-Tron",
@@ -2137,7 +2156,7 @@
         };
         SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
         const odysseyOk = (t) =>
-          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender"].includes(t.type);
+          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm"].includes(t.type);
         const canOdyssey = (a, b) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
         const odysseyPrice = (t) => cheaper(ODYSSEY_COST, t.x, t.y);
         // TWEAK ME: ODYSSEY RECIPES (like Plants vs Zombies Fusion!). Every fusion has an element.
@@ -2149,7 +2168,7 @@
         };
         const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
         const ODY_RECIPES = {
-          "fire fire": { name: "Sun Core", t5: "meteor", every: 9, desc: "Meteors fall on the map every few seconds" },
+          "fire fire": { name: "Sun Core", t5: "meteor", every: 9, desc: "A blazing sun that lobs exploding fireballs, plus meteors", own: "sun" },
           "ice ice": { name: "Permafrost", t5: "shatter", every: 12, desc: "The ice shatters, hurting every gummy" },
           "zap zap": { name: "Tesla Titan", t5: "orbital", every: 9, desc: "A space laser blasts the toughest gummy" },
           "pull pull": { name: "Event Horizon", t5: "pull", every: 9, desc: "Drags ALL gummies far backwards" },
@@ -2161,10 +2180,11 @@
           "ice zap": { name: "Cryo Storm", t5: "shatter", every: 8, desc: "Lightning cracks the ice more often" },
           "ice pull": { name: "Absolute Zero", t5: "pull", every: 8, desc: "Drags gummies back, frozen in place", pullHurt: 0.04 },
           "ice spam": { name: "Frozen Brunch", t5: "toastrain", every: 4, desc: "Icy toast rains down, even faster", burnToast: false },
-          "zap pull": { name: "Gravity Bolt", t5: "orbital", every: 6, desc: "Space lasers strike more often" },
-          "zap spam": { name: "Toast Tesla", t5: "toastrain", every: 3.5, desc: "Lightning toast rains down super fast" },
+          "pull zap": { name: "Gravity Bolt", t5: "orbital", every: 6, desc: "Space lasers strike more often" },
+          "spam zap": { name: "Toast Tesla", t5: "toastrain", every: 3.5, desc: "Lightning toast rains down super fast" },
           "pull spam": { name: "Snack Snatcher", t5: "cook", every: 6, desc: "Grabs the toughest gummies and cooks them", cookN: 5, cookPay: 40 },
         };
+        for (const r of Object.values(ODY_RECIPES)) r.own = r.own || "ody"; // every recipe fights with its own shot
         const odyKey = (a, b) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
         const odyRecipe = (t) => (t.parts ? ODY_RECIPES[odyKey(t.parts[0], t.parts[1])] : null);
         const odyIcons = (t) => t.parts.map((p) => ODY_ICON[ODY_ELEMENT[p]]).join("");
@@ -2180,9 +2200,88 @@
             s = {
               ...rc,
               every: rc.every * (speed ? Math.pow(0.8, t.lvl) : 1) * (res ? 0.6 : 1),
-              t5mul: (speed ? 0.8 : 1 + 0.4 * t.lvl) * (res ? 1.5 : 1),
+              t5mul: (speed ? 0.8 : 1 + 0.6 * t.lvl) * (res ? 1.5 : 1),
             };
           t5Tick(t, s, dt);
+          if (rc.own === "sun") sunShoot(t, dt);
+          else if (rc.own) odyShoot(t, dt);
+        }
+        // Sun Core's own shot: a big fireball that explodes and leaves a fire puddle
+        function sunShoot(t, dt) {
+          t.cd -= dt;
+          if (t.cd > 0) return;
+          AIM = t.target || "first";
+          const s = st(t),
+            e = firstIn(t.x, t.y, s.range);
+          if (!e) return;
+          t.cd = t.path === "speed" ? 0.4 : 0.8;
+          t.flash = 0.2;
+          const dist = Math.hypot(e.x - t.x, e.y - t.y),
+            dur = Math.max(0.3, dist / 320),
+            [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * (e.slowT > 0 ? e.slowF : 1) * dur);
+          G.pr.push({ k: "toast", kind: "fire", lava: 8 * G.hpMul, burn: s.burn, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.dmg * 3.5, splash: 120, rot: 0 });
+          G.fx.push({ k: "flash", x: t.x, y: t.y - 14, r: 30, c: "#ffb020", life: 0.12, max: 0.12 });
+          snd(200, 0.12, "sawtooth", 0.05, 1.5);
+        }
+        // every other recipe's own shot: a glowing orb that explodes, with one effect for each of its two elements (twice as strong if both are the same)
+        const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a" };
+        function odyShoot(t, dt) {
+          t.cd -= dt;
+          if (t.cd > 0) return;
+          AIM = t.target || "first";
+          const s = st(t),
+            e = firstIn(t.x, t.y, Math.max(s.range || 0, 150));
+          if (!e) return;
+          t.cd = t.path === "speed" ? 0.3 : 0.55;
+          t.flash = 0.2;
+          const els = odyKey(t.parts[0], t.parts[1]).split(" "),
+            n = (el) => els.filter((x) => x === el).length,
+            dmg = s.dmg * 3.5,
+            dist = Math.hypot(e.x - t.x, e.y - t.y),
+            dur = Math.max(0.3, dist / 340),
+            [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * (e.slowT > 0 ? e.slowF : 1) * dur);
+          const land = (p) => {
+            const near = G.en.filter((o) => !o.dead && Math.hypot(o.x - p.tx, o.y - p.ty) <= p.splash + ET[o.type].r);
+            if (n("fire")) {
+              puddle(p.tx, p.ty, dmg * 0.25 * n("fire"), 4);
+              for (const o of near) ignite(o, dmg * 0.2 * n("fire"), 3);
+            }
+            if (n("ice"))
+              for (const o of near) {
+                o.slowT = 2;
+                o.slowF = n("ice") > 1 ? 0.3 : 0.5;
+                if (n("ice") > 1 && !(o.stunCd > 0) && !power(o, "noslow")) {
+                  o.stunT = 0.8;
+                  o.stunCd = 2.8;
+                }
+              }
+            if (n("zap")) {
+              const from = near[0] || e;
+              G.en
+                .filter((o) => !o.dead && !near.includes(o) && Math.hypot(o.x - from.x, o.y - from.y) <= 170)
+                .slice(0, 3 + 3 * n("zap"))
+                .forEach((o) => {
+                  G.fx.push({ k: "zap", c: ODY_COL.zap, x1: from.x, y1: from.y, x2: o.x, y2: o.y, life: 0.25, max: 0.25 });
+                  hit(o, dmg * 0.5);
+                });
+            }
+            if (n("pull"))
+              for (const o of near) {
+                const heavy = ET[o.type].boss;
+                o.d = Math.max(0, o.d - (heavy ? 25 : 90) * n("pull"));
+                [o.x, o.y] = posAt(o.d);
+              }
+            if (n("spam")) {
+              G.coins += near.length * 2 * n("spam") * moneyMult();
+              for (let i = 0; i < 3; i++) {
+                const a = (i * 6.283) / 3 + G.t;
+                G.fx.push({ k: "drop", x: p.tx, y: p.ty, vx: Math.cos(a) * 140, vy: Math.sin(a) * 140, c: "#f0b45a", r: 5, life: 0.5, max: 0.5 });
+              }
+            }
+          };
+          G.pr.push({ k: "toast", kind: "ody", col: ODY_COL[els[0]], col2: ODY_COL[els[1]], onLand: land, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg, splash: 105, rot: 0 });
+          G.fx.push({ k: "flash", x: t.x, y: t.y - 14, r: 26, c: ODY_COL[els[0]], life: 0.12, max: 0.12 });
+          snd(260, 0.1, "triangle", 0.05, 1.8);
         }
         // the two halves of an Odyssey are hidden gadgets that stand in the same spot
         function subsOf(t) {
@@ -2196,8 +2295,9 @@
             v.lvl = 3;
             v.path = t.partPaths[i];
             v.target = t.target;
-            v.boostD = speed ? 1.3 + 0.2 * L : 1.8 + 0.7 * L;
-            v.boostR = speed ? 1.3 + 0.35 * L : 1;
+            v.hush = !!odyRecipe(t)?.own; // an Odyssey with its own shot: the two halves only lend their numbers
+            v.boostD = speed ? 1.6 + 0.3 * L : 2.5 + 1.0 * L;
+            v.boostR = speed ? 1.6 + 0.5 * L : 1.2;
           });
           return t.sub;
         }
@@ -2216,7 +2316,175 @@
           return out;
         }
         // both halves, side by side, with a golden ring
+        function drawSunCore(t) {
+          const pulse = Math.sin(G.t * 4) * 2,
+            OUT = "#5a1d05"; // thick dark outline, like the cartoon plants
+          glow(0, -4, 60 + pulse * 2, "#ff8a1f", 0.6);
+          // chunky flame petals with outlines
+          cx.lineJoin = "round";
+          cx.lineWidth = 3;
+          cx.strokeStyle = OUT;
+          for (let i = 0; i < 10; i++) {
+            const an = G.t * 0.8 + (i * Math.PI) / 5,
+              r = 31 + Math.sin(G.t * 6 + i * 2) * 4;
+            cx.fillStyle = i % 2 ? "#ff5a1f" : "#ffa31f";
+            cx.beginPath();
+            cx.moveTo(Math.cos(an - 0.3) * 19, -4 + Math.sin(an - 0.3) * 19);
+            cx.lineTo(Math.cos(an) * r, -4 + Math.sin(an) * r);
+            cx.lineTo(Math.cos(an + 0.3) * 19, -4 + Math.sin(an + 0.3) * 19);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+          }
+          // round face with a gradient and a shiny highlight
+          const g = cx.createRadialGradient(-6, -12, 2, 0, -4, 24 + pulse * 0.4);
+          g.addColorStop(0, "#fff2a0");
+          g.addColorStop(0.5, "#ffc73f");
+          g.addColorStop(1, "#ff7a1f");
+          cx.fillStyle = g;
+          cx.lineWidth = 3.5;
+          cx.beginPath();
+          cx.arc(0, -4, 22 + pulse * 0.4, 0, 7);
+          cx.fill();
+          cx.stroke();
+          cx.fillStyle = "rgba(255,255,255,.7)";
+          cx.beginPath();
+          cx.ellipse(-9, -15, 5, 3, -0.6, 0, 7);
+          cx.fill();
+          // serious face: no cheeks, glowing slanted eyes, a stern frown
+          for (const ex of [-7, 7]) {
+            cx.fillStyle = "#1c0a02";
+            cx.beginPath();
+            cx.moveTo(ex - 6 * Math.sign(ex), -10);
+            cx.lineTo(ex + 6 * Math.sign(ex), -5);
+            cx.lineTo(ex - 6 * Math.sign(ex), -4);
+            cx.closePath();
+            cx.fill();
+            cx.fillStyle = "#ffe14a";
+            cx.beginPath();
+            cx.arc(ex - 1 * Math.sign(ex), -6.5, 1.6, 0, 7);
+            cx.fill();
+          }
+          // angry eyebrows
+          cx.strokeStyle = OUT;
+          cx.lineWidth = 3;
+          cx.beginPath();
+          cx.moveTo(-13, -14);
+          cx.lineTo(-2, -9);
+          cx.moveTo(13, -14);
+          cx.lineTo(2, -9);
+          cx.stroke();
+          // stern frown
+          cx.lineWidth = 2.5;
+          cx.beginPath();
+          cx.moveTo(-6, 8);
+          cx.quadraticCurveTo(0, 2, 6, 8);
+          cx.stroke();
+        }
+        // every Odyssey recipe gets its own look, no faces: a spinning ring from element 1 around a glowing core with an emblem from element 2
+        const ODY_LOOK = {
+          fire: ["#ff5a1f", "#ffc73f"],
+          ice: ["#5fc8ff", "#e8fbff"],
+          zap: ["#ffd21f", "#c58bff"],
+          pull: ["#8a4bd6", "#2a1050"],
+          spam: ["#d9953f", "#fff0b0"],
+        };
+        function odyBlade(el, an, r0, r1) {
+          const c = Math.cos(an),
+            s = Math.sin(an),
+            p = (d, w) => [c * d - s * w, -4 + s * d + c * w];
+          cx.beginPath();
+          const pts =
+            el === "ice"
+              ? [p(r0, 0), p((r0 + r1) / 2, 5), p(r1, 0), p((r0 + r1) / 2, -5)]
+              : el === "zap"
+                ? [p(r0, -3), p(r0 + (r1 - r0) * 0.5, -5), p(r0 + (r1 - r0) * 0.45, 0), p(r1, 4), p(r0 + (r1 - r0) * 0.6, 0), p(r0 + (r1 - r0) * 0.55, 5)]
+                : el === "spam"
+                  ? [p(r0, -6), p(r1, -6), p(r1, 6), p(r0, 6)]
+                  : el === "pull"
+                    ? [p(r0, -5), p(r1, -2), p(r1 - 4, 6), p(r0, 5)]
+                    : [p(r0, -6), p(r1, 0), p(r0, 6)];
+          pts.forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y)));
+          cx.closePath();
+          cx.fill();
+          cx.stroke();
+        }
+        function odyEmblem(el) {
+          cx.lineJoin = cx.lineCap = "round";
+          cx.lineWidth = 2.5;
+          cx.strokeStyle = "#1c0a02";
+          cx.fillStyle = "#fff";
+          if (el === "fire") {
+            cx.beginPath();
+            cx.moveTo(0, -18);
+            cx.quadraticCurveTo(9, -8, 6, 0);
+            cx.quadraticCurveTo(0, 5, -6, 0);
+            cx.quadraticCurveTo(-9, -8, 0, -18);
+            cx.fill();
+            cx.stroke();
+          } else if (el === "ice") {
+            cx.beginPath();
+            for (let i = 0; i < 3; i++) {
+              const a = (i * Math.PI) / 3 + G.t * 0.5;
+              cx.moveTo(Math.cos(a) * 11, -4 + Math.sin(a) * 11);
+              cx.lineTo(-Math.cos(a) * 11, -4 - Math.sin(a) * 11);
+            }
+            cx.stroke();
+          } else if (el === "zap") {
+            cx.beginPath();
+            [[3, -17], [-5, -4], [0, -4], [-3, 9], [6, -6], [1, -6]].forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y)));
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+          } else if (el === "pull") {
+            cx.beginPath();
+            for (let i = 0; i < 40; i++) {
+              const a = i * 0.3 - G.t * 3,
+                r = 1 + i * 0.27;
+              i ? cx.lineTo(Math.cos(a) * r, -4 + Math.sin(a) * r) : cx.moveTo(Math.cos(a) * r, -4 + Math.sin(a) * r);
+            }
+            cx.stroke();
+          } else {
+            for (let i = 2; i >= 0; i--) {
+              cx.fillStyle = i % 2 ? "#ffd57a" : "#f0b45a";
+              cx.beginPath();
+              cx.ellipse(0, -4 + i * 4 - 4, 10, 4.5, 0, 0, 7);
+              cx.fill();
+              cx.stroke();
+            }
+          }
+        }
+        function drawOdyFusion(t, rc) {
+          const [e1, e2] = odyKey(t.parts[0], t.parts[1]).split(" "),
+            [c1] = ODY_LOOK[e1],
+            [c2, c3] = ODY_LOOK[e2],
+            pulse = Math.sin(G.t * 4) * 2;
+          glow(0, -4, 56 + pulse * 2, c1, 0.55);
+          cx.lineJoin = "round";
+          cx.lineWidth = 3;
+          cx.strokeStyle = "#1c0a02";
+          for (let i = 0; i < 8; i++) {
+            cx.fillStyle = i % 2 ? c1 : c3;
+            odyBlade(e1, G.t * 0.9 + (i * Math.PI) / 4, 18, 32 + Math.sin(G.t * 5 + i) * 3);
+          }
+          const g = cx.createRadialGradient(-6, -12, 2, 0, -4, 22);
+          g.addColorStop(0, c3);
+          g.addColorStop(1, c2);
+          cx.fillStyle = g;
+          cx.lineWidth = 3.5;
+          cx.beginPath();
+          cx.arc(0, -4, 21 + pulse * 0.4, 0, 7);
+          cx.fill();
+          cx.stroke();
+          odyEmblem(e2);
+          for (let i = 0; i < 3; i++) {
+            const an = G.t * 2.4 + (i * 6.283) / 3;
+            sparkle(Math.cos(an) * 40, -4 + Math.sin(an) * 20, 5, c3);
+          }
+        }
         function drawOdyssey(t) {
+          if (odyRecipe(t)?.own === "sun") return drawSunCore(t);
+          if (odyRecipe(t)) return drawOdyFusion(t, odyRecipe(t));
           const [a, b] = subsOf(t);
           glow(0, -4, 44, "#ffd740", 0.55);
           for (const [v, ox] of [[a, -17], [b, 17]]) {
@@ -2246,7 +2514,7 @@
           );
         const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
         const isBigPepper = (t) => t.type === "pepper" && t.lvl > 3;
-        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : mixOf(t.type, type));
+        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : isBigToaster(t) ? "wheatfarm" : mixOf(t.type, type));
         // The closest other Blender, which also goes into a Blend-o-Tron.
         const thirdBlender = (a, b) =>
           G.tw
@@ -2258,6 +2526,7 @@
           !b.fused &&
           (a.type !== "blender" || b.type !== "blender" || !!thirdBlender(a, b)) &&
           ((isBigPepper(a) && isBigPepper(b)) ||
+          (isBigToaster(a) && isBigToaster(b)) ||
             (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
         const canFuseAny = (a, b) => canFuse(a, b) || canOdyssey(a, b);
         const fusePrice = (a, b) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
@@ -2338,19 +2607,32 @@
           if (t.type === "freezer") s.slow = [0.55, 0.42, 0.32, 0.24, 0.18][L];
           // TWEAK ME: Sink Tower. Wet gummies are slow, and every splash pushes them back.
           if (t.type === "sink") {
-            s.slow = [0.8, 0.7, 0.6, 0.5, 0.4][L];
-            s.push = b.push + 10 * L;
-            if (t.path === "power" && L >= 3) s.dmg *= 1.5; // fire hose
-            if (t.path === "power" && L >= 4) {
-              s.push = 170; // Tidal Wave: a giant wave
-              s.dmg *= 3;
-              s.range = b.range * 2;
-              s.rate = 1.2;
+            s.slow = [0.7, 0.6, 0.5, 0.4, 0.3][L]; // puddle slowness (smaller = slower gummies)
+            s.puddleR = 28 + 5 * L; // puddle size
+            s.puddleLife = 4 + L; // seconds a puddle stays
+            s.puddleEvery = 0.6; // seconds between new puddles
+            s.streams = 1; // gummies hosed at once
+            s.push = 0; // how hard the water shoves gummies back each second
+            if (t.path === "power" && L >= 2) s.puddleR += 10;
+            if (t.path === "power" && L >= 3) {
+              s.dmg *= 1.5; // fire hose
+              s.puddleDps = s.dmg * 0.3; // puddles hurt too
             }
+            if (t.path === "power" && L >= 4) {
+              s.dmg *= 3; // Tidal Hose
+              s.push = 70;
+              s.streams = 2;
+              s.puddleR = 75;
+              s.puddleLife = 9;
+              s.puddleDps = s.dmg * 0.3;
+            }
+            if (t.path === "speed" && L >= 1) s.puddleEvery = 0.35;
+            if (t.path === "speed" && L >= 3) s.streams = 2;
             if (t.path === "speed" && L >= 4) {
-              s.rate = 0.18; // Flood Machine: nonstop spraying
-              s.push = 16;
-              s.range = b.range * 2.6;
+              s.streams = 5; // Flood Machine
+              s.puddleEvery = 0.15;
+              s.range = b.range * 2.4;
+              s.dmg *= 1.5;
             }
           }
           // TWEAK ME: the Microwave's Power path: Oven, Lava Oven, Forge, Fiery Forge.
@@ -2468,7 +2750,33 @@
               delete s.pierce;
             }
           }
-          // TWEAK ME: Blender.
+          // TWEAK ME: Wheat Farm upgrades.
+          if (t.type === "wheatfarm") {
+            s.range = b.range * (1 + 0.06 * L);
+            s.anywhere = L >= 1; // Glowble farming: wheat grows anywhere
+            s.plantEvery = [3.2, 2.6, 1.9, 1.4, 1.0][L]; // seconds between new wheat towers
+            s.wheatLife = [7, 8, 9, 10, 15][L]; // seconds a wheat tower lasts
+            s.wheatMax = 4 + 2 * L; // most wheat towers at once
+            s.wheatRange = 110 + 8 * L;
+            s.wheatRate = [0.6, 0.55, 0.45, 0.35, 0.3][L];
+            s.wheatDmg = b.dmg * [1, 1.5, 2, 3.5, 6][L];
+            if (L >= 2) {
+              s.tractorEvery = [0, 0, 7, 5, 4][L]; // Fast farming: hurls tractors
+              s.tractorDmg = b.dmg * [0, 0, 6, 8, 12][L];
+            }
+            if (L >= 3) {
+              s.discount = L >= 4 ? 0.35 : 0.25; // Wheat monopoly: toast poppers and bakeries cost less
+              s.global = true;
+              s.discOnly = ["toaster", "bakery"];
+            }
+            if (L >= 4) {
+              s.wheatSplash = 70; // True bread
+              s.wheatExplode = b.dmg * 8;
+              s.sweepEvery = 30; // Full farm: seconds between big tractors
+              s.sweepDmg = b.dmg * 10;
+            }
+          }
+        // TWEAK ME: Blender.
           if (t.type === "blender") {
             s.chop = true;
             if (t.path === "power" && L >= 2) s.slow = 0.55; // smoothie goo is sticky
@@ -2650,11 +2958,11 @@
             ),
           );
         // A Forge makes things cheaper nearby. The Fiery Forge makes everything cheaper.
-        function cheaper(price, x, y) {
+        function cheaper(price, x, y, type) {
           let off = 0;
           for (const o of G.tw) {
             const s = st(o);
-            if (s.discount && (s.global || Math.hypot(o.x - x, o.y - y) <= s.range))
+            if (s.discount && (!s.discOnly || (type && s.discOnly.includes(baseOf(type)))) && (s.global || Math.hypot(o.x - x, o.y - y) <= s.range))
               off = Math.max(off, s.discount);
           }
           return Math.round(price * Math.max(0.4, 1 - off - perk("discount")));
@@ -2663,11 +2971,15 @@
         const moneyMult = () =>
           (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
-        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : priceOf(t.type, type), t.x, t.y);
+        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
+        const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
         const upCost = (t) =>
-          cheaper(
+          cheaperT(
+            t.type,
             t.type === "annihilator"
               ? NUKE_UP[Math.min(t.lvl, 3)]
+              : t.type === "wheatfarm"
+                ? WHEAT_UP[Math.min(t.lvl, 3)]
               : t.type === "megablender"
                 ? BLEND_UP[Math.min(t.lvl, 2)]
                 : t.lvl === 4 && tier5Of(t)
@@ -2699,6 +3011,9 @@
             fx: [],
             lava: [],
             waste: [],
+            wheat: [],
+            pud: [],
+            trk: [],
             sel: null,
             place: null,
             speed: G ? G.speed : 1,
@@ -3759,6 +4074,344 @@
             old.weak = Math.max(old.weak, weak);
           } else if (distToPath(x, y) < 30) G.waste.push({ x, y, dps, weak, life: 5, r: dps > 30 ? 40 : 28 });
         }
+        // ---- Hose Tower ----
+        function wet(e, slow) {
+          if (power(e, "noslow")) return;
+          if (!(e.slowT > 0) || slow < e.slowF) e.slowF = slow;
+          e.slowT = Math.max(e.slowT || 0, 0.4);
+        }
+        function addPuddle(x, y, s) {
+          const old = G.pud.find((p) => Math.hypot(p.x - x, p.y - y) < p.r * 0.6);
+          if (old) {
+            old.life = old.max = s.puddleLife;
+            old.r = Math.max(old.r, s.puddleR);
+            old.slow = Math.min(old.slow, s.slow);
+            old.dps = Math.max(old.dps, s.puddleDps || 0);
+            return;
+          }
+          if (G.pud.length > 90) G.pud.shift();
+          G.pud.push({ x, y, r: s.puddleR, life: s.puddleLife, max: s.puddleLife, slow: s.slow, dps: s.puddleDps || 0, acc: 0 });
+        }
+        function hose(t, s, dt) {
+          const list = G.en
+            .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
+            .sort((p, q) => (better(p, q) ? -1 : better(q, p) ? 1 : 0))
+            .slice(0, s.streams);
+          t.hose = list.map((e) => ({ x: e.x, y: e.y }));
+          t.hoseAt = G.t;
+          if (!list.length) return;
+          t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
+          t.hacc = (t.hacc || 0) + dt;
+          t.pcd = (t.pcd || 0) - dt;
+          const tick = t.hacc >= 0.2;
+          for (const e of list) {
+            wet(e, s.slow);
+            if (s.push && !power(e, "noslow")) {
+              e.d = Math.max(0, e.d - s.push * dt * (ET[e.type].boss ? 0.3 : 1));
+              [e.x, e.y] = posAt(e.d);
+            }
+            if (tick) hit(e, s.dmg * t.hacc);
+          }
+          if (tick) t.hacc = 0;
+          if (t.pcd <= 0) {
+            t.pcd = s.puddleEvery;
+            for (const e of list) addPuddle(e.x, e.y, s);
+          }
+        }
+        function puddleTick(dt) {
+          for (const p of G.pud) {
+            p.life -= dt;
+            p.acc += dt;
+            const tick = p.acc >= 0.25;
+            for (const e of G.en) {
+              if (e.dead || Math.hypot(e.x - p.x, e.y - p.y) > p.r + ET[e.type].r) continue;
+              wet(e, p.slow);
+              if (p.dps && tick) hit(e, p.dps * p.acc);
+            }
+            if (tick) p.acc = 0;
+          }
+          G.pud = G.pud.filter((p) => p.life > 0);
+        }
+        function drawPuddles() {
+          for (const p of G.pud) {
+            const a = Math.min(1, p.life / 1.2);
+            cx.globalAlpha = 0.55 * a;
+            cx.fillStyle = "#2c86d8";
+            cx.beginPath();
+            cx.ellipse(p.x, p.y, p.r, p.r * 0.62, 0, 0, 7);
+            cx.fill();
+            cx.globalAlpha = 0.5 * a;
+            cx.fillStyle = "#9fdcff";
+            cx.beginPath();
+            cx.ellipse(p.x - p.r * 0.2, p.y - p.r * 0.12, p.r * 0.45, p.r * 0.2, 0, 0, 7);
+            cx.fill();
+            const k = (G.t * 0.8 + p.x * 0.01) % 1;
+            cx.globalAlpha = 0.6 * a * (1 - k);
+            cx.strokeStyle = "#ffffff";
+            cx.lineWidth = 1.5;
+            cx.beginPath();
+            cx.ellipse(p.x, p.y, p.r * k, p.r * 0.62 * k, 0, 0, 7);
+            cx.stroke();
+          }
+          cx.globalAlpha = 1;
+        }
+        function drawHoses() {
+          for (const t of G.tw) {
+            if (t.type !== "sink" || !t.hose || G.t - t.hoseAt > 0.15) continue;
+            for (const h of t.hose) {
+              const mx = (t.x + h.x) / 2,
+                my = Math.min(t.y, h.y) - 22 - Math.hypot(h.x - t.x, h.y - t.y) * 0.12;
+              cx.lineCap = "round";
+              cx.strokeStyle = "rgba(77,184,255,.85)";
+              cx.lineWidth = 6;
+              cx.beginPath();
+              cx.moveTo(t.x, t.y - 14);
+              cx.quadraticCurveTo(mx, my, h.x, h.y);
+              cx.stroke();
+              cx.strokeStyle = "rgba(255,255,255,.8)";
+              cx.lineWidth = 2;
+              cx.setLineDash([8, 10]);
+              cx.lineDashOffset = -G.t * 140;
+              cx.stroke();
+              cx.setLineDash([]);
+              cx.fillStyle = "rgba(190,235,255,.8)";
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.arc(h.x + Math.sin(G.t * 20 + i * 2) * 10, h.y + Math.cos(G.t * 17 + i * 3) * 6, 3, 0, 7);
+                cx.fill();
+              }
+              cx.lineCap = "butt";
+            }
+          }
+        }
+        // ---- Wheat Farm ----
+        const bossy = (e) => ET[e.type].boss || ET[e.type].insane || e.type === "boss" || e.type === "king";
+        // Finds a good spot to grow wheat: near the gummy the farm is aiming at, covering lots of track.
+        function wheatSpot(t, s, e) {
+          let best = null,
+            bs = -1e9;
+          for (let i = 0; i < 40; i++) {
+            const [px, py] = posAt(Math.max(0, e.d + Math.random() * 220 - 60)),
+              a = Math.random() * 6.283,
+              r = 28 + Math.random() * 50,
+              x = px + Math.cos(a) * r,
+              y = py + Math.sin(a) * r;
+            if (x < 22 || x > W - 22 || y < 22 || y > H - 22 || (x > 870 && y < 175)) continue;
+            if (distToPath(x, y) < 24 || blocked(x, y)) continue;
+            if (!s.anywhere && Math.hypot(x - t.x, y - t.y) > s.range) continue;
+            if (G.tw.some((o) => Math.hypot(o.x - x, o.y - y) < 30) || G.wheat.some((w) => Math.hypot(w.x - x, w.y - y) < 30)) continue;
+            let sc = 0;
+            for (let k = 0; k < 9; k++) {
+              const [qx, qy] = posAt(e.d + k * 30);
+              if (Math.hypot(qx - x, qy - y) <= s.wheatRange) sc++;
+            }
+            for (const o of G.en) if (!o.dead && Math.hypot(o.x - x, o.y - y) <= s.wheatRange) sc += 0.5;
+            if (sc > bs) {
+              bs = sc;
+              best = { x, y };
+            }
+          }
+          return best;
+        }
+        function farm(t, s, dt) {
+          t.wcd = (t.wcd ?? 1) - dt;
+          t.tcd = (t.tcd ?? 3) - dt;
+          if (s.sweepEvery) t.swp = (t.swp ?? s.sweepEvery) - dt;
+          if (!G.en.some((e) => !e.dead)) return;
+          if (t.wcd <= 0 && G.wheat.filter((w) => w.from === t.id).length < s.wheatMax) {
+            const e = firstIn(t.x, t.y, s.anywhere ? 9999 : s.range + s.wheatRange),
+              spot = e && wheatSpot(t, s, e);
+            t.wcd = spot ? s.plantEvery : 0.4;
+            if (spot) {
+              G.wheat.push({
+                x: spot.x,
+                y: spot.y,
+                from: t.id,
+                life: s.wheatLife,
+                max: s.wheatLife,
+                cd: 0.3,
+                dmg: s.wheatDmg,
+                rate: s.wheatRate,
+                range: s.wheatRange,
+                splash: s.wheatSplash || 0,
+                explode: s.wheatExplode || 0,
+                big: !!s.sweepEvery,
+                sway: Math.random() * 6,
+              });
+              G.fx.push({ k: "ring", x: spot.x, y: spot.y, r: 30, c: "240,210,90", life: 0.4, max: 0.4 });
+              snd(500, 0.06, "triangle", 0.03, 1.5);
+            }
+          }
+          if (s.tractorEvery && t.tcd <= 0) {
+            const e = firstIn(t.x, t.y, 9999);
+            if (e) {
+              t.tcd = s.tractorEvery;
+              const dur = Math.max(0.5, Math.hypot(e.x - t.x, e.y - t.y) / 260),
+                [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * dur);
+              G.trk.push({ kind: "hurl", sx: t.x, sy: t.y - 10, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.tractorDmg });
+              snd(180, 0.12, "sawtooth", 0.04, 1.4);
+            }
+          }
+          if (s.sweepEvery && t.swp <= 0) {
+            t.swp = s.sweepEvery;
+            G.trk.push({ kind: "sweep", id: G.nid++, d: PLEN, prev: PLEN, x: 0, y: 0, dmg: s.sweepDmg });
+            G.fx.push({ k: "big", s: "🚜 FARM TRACTOR!", life: 1.4, max: 1.4 });
+            snd(120, 0.4, "sawtooth", 0.06, 1.3);
+          }
+        }
+        function farmTick(dt) {
+          for (const w of G.wheat) {
+            w.life -= dt;
+            w.cd -= dt;
+            if (w.cd <= 0) {
+              let b = null;
+              for (const e of G.en)
+                if (!e.dead && Math.hypot(e.x - w.x, e.y - w.y) <= w.range + ET[e.type].r && (!b || e.d > b.d)) b = e;
+              if (b) {
+                w.cd = w.rate;
+                G.fx.push({ k: "zap", c: "#ffd96a", x1: w.x, y1: w.y - 20, x2: b.x, y2: b.y, life: 0.12, max: 0.12 });
+                if (w.splash) {
+                  for (const o of G.en) if (o !== b && !o.dead && Math.hypot(o.x - b.x, o.y - b.y) <= w.splash) hit(o, w.dmg * 0.5);
+                  G.fx.push({ k: "ring", x: b.x, y: b.y, r: w.splash, c: "255,210,90", life: 0.3, max: 0.3 });
+                }
+                hit(b, w.dmg);
+              }
+            }
+            if (w.life <= 0 && w.explode) {
+              for (const e of G.en) if (!e.dead && Math.hypot(e.x - w.x, e.y - w.y) <= 100 + ET[e.type].r) hit(e, w.explode);
+              G.fx.push({ k: "ring", x: w.x, y: w.y, r: 100, c: "255,200,80", life: 0.6, max: 0.6 });
+              for (let i = 0; i < 8; i++) {
+                const a = Math.random() * 6.28,
+                  v = 60 + Math.random() * 120;
+                G.fx.push({ k: "drop", x: w.x, y: w.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: i % 2 ? "#ffd23f" : "#c98a44", r: 5, life: 0.7, max: 0.7 });
+              }
+              snd(150, 0.2, "sawtooth", 0.04, 1.5);
+            }
+          }
+          G.wheat = G.wheat.filter((w) => w.life > 0);
+          for (const k of G.trk) {
+            if (k.kind === "hurl") {
+              k.t += dt;
+              if (k.t < k.dur) continue;
+              k.done = true;
+              for (const e of G.en) {
+                if (e.dead || Math.hypot(e.x - k.tx, e.y - k.ty) > 75 + ET[e.type].r) continue;
+                hit(e, k.dmg);
+                if (e.dead) continue;
+                e.d = Math.max(0, e.d - (bossy(e) ? 10 : 45));
+                [e.x, e.y] = posAt(e.d);
+                if (!bossy(e) && !power(e, "noslow")) e.stunT = Math.max(e.stunT || 0, 0.5);
+              }
+              G.fx.push({ k: "ring", x: k.tx, y: k.ty, r: 75, c: "255,120,60", life: 0.5, max: 0.5 });
+              G.shake = Math.max(G.shake, 0.25);
+              snd(90, 0.15, "square", 0.05, 1.5);
+            } else {
+              k.prev = k.d;
+              k.d -= (PLEN / 2.8) * dt;
+              [k.x, k.y] = posAt(Math.max(0, k.d));
+              for (const e of G.en) {
+                if (e.dead || e.trk === k.id || e.d < k.d - 45 || e.d > k.prev + 45) continue;
+                e.trk = k.id;
+                hit(e, k.dmg);
+                if (e.dead) continue;
+                if (bossy(e)) e.d = Math.max(0, e.d - 160);
+                else {
+                  e.d = Math.max(0, e.d - 40);
+                  if (!power(e, "noslow")) e.stunT = Math.max(e.stunT || 0, 3);
+                }
+                [e.x, e.y] = posAt(e.d);
+                G.fx.push({ k: "ring", x: e.x, y: e.y, r: 40, c: "255,210,90", life: 0.35, max: 0.35 });
+              }
+              if (k.d < -60) k.done = true;
+            }
+          }
+          G.trk = G.trk.filter((k) => !k.done);
+        }
+        // draws one little tractor facing right
+        function tractorShape(c) {
+          c.fillStyle = "rgba(0,0,0,.25)";
+          c.beginPath();
+          c.ellipse(0, 12, 22, 5, 0, 0, 7);
+          c.fill();
+          c.fillStyle = "#d9342b";
+          c.fillRect(-14, -6, 26, 12);
+          c.fillRect(8, -10, 8, 6);
+          c.fillStyle = "#f5e6c8";
+          c.fillRect(-12, -17, 12, 11);
+          c.fillStyle = "#2b2320";
+          c.fillRect(-15, -17, 16, 3);
+          for (const [wx, wy, wr] of [[-9, 7, 8], [11, 9, 5]]) {
+            c.beginPath();
+            c.arc(wx, wy, wr, 0, 7);
+            c.fillStyle = "#2b2320";
+            c.fill();
+            c.beginPath();
+            c.arc(wx, wy, wr * 0.45, 0, 7);
+            c.fillStyle = "#ffd23f";
+            c.fill();
+          }
+        }
+        function drawWheat() {
+          for (const w of G.wheat) {
+            cx.save();
+            cx.translate(w.x, w.y);
+            cx.globalAlpha = Math.min(1, w.life / 1.2);
+            if (w.big) {
+              cx.fillStyle = "rgba(255,210,90,.22)";
+              cx.beginPath();
+              cx.arc(0, -8, 26 + Math.sin(G.t * 4 + w.sway) * 2, 0, 7);
+              cx.fill();
+            }
+            cx.fillStyle = "rgba(0,0,0,.25)";
+            cx.beginPath();
+            cx.ellipse(0, 6, 17, 6, 0, 0, 7);
+            cx.fill();
+            cx.fillStyle = "#7a5230";
+            cx.beginPath();
+            cx.ellipse(0, 4, 15, 6, 0, 0, 7);
+            cx.fill();
+            const sw = Math.sin(G.t * 3 + w.sway) * 3;
+            for (let i = -2; i <= 2; i++) {
+              const tx = i * 5 + sw * (1 - Math.abs(i) * 0.15),
+                ty = -20 - (2 - Math.abs(i)) * 3;
+              cx.strokeStyle = "#c9a23a";
+              cx.lineWidth = 2.2;
+              cx.beginPath();
+              cx.moveTo(i * 4, 4);
+              cx.lineTo(tx, ty);
+              cx.stroke();
+              cx.fillStyle = w.big ? "#ffe27a" : "#f4d56a";
+              for (const o of [0, 5]) {
+                cx.beginPath();
+                cx.ellipse(tx, ty + o, 2.6, 4.4, 0, 0, 7);
+                cx.fill();
+              }
+            }
+            cx.fillStyle = "rgba(0,0,0,.4)";
+            cx.fillRect(-12, 11, 24, 3);
+            cx.fillStyle = "#f4d56a";
+            cx.fillRect(-12, 11, 24 * Math.max(0, w.life / w.max), 3);
+            cx.restore();
+          }
+        }
+        function drawTractors() {
+          for (const k of G.trk) {
+            cx.save();
+            if (k.kind === "hurl") {
+              const p = Math.min(1, k.t / k.dur);
+              cx.translate(k.sx + (k.tx - k.sx) * p, k.sy + (k.ty - k.sy) * p - Math.sin(p * Math.PI) * 90);
+              cx.rotate(k.t * 9);
+              cx.scale(0.8, 0.8);
+            } else {
+              const [bx, by] = posAt(Math.max(0, k.d - 14));
+              cx.translate(k.x, k.y - 6);
+              cx.rotate(Math.atan2(by - k.y, bx - k.x));
+              cx.scale(1.3, 1.3);
+            }
+            tractorShape(cx);
+            cx.restore();
+          }
+        }
         // Nuclear warfare: a nuke hits the whole track.
         function nuke(t, s, dt) {
           if (t.nuke > 0) t.nuke -= dt;
@@ -4081,6 +4734,8 @@
                 poison(e, w.dps, w.weak, 1);
           }
           G.waste = G.waste.filter((w) => w.life > 0);
+          farmTick(dt);
+          puddleTick(dt);
           for (const l of G.lava) {
             l.life -= dt;
             for (const e of G.en)
@@ -4094,6 +4749,7 @@
           for (const o of G.tw) if (o.parts) odyTick(o, dt);
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
             if (G.pc) G.turn = t.owner || 0; // coins a gadget earns go to ITS owner
+            if (t.hush) continue;
             const s = st(t);
             applyCombos(t, s);
             AIM = t.target || "first";
@@ -4138,6 +4794,14 @@
             }
             if (s.hailEvery) hailstorm(t, s, dt);
             if (s.nukeEvery) nuke(t, s, dt);
+            if (t.type === "sink") {
+              hose(t, s, dt);
+              continue;
+            }
+            if (t.type === "wheatfarm") {
+              farm(t, s, dt);
+              continue;
+            }
             if (s.beam) {
               plasmaBeam(t, s, dt);
               continue;
@@ -4277,7 +4941,7 @@
                 if (!power(e, "noslow")) {
                   e.slowT = 1.6;
                   e.slowF = s.slow;
-                  e.d = Math.max(0, e.d - s.push * (ET[e.type].boss ? 0.3 : 1)); // bosses are heavy
+                  e.d = Math.max(0, e.d - s.push * (ET[e.type].boss ? 0.5 : 1)); // bosses are heavy
                   [e.x, e.y] = posAt(e.d);
                 }
                 hit(e, s.dmg);
@@ -4493,6 +5157,7 @@
               if (k >= 1) {
                 p.dead = true;
                 if (p.lava) puddle(p.tx, p.ty, p.lava, 4);
+                if (p.onLand) p.onLand(p);
                 for (const e of G.en)
                   if (
                     !e.dead &&
@@ -6164,6 +6829,30 @@
               box("#2f2d33", jx - 11 * size, jy - 23 * size, 22 * size, 6 * size, 2);
             }
             dot("#ff4fd8", 0, 13, 4 + Math.sin(time * 7));
+          } else if (type === "wheatfarm") {
+            box("#7a5230", -26, 8, 52, 12, 4);
+            for (let i = -3; i <= 3; i++) {
+              const sx = i * 7 + Math.sin(time * 2 + i) * 3;
+              c.strokeStyle = "#c9a23a";
+              c.lineWidth = 2.5;
+              c.beginPath();
+              c.moveTo(i * 7, 10);
+              c.lineTo(sx, -8);
+              c.stroke();
+              dot("#f4d56a", sx, -10, 3.5);
+            }
+            box("#c0392b", -14, -20, 28, 26, 3);
+            spike("#7b241c", -19, -19, 0, -35, 19, -19);
+            box("#f5e6c8", -6, -4, 12, 10, 1);
+            c.strokeStyle = "#c0392b";
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.moveTo(-6, -4);
+            c.lineTo(6, 6);
+            c.moveTo(6, -4);
+            c.lineTo(-6, 6);
+            c.stroke();
+            dot("#f4d56a", 0, -24, 3);
           } else if (type === "annihilator") {
             dot("#1f2418", 0, 2, 23);
             c.strokeStyle = "rgba(141,255,47," + (0.5 + Math.sin(time * 5) * 0.3) + ")";
@@ -6914,6 +7603,21 @@
             },
           ],
         };
+        ART.wheatfarm = {
+          wheat: [
+            () => both((s) => (L("#c9a23a", 2.5, s * 32, 12, s * 32 + wave(4 + s, 2), -4), D("#f4d56a", s * 32 + wave(4 + s, 2), -6, 4))),
+            () => both((s) => (B("#d9342b", s * 34 - 9, 4, 18, 9), D("#2b2320", s * 34 - 5, 15, 5), D("#2b2320", s * 34 + 6, 15, 4))),
+            () => orbit(5, 40, 28, 0, 3, (x, y) => D("#ffd23f", x, y, 5)),
+            () => {
+              // true bread: a golden loaf crown and sparkling wheat
+              B("#c98a44", -16, -42, 32, 12);
+              D("#e0a85c", -8, -42, 7);
+              D("#e0a85c", 8, -42, 7);
+              O("#ffd23f", 0, 0, 44 + wave(6, 3), 2);
+              orbit(6, 46, 32, 0, 5, (x, y) => D("#fff4b0", x, y, 4));
+            },
+          ],
+        };
         // Draws the upgrade parts a gadget has earned so far.
         ART.odyssey = { power: [], speed: [] };
         // the Sink Tower's upgrade parts
@@ -7100,7 +7804,15 @@
             rr(c, -16, -23, 32, 6, 3);
             c.fill();
           } else if (type === "sink") {
-            // steel sink with water and a tap
+            // steel sink with water and a tap, plus a coiled green hose
+            c.strokeStyle = "#2f9e44";
+            c.lineWidth = 4;
+            c.beginPath();
+            c.arc(25, 9, 8, 0, 7);
+            c.stroke();
+            c.beginPath();
+            c.arc(25, 9, 3.5, 0, 7);
+            c.stroke();
             c.fillStyle = "#cfd8e3";
             rr(c, -19, -3, 38, 22, 6);
             c.fill();
@@ -7561,7 +8273,7 @@
         }
         // ---------- gadget details: every tier of every gadget bolts on something new (looks only)
         // How fancy a gadget looks, from 0 (new) to 4 (top tier).
-        const tierOf = (t) => Math.min(4, t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
+        const tierOf = (t) => Math.min(4, t.parts ? t.lvl + 1 : t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
         // the colour of the extra lights on each kind of gadget
         const TRIM = {
           pepper: "#ff5b3d",
@@ -7846,6 +8558,697 @@
             },
           ],
         };
+        // ICE TRAY: its own upgrade looks (instead of the fire, jet, coins and cookies the other gadgets get)
+        const iceSpike = (x, y, w, h) => shape("#bfeaff", [x - w, y], [x, y - h], [x + w, y], [x, y + h * 0.25]);
+        function snowflake(x, y, r, color = "#ffffff") {
+          for (let i = 0; i < 3; i++) {
+            const a = (i * Math.PI) / 3 + G.t;
+            line(x + Math.cos(a) * r, y + Math.sin(a) * r, x - Math.cos(a) * r, y - Math.sin(a) * r, color, 1.6);
+          }
+        }
+        const ICE_BEHIND = {
+          // Power: a frost fortress of crystal spires
+          power: [
+            () => {
+              for (const s of [-1, 1]) {
+                iceSpike(s * 26, 8, 6, 16);
+                iceSpike(s * 34, 10, 4, 10);
+              }
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                shape("#8fd4ff", [s * 10, -10], [s * 22, -26], [s * 28, -50], [s * 18, -30], [s * 6, -16]);
+                shape("#ffffff", [s * 24, -34], [s * 28, -50], [s * 22, -38]);
+              }
+            },
+            (t) => {
+              glow(0, -22, 52, "#7fd8ff", 0.65);
+              for (let i = -2; i <= 2; i++) iceSpike(i * 14, 2, 7, 44 - Math.abs(i) * 9 + Math.sin(G.t * 3 + i + t.id) * 2);
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 3 + t.id) * 5;
+              for (const s of [-1, 1]) {
+                for (let i = 0; i < 4; i++)
+                  shape(i % 2 ? "#e8fbff" : "#6fc3f5", [s * 12, -8], [s * (30 + i * 11), -54 + i * 10 - flap], [s * (22 + i * 11), -26 + i * 8]);
+                snowflake(s * 52, -46 - flap, 5);
+              }
+            },
+          ],
+          // Speed: a blizzard
+          speed: [
+            () => {
+              for (const s of [-1, 1]) shape("#e8fbff", [s * 12, 0], [s * 36, -9], [s * 24, 6]);
+            },
+            (t) => {
+              for (let i = 0; i < 6; i++) {
+                const k = (G.t * 1.5 + i / 6) % 1;
+                line(-40 + k * 80, -34 + i * 8, -26 + k * 80, -34 + i * 8, "rgba(255,255,255,.85)", 2);
+              }
+            },
+            (t) => {
+              for (let i = 0; i < 4; i++) {
+                const a = G.t * 2 + i * 1.57 + t.id;
+                snowflake(Math.cos(a) * 40, -14 + Math.sin(a) * 22, 6);
+              }
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 5 + t.id) * 6;
+              for (const s of [-1, 1]) {
+                for (let i = 0; i < 5; i++)
+                  shape(i % 2 ? "#ffffff" : "#9fdcff", [s * 12, -4], [s * (64 - i * 4), -50 + i * 11 - flap], [s * (50 - i * 4), -36 + i * 11 - flap]);
+                glow(s * 56, -40 - flap, 14, "#d8fbff", 0.7);
+              }
+            },
+          ],
+        };
+        // TOASTER: its own upgrade looks (toast, coils, butter and jam)
+        function toastSlice(x, y, w, h, crust = "#a8662a", crumb = "#f3d08a") {
+          box(crust, x - w, y - h, w * 2, h * 2, w * 0.4);
+          circle(x - w * 0.55, y - h, w * 0.55, crust);
+          circle(x + w * 0.55, y - h, w * 0.55, crust);
+          box(crumb, x - w * 0.72, y - h * 0.8, w * 1.44, h * 1.6, w * 0.3);
+        }
+        function coil(x, y, h, hot) {
+          cx.beginPath();
+          for (let i = 0; i <= 6; i++) cx.lineTo(x + (i % 2 ? 5 : -5), y - (h * i) / 6);
+          cx.strokeStyle = hot ? "#ff5a1f" : "#ff9a3d";
+          cx.lineWidth = 2.5;
+          cx.stroke();
+        }
+        const TOAST_BEHIND = {
+          // Power: a red-hot toast furnace
+          power: [
+            () => {
+              for (const s of [-1, 1]) coil(s * 27, 14, 24, true);
+            },
+            () => {
+              for (const s of [-1, 1]) toastSlice(s * 32, -8, 9, 16, "#3a2210", "#7a4a22");
+            },
+            (t) => {
+              glow(0, -20, 52, "#ff5a1f", 0.7);
+              for (let i = -2; i <= 2; i++) coil(i * 12, 4, 40 - Math.abs(i) * 6, true);
+              for (let i = 0; i < 4; i++) {
+                const k = (G.t * 0.7 + i / 4) % 1;
+                circle(-22 + i * 15 + Math.sin(G.t * 3 + i) * 4, -30 - k * 30, 4 + k * 4, "rgba(80,70,70," + (0.6 - k * 0.6) + ")");
+              }
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 4 + t.id) * 5;
+              for (const s of [-1, 1]) {
+                cx.save();
+                cx.translate(s * 40, -34 - flap);
+                cx.rotate(s * 0.7);
+                toastSlice(0, 0, 18, 26, "#3a2210", "#c9792e");
+                cx.restore();
+                line(s * 12, -8, s * 36, -34 - flap, "#ff5a1f", 2.5);
+              }
+              for (let i = 0; i < 5; i++) {
+                const k = (G.t * 0.8 + i / 5) % 1;
+                circle(-40 + i * 20, -10 - k * 50, 2, "#ffb43d");
+              }
+            },
+          ],
+          // Speed: toast slices that zoom
+          speed: [
+            () => {
+              for (const s of [-1, 1]) shape("#f3d08a", [s * 12, 0], [s * 36, -9], [s * 24, 6]);
+            },
+            () => {
+              for (let i = 0; i < 6; i++) {
+                const k = (G.t * 1.6 + i / 6) % 1;
+                line(-40 + k * 80, -34 + i * 8, -24 + k * 80, -34 + i * 8, "rgba(255,225,160,.9)", 2);
+              }
+            },
+            (t) => {
+              for (let i = 0; i < 3; i++) {
+                const a = G.t * 2.4 + i * 2.1 + t.id;
+                cx.save();
+                cx.translate(Math.cos(a) * 42, -14 + Math.sin(a) * 22);
+                cx.rotate(a);
+                toastSlice(0, 0, 6, 8);
+                cx.restore();
+              }
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 5 + t.id) * 6;
+              for (const s of [-1, 1])
+                for (let i = 0; i < 4; i++) {
+                  cx.save();
+                  cx.translate(s * (28 + i * 11), -20 - i * 8 - flap);
+                  cx.rotate(s * (0.5 + i * 0.22));
+                  toastSlice(0, 0, 8, 13, "#c9792e", i % 2 ? "#ffe9b0" : "#f3d08a");
+                  cx.restore();
+                }
+              glow(0, -20, 50, "#ffd27a", 0.5);
+            },
+          ],
+        };
+        const OWN_BEHIND = { freezer: ICE_BEHIND, toaster: TOAST_BEHIND };
+        // MICROWAVE: its own upgrade looks (radar dishes and spinning plates)
+        function dish(x, y, r, color) {
+          cx.beginPath();
+          cx.ellipse(x, y, r, r * 0.45, 0, 0, 7);
+          cx.fillStyle = color;
+          cx.fill();
+          cx.strokeStyle = "rgba(35,22,25,.7)";
+          cx.lineWidth = 1;
+          cx.stroke();
+        }
+        function waveArcs(x, y, n, color, spread) {
+          cx.strokeStyle = color;
+          cx.lineWidth = 2.5;
+          for (let i = 0; i < n; i++) {
+            const k = (G.t * 1.2 + i / n) % 1;
+            cx.globalAlpha = 1 - k;
+            cx.beginPath();
+            cx.arc(x, y, 8 + k * spread, -2.2, -0.9);
+            cx.stroke();
+          }
+          cx.globalAlpha = 1;
+        }
+        const MICRO_BEHIND = {
+          // Power: radar dishes blasting waves
+          power: [
+            () => {
+              for (const s of [-1, 1]) {
+                line(s * 26, 12, s * 26, -4, "#8a8f98", 3);
+                dish(s * 26, -6, 8, "#cfd5dc");
+              }
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                line(s * 32, 12, s * 32, -24, "#8a8f98", 4);
+                dish(s * 32, -28, 13, "#e6ebf2");
+                circle(s * 32, -30, 3, "#ff3b3b");
+              }
+            },
+            (t) => {
+              glow(0, -22, 52, "#7dff6a", 0.6);
+              for (const s of [-1, 1]) waveArcs(s * 32, -28, 3, "#7dff6a", 30);
+            },
+            (t) => {
+              for (const s of [-1, 1]) {
+                glow(s * 40, -40, 26, "#7dff6a", 0.7);
+                for (let i = 0; i < 4; i++) {
+                  const k = (G.t * 1.5 + i / 4) % 1;
+                  cx.globalAlpha = 1 - k;
+                  cx.strokeStyle = i % 2 ? "#ffffff" : "#7dff6a";
+                  cx.lineWidth = 3;
+                  cx.beginPath();
+                  cx.arc(s * 14, -4, 20 + k * 50, s < 0 ? 3.6 : -0.5, s < 0 ? 4.9 : 0.8);
+                  cx.stroke();
+                }
+                cx.globalAlpha = 1;
+                shape("#3a4a2a", [s * 14, -6], [s * 40, -52], [s * 54, -40], [s * 28, -2]);
+              }
+            },
+          ],
+          // Speed: spinning plates and hyper rings
+          speed: [
+            () => {
+              for (const s of [-1, 1]) dish(s * 28, 8, 11, "#d8fbff");
+            },
+            (t) => {
+              for (const s of [-1, 1]) {
+                dish(s * 30, 8, 12, "#d8fbff");
+                const a = G.t * 6 * s;
+                circle(s * 30 + Math.cos(a) * 7, 8 + Math.sin(a) * 3, 2.5, "#1677d9");
+              }
+            },
+            (t) => {
+              for (let i = 0; i < 3; i++) {
+                const a = G.t * 2.6 + i * 2.1 + t.id;
+                dish(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 8, "#ffffff");
+              }
+            },
+            (t) => {
+              glow(0, -18, 50, "#4dd2ff", 0.55);
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.ellipse(0, -16, 48 - i * 6, 16 - i * 2, G.t * (2 + i) , 0, 7);
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#4dd2ff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+              for (const s of [-1, 1]) shape("#d8fbff", [s * 12, -4], [s * 58, -30], [s * 40, -6], [s * 56, 4], [s * 20, 6]);
+            },
+          ],
+        };
+        OWN_BEHIND.micro = MICRO_BEHIND;
+        // BLENDER: its own upgrade looks (spinning blades and a fruit whirlwind)
+        function bladeFan(x, y, r, spin, color) {
+          for (let i = 0; i < 4; i++) {
+            const a = spin + (i * Math.PI) / 2;
+            shape(color, [x, y], [x + Math.cos(a - 0.35) * r, y + Math.sin(a - 0.35) * r * 0.5], [x + Math.cos(a + 0.25) * r, y + Math.sin(a + 0.25) * r * 0.5]);
+          }
+          circle(x, y, r * 0.18, "#4a2c6b");
+        }
+        const FRUIT = ["#ff3b5c", "#ffe14d", "#4d6bff", "#7be04a"];
+        const fruit = (x, y, r, i) => circle(x, y, r, FRUIT[i % 4], "rgba(35,22,25,.7)", 0.8);
+        const BLEND_BEHIND = {
+          // Power: giant spinning blades
+          power: [
+            () => {
+              for (const s of [-1, 1]) bladeFan(s * 27, 8, 11, G.t * 8 * s, "#cfd5dc");
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                line(s * 32, 12, s * 32, -22, "#8a8f98", 4);
+                bladeFan(s * 32, -24, 15, G.t * 9 * s, "#e6ebf2");
+              }
+            },
+            (t) => {
+              glow(0, -26, 55, "#c77dff", 0.65);
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.ellipse(0, -8 - i * 14, 34 - i * 6, 9 - i, 0, 0, 7);
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#c77dff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+            },
+            (t) => {
+              for (const s of [-1, 1]) {
+                glow(s * 44, -36, 30, "#c77dff", 0.6);
+                bladeFan(s * 44, -36, 30, G.t * 7 * s, "#e6ebf2");
+                bladeFan(s * 44, -36, 20, -G.t * 9 * s, "#c77dff");
+                line(s * 12, -6, s * 44, -36, "#4a2c6b", 3);
+              }
+            },
+          ],
+          // Speed: a whirling smoothie vortex
+          speed: [
+            () => {
+              for (const s of [-1, 1]) {
+                cx.beginPath();
+                cx.arc(s * 28, 6, 9, G.t * 6, G.t * 6 + 4.5);
+                cx.strokeStyle = "#e8d4ff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+            },
+            () => {
+              for (let i = 0; i < 2; i++) {
+                cx.beginPath();
+                for (let k = 0; k < 30; k++) {
+                  const a = k * 0.3 + G.t * 4 + i * 3.14,
+                    r = 8 + k * 1.3;
+                  k ? cx.lineTo(Math.cos(a) * r, 6 + Math.sin(a) * r * 0.35) : cx.moveTo(Math.cos(a) * r, 6 + Math.sin(a) * r * 0.35);
+                }
+                cx.strokeStyle = i ? "#ffffff" : "#c77dff";
+                cx.lineWidth = 2.5;
+                cx.stroke();
+              }
+            },
+            (t) => {
+              for (let i = 0; i < 4; i++) {
+                const a = G.t * 2.8 + i * 1.57 + t.id;
+                fruit(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 6, i);
+              }
+            },
+            (t) => {
+              glow(0, -20, 52, "#e08aff", 0.6);
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.ellipse(0, -18 - i * 6, 52 - i * 10, 18 - i * 3, G.t * (2 + i), 0, 7);
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#c77dff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+              for (let i = 0; i < 6; i++) {
+                const a = -G.t * 3 + i * 1.047;
+                fruit(Math.cos(a) * 52, -18 + Math.sin(a) * 18, 5, i);
+              }
+            },
+          ],
+        };
+        OWN_BEHIND.blender = BLEND_BEHIND;
+        // FORK MAGNET: its own upgrade looks (horseshoe magnets, flying forks, a coin vacuum)
+        function horseshoe(x, y, r, rot, red = "#e2453c", blue = "#e6ebf2") {
+          cx.save();
+          cx.translate(x, y);
+          cx.rotate(rot);
+          cx.lineCap = "butt";
+          cx.lineWidth = r * 0.5;
+          cx.strokeStyle = red;
+          cx.beginPath();
+          cx.arc(0, 0, r, Math.PI, Math.PI * 1.5);
+          cx.stroke();
+          cx.strokeStyle = "#c8ccd2";
+          cx.beginPath();
+          cx.arc(0, 0, r, Math.PI * 1.5, Math.PI * 2);
+          cx.stroke();
+          cx.lineWidth = r * 0.5;
+          line(-r, 0, -r, r * 0.9, red, r * 0.5);
+          line(r, 0, r, r * 0.9, "#c8ccd2", r * 0.5);
+          line(-r, r * 0.9 - 2, -r, r * 0.9 + 3, blue, r * 0.5);
+          line(r, r * 0.9 - 2, r, r * 0.9 + 3, blue, r * 0.5);
+          cx.restore();
+        }
+        function flyFork(x, y, len, rot, color = "#dfe4ea") {
+          cx.save();
+          cx.translate(x, y);
+          cx.rotate(rot);
+          line(0, len * 0.5, 0, -len * 0.1, color, 2.5);
+          for (const s of [-3, 0, 3]) line(s, -len * 0.1, s, -len * 0.5, color, 1.6);
+          line(-3, -len * 0.1, 3, -len * 0.1, color, 2);
+          cx.restore();
+        }
+        const FORK_BEHIND = {
+          // Power: a metal maelstrom of flying forks
+          power: [
+            () => {
+              for (const s of [-1, 1]) horseshoe(s * 27, 4, 9, s * 0.4);
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                for (let i = 0; i < 2; i++) flyFork(s * (30 + i * 9), 8, 34 - i * 8, s * (0.15 + i * 0.2));
+                horseshoe(s * 31, -20, 7, 0);
+              }
+            },
+            (t) => {
+              glow(0, -22, 52, "#8fa3ff", 0.6);
+              for (let i = 0; i < 6; i++) {
+                const a = G.t * 2.2 + (i * 6.283) / 6 + t.id;
+                flyFork(Math.cos(a) * 40, -14 + Math.sin(a) * 22, 18, a + 1.57);
+              }
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 4 + t.id) * 4;
+              for (const s of [-1, 1]) {
+                glow(s * 42, -30 - flap, 30, "#8fa3ff", 0.55);
+                horseshoe(s * 42, -34 - flap, 26, s * 0.6);
+                for (let i = 0; i < 3; i++) flyFork(s * (28 + i * 14), -12 - i * 14 - flap, 24, s * (0.9 + i * 0.3));
+              }
+              for (let i = 0; i < 3; i++) {
+                const k = (G.t * 1.5 + i / 3) % 1;
+                line(-30 + k * 60, -50, -22 + k * 60, -38, "#fff", 2);
+              }
+            },
+          ],
+          // Speed: a coin vacuum
+          speed: [
+            () => {
+              for (const s of [-1, 1]) horseshoe(s * 27, 6, 9, s * 0.4, "#ffd000", "#fff3a8");
+            },
+            () => {
+              for (let i = 0; i < 6; i++) {
+                const k = (G.t * 0.9 + i / 6) % 1,
+                  a = (i * 6.283) / 6;
+                coinDisc(Math.cos(a) * (44 - k * 36), -6 + Math.sin(a) * (24 - k * 20), 4 - k * 2);
+              }
+            },
+            (t) => {
+              glow(0, -20, 52, "#ffd000", 0.6);
+              for (const s of [-1, 1]) horseshoe(s * 33, -16, 13, s * 0.5, "#ffd000", "#fff3a8");
+              for (let i = 0; i < 4; i++) {
+                const a = G.t * 2.4 + i * 1.57 + t.id;
+                coinDisc(Math.cos(a) * 44, -14 + Math.sin(a) * 24, 5);
+              }
+            },
+            (t) => {
+              glow(0, -22, 56, "#ffd000", 0.6);
+              for (const s of [-1, 1]) {
+                horseshoe(s * 44, -34, 28, s * 0.6, "#ffd000", "#fff3a8");
+                horseshoe(s * 44, -34, 16, s * 0.6, "#ffffff", "#ffffff");
+              }
+              for (let i = 0; i < 8; i++) {
+                const k = (G.t * 1.1 + i / 8) % 1,
+                  a = (i * 6.283) / 8;
+                coinDisc(Math.cos(a) * (60 - k * 50), -14 + Math.sin(a) * (30 - k * 24), 5 - k * 2);
+              }
+            },
+          ],
+        };
+        OWN_BEHIND.fork = FORK_BEHIND;
+        // LASER TOWER: its own upgrade looks (red cannons and crystals, mirrors and prisms)
+        const RAINBOW = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
+        function prism(x, y, r, rot, color) {
+          const p = (k) => [x + Math.cos(rot + k * 2.094) * r, y + Math.sin(rot + k * 2.094) * r];
+          shape(color, p(0), p(1), p(2));
+        }
+        function mirror(x, y, w, rot) {
+          cx.save();
+          cx.translate(x, y);
+          cx.rotate(rot);
+          box("#d8fbff", -w, -2.5, w * 2, 5, 1.5);
+          cx.restore();
+        }
+        const LASER_BEHIND = {
+          // Power: red crystals and heavy cannons
+          power: [
+            () => {
+              for (const s of [-1, 1]) {
+                box("#4a4f5a", s * 27 - 5, -6, 10, 22, 3);
+                box("#ff2b4e", s * 27 - 3, -12, 6, 8, 2);
+              }
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                shape("#ff2b4e", [s * 30, 12], [s * 24, -18], [s * 30, -34], [s * 36, -18]);
+                shape("#ff9aad", [s * 30, 12], [s * 24, -18], [s * 30, -34]);
+              }
+            },
+            (t) => {
+              glow(0, -22, 52, "#ff2b4e", 0.65);
+              for (let i = 0; i < 2; i++) {
+                cx.beginPath();
+                cx.arc(0, -20, 30 + i * 9, G.t * (i ? -1.5 : 1.5), G.t * (i ? -1.5 : 1.5) + 4.4);
+                cx.strokeStyle = i ? "#ffffff" : "#ff2b4e";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+            },
+            (t) => {
+              const flap = Math.sin(G.t * 3 + t.id) * 4;
+              for (const s of [-1, 1]) {
+                shape("#7a0f26", [s * 12, -6], [s * 30, -56 - flap], [s * 66, -46 - flap], [s * 50, -28], [s * 60, -8], [s * 30, -10]);
+                shape("#ff2b4e", [s * 18, -10], [s * 32, -46 - flap], [s * 52, -40 - flap], [s * 40, -24]);
+                line(s * 12, -6, s * 66, -46 - flap, "#ffd0d8", 2);
+                glow(s * 62, -46 - flap, 12, "#ff2b4e", 0.8);
+              }
+            },
+          ],
+          // Speed: mirrors, bouncing beams and prisms
+          speed: [
+            () => {
+              for (const s of [-1, 1]) mirror(s * 28, 4, 9, s * 0.7);
+            },
+            (t) => {
+              for (const s of [-1, 1]) mirror(s * 34, -6, 9, s * 0.7);
+              cx.beginPath();
+              [[-34, -6], [0, -34], [34, -6], [0, 22], [-34, -6]].forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y)));
+              cx.strokeStyle = "rgba(77,200,255," + (0.5 + Math.sin(G.t * 12) * 0.3) + ")";
+              cx.lineWidth = 2;
+              cx.stroke();
+            },
+            (t) => {
+              for (let i = 0; i < 3; i++) {
+                const a = G.t * 2.2 + i * 2.1 + t.id;
+                prism(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 7, a * 2, RAINBOW[(i * 2) % 6]);
+              }
+            },
+            (t) => {
+              glow(0, -22, 55, "#ffffff", 0.4);
+              for (const s of [-1, 1]) {
+                prism(s * 46, -34, 22, G.t * 0.8 * s, "rgba(220,245,255,.9)");
+                prism(s * 46, -34, 12, -G.t * 1.2 * s, "#ffffff");
+              }
+              for (let i = 0; i < 6; i++) {
+                const a = -2.6 + i * 0.4 + Math.sin(G.t * 2 + i) * 0.1;
+                line(0, -20, Math.cos(a) * 66, -20 + Math.sin(a) * 44, RAINBOW[i], 2);
+              }
+            },
+          ],
+        };
+        OWN_BEHIND.lasertower = LASER_BEHIND;
+        // SINK: its own upgrade looks (taps, tidal waves, bubbles and rubber ducks)
+        function tap(x, y, s) {
+          line(x, y + 10, x, y - 6, "#b8c0cc", 4);
+          line(x, y - 6, x + s * 7, y - 6, "#b8c0cc", 4);
+          circle(x + s * 7, y - 3, 1.8, "#4db8ff");
+        }
+        function tidalWave(x, y, w, h, s) {
+          cx.beginPath();
+          cx.moveTo(x, y);
+          cx.quadraticCurveTo(x + s * w * 0.3, y - h * 1.1, x + s * w * 0.9, y - h);
+          cx.quadraticCurveTo(x + s * w * 0.55, y - h * 0.7, x + s * w * 0.6, y - h * 0.45);
+          cx.quadraticCurveTo(x + s * w * 0.9, y - h * 0.1, x + s * w, y);
+          cx.closePath();
+          cx.fillStyle = "#3fa9f5";
+          cx.fill();
+          cx.strokeStyle = "rgba(35,22,25,.7)";
+          cx.lineWidth = 0.8;
+          cx.stroke();
+          cx.beginPath();
+          cx.arc(x + s * w * 0.86, y - h * 0.98, w * 0.08, 0, 7);
+          cx.fillStyle = "#ffffff";
+          cx.fill();
+        }
+        function duck(x, y, r) {
+          circle(x, y, r, "#ffd21f", "#b8860b", 1);
+          circle(x - r * 0.55, y - r * 0.9, r * 0.6, "#ffd21f", "#b8860b", 1);
+          shape("#ff8a1f", [x - r * 1.1, y - r * 0.95], [x - r * 1.7, y - r * 0.8], [x - r * 1.1, y - r * 0.65]);
+          circle(x - r * 0.6, y - r * 1.05, r * 0.14, "#1c0a02");
+        }
+        const bubble = (x, y, r) => circle(x, y, r, "rgba(200,235,255,.45)", "#ffffff", 1.2);
+        const SINK_BEHIND = {
+          // Power: tidal waves
+          power: [
+            () => {
+              for (const s of [-1, 1]) {
+                tap(s * 27, 8, -s);
+                for (let i = 0; i < 2; i++) circle(s * 27 - s * 7, 8 + ((G.t * 30 + i * 8) % 16), 1.6, "#4db8ff");
+              }
+            },
+            () => {
+              for (const s of [-1, 1]) {
+                cx.beginPath();
+                cx.moveTo(s * 30, 12);
+                cx.quadraticCurveTo(s * 34, -40, s * 14, -30 - Math.sin(G.t * 6) * 3);
+                cx.strokeStyle = "#7fd0ff";
+                cx.lineWidth = 5;
+                cx.stroke();
+                cx.strokeStyle = "#ffffff";
+                cx.lineWidth = 1.5;
+                cx.stroke();
+              }
+            },
+            (t) => {
+              glow(0, -22, 52, "#4db8ff", 0.65);
+              for (const s of [-1, 1]) tidalWave(s * 8, 8, 40, 42 + Math.sin(G.t * 3 + t.id) * 3, s);
+            },
+            (t) => {
+              const sway = Math.sin(G.t * 2.5 + t.id) * 4;
+              for (const s of [-1, 1]) {
+                tidalWave(s * 10, 8, 62, 66 + sway, s);
+                tidalWave(s * 10, 12, 44, 40 + sway, s);
+              }
+              glow(0, -30, 40, "#9fe0ff", 0.55);
+              for (let i = 0; i < 6; i++) {
+                const k = (G.t * 0.8 + i / 6) % 1;
+                bubble(-30 + i * 12, -40 - k * 26, 3);
+              }
+            },
+          ],
+          // Speed: bubbles, ducks and a flood
+          speed: [
+            () => {
+              for (const s of [-1, 1]) {
+                bubble(s * 26, 8, 6);
+                bubble(s * 32, -2, 3.5);
+              }
+            },
+            (t) => {
+              for (const s of [-1, 1]) duck(s * 30, 8 + Math.sin(G.t * 3 + s) * 2, 8);
+              for (let i = 0; i < 4; i++) bubble(-30 + i * 20, -4 - ((G.t * 25 + i * 9) % 30), 3);
+            },
+            (t) => {
+              for (let i = 0; i < 4; i++) {
+                const a = G.t * 2.4 + i * 1.57 + t.id,
+                  x = Math.cos(a) * 42,
+                  y = -14 + Math.sin(a) * 22;
+                if (i % 2) duck(x, y, 6);
+                else bubble(x, y, 7);
+              }
+            },
+            (t) => {
+              glow(0, -16, 56, "#3fa9f5", 0.6);
+              for (let i = 0; i < 4; i++) {
+                cx.beginPath();
+                cx.ellipse(0, 6, 28 + i * 11 + ((G.t * 14) % 11), 10 + i * 4, 0, 0, 7);
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#4db8ff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+              for (const s of [-1, 1])
+                for (let i = 0; i < 4; i++) {
+                  const k = (G.t * 1.2 + i / 4) % 1;
+                  circle(s * (22 + k * 34), 0 - Math.sin(k * 3.14) * 50, 4 - k * 2, "#bfe8ff");
+                }
+              duck(0, -36 + Math.sin(G.t * 3) * 2, 10);
+            },
+          ],
+        };
+        OWN_BEHIND.sink = SINK_BEHIND;
+        // PEPPER SHAKER: its own upgrade looks (peppercorns, catapults, a pepper castle, a plasma accelerator)
+        const corn = (x, y, r) => {
+          circle(x, y, r, "#2f2d33", "#111", 0.8);
+          circle(x - r * 0.3, y - r * 0.3, r * 0.25, "rgba(255,255,255,.6)");
+        };
+        function catapult(x, y, s, fling) {
+          line(x, y + 8, x + s * 10, y + 8, "#6b4a2a", 4);
+          line(x + s * 5, y + 8, x + s * (5 - fling * 5), y - 10 - fling * 4, "#8a5c2e", 3.5);
+          corn(x + s * (5 - fling * 5), y - 14 - fling * 4, 4.5);
+        }
+        function tower(x, y, w, h) {
+          box("#8a8f98", x - w, y - h, w * 2, h, 2);
+          for (let i = 0; i < 3; i++) box("#8a8f98", x - w + i * (w * 0.75), y - h - 5, w * 0.55, 5, 1);
+          box("#2f2d33", x - 2, y - h * 0.6, 4, 7, 1.5);
+        }
+        const PEPPER_BEHIND = {
+          // Power: a pepper castle
+          power: [
+            () => {
+              for (const s of [-1, 1]) {
+                corn(s * 27, 12, 6);
+                corn(s * 33, 5, 5);
+                corn(s * 24, 4, 4.5);
+              }
+            },
+            () => {
+              for (const s of [-1, 1]) catapult(s * 26, 8, s, 0.5 + Math.sin(G.t * 3 + s) * 0.5);
+            },
+            (t) => {
+              for (const s of [-1, 1]) tower(s * 32, 12, 8, 30);
+              tower(0, -10, 11, 24);
+            },
+            (t) => {
+              glow(0, -26, 55, "#c4572f", 0.5);
+              for (const s of [-1, 1]) {
+                tower(s * 44, 12, 10, 52);
+                shape("#c0392b", [s * 44 - 11, -44], [s * 44 + 11, -44], [s * 44, -62]);
+                catapult(s * 22, -8, s, 0.5 + Math.sin(G.t * 4 + s) * 0.5);
+              }
+              for (let i = 0; i < 5; i++) {
+                const k = (G.t * 0.7 + i / 5) % 1;
+                corn(-30 + i * 15, -30 - k * 40, 3);
+              }
+            },
+          ],
+          // Speed: a plasma accelerator
+          speed: [
+            () => {
+              for (const s of [-1, 1]) for (let i = 0; i < 3; i++) corn(s * (24 + ((G.t * 30 + i * 9) % 18)), 6 + i * 3, 2.2);
+            },
+            (t) => {
+              for (const s of [-1, 1]) {
+                box("#8a8f98", s * 29 - 5, -2, 10, 18, 3);
+                box("#2f2d33", s * 29 - 6, -6, 12, 6, 2);
+                line(s * 29, -10, s * 29 + 7, -10 + Math.sin(G.t * 10) * 3, "#c8ccd2", 2);
+              }
+            },
+            (t) => {
+              for (let i = 0; i < 4; i++) {
+                const a = G.t * 3 + i * 1.57 + t.id;
+                for (let k = 1; k <= 3; k++) circle(Math.cos(a - k * 0.18) * 42, -14 + Math.sin(a - k * 0.18) * 22, 3 - k * 0.6, "rgba(60,50,70," + (0.7 - k * 0.2) + ")");
+                corn(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 5);
+              }
+            },
+            (t) => {
+              glow(0, -18, 55, "#b06bff", 0.6);
+              for (let i = 0; i < 3; i++) {
+                cx.beginPath();
+                cx.ellipse(0, -14, 48 - i * 9, 16 - i * 2, G.t * (2.5 + i), 0, 7);
+                cx.strokeStyle = i % 2 ? "#ffffff" : "#b06bff";
+                cx.lineWidth = 3;
+                cx.stroke();
+              }
+              for (const s of [-1, 1]) for (let i = 0; i < 4; i++) line(s * 18, -16 + i * 6, s * (60 - i * 4), -16 + i * 6, "rgba(200,160,255,.8)", 2);
+            },
+          ],
+        };
+        OWN_BEHIND.pepper = PEPPER_BEHIND;
         // the base the gadget stands on: its shape and colour show which path it is on
         function drawStand(t) {
           const tier = tierOf(t);
@@ -7889,11 +9292,26 @@
           }
           cx.restore();
           // biggest pieces first, so smaller ones stay visible in front
-          const behind = BEHIND[t.path];
-          if (behind) {
-            cx.save();
-            for (let i = tier - 1; i >= 0; i--) behind[i](t);
-            cx.restore();
+          // a fusion is two gadgets in one: its left half is dressed like the first, its right half like the second
+          const pair = t.parts ? [baseOf(t.parts[0]), baseOf(t.parts[1])] : TT[t.type].mix;
+          if (pair)
+            pair.forEach((g, side) => {
+              const behind = (OWN_BEHIND[g] || BEHIND)[t.path];
+              if (!behind) return;
+              cx.save();
+              cx.beginPath();
+              cx.rect(side ? 0 : -300, -300, 300, 600);
+              cx.clip();
+              for (let i = tier - 1; i >= 0; i--) behind[i](t);
+              cx.restore();
+            });
+          else {
+            const behind = (OWN_BEHIND[baseOf(t.type)] || BEHIND)[t.path];
+            if (behind) {
+              cx.save();
+              for (let i = tier - 1; i >= 0; i--) behind[i](t);
+              cx.restore();
+            }
           }
         }
         // For each gadget: what gets added at tier 1, 2, 3 and 4. s is -1 for left, 1 for right.
@@ -8556,7 +9974,7 @@
           cx.lineCap = "round";
           for (const p of G.pr) {
             const color =
-              p.kind === "annihilator" ? "#8dff2f" : p.kind === "metal" ? "#dfe8f5" : p.homing ? "#35a7ff" : p.slow ? "#bfe9ff" : p.kind === "laser" ? "#ff4fd8" : p.kind === "fire" || p.kind === "pepper" || p.kind === "bomber" ? "#ff7a1f" : "#ffd98a";
+              p.col ? p.col : p.kind === "annihilator" ? "#8dff2f" : p.kind === "metal" ? "#dfe8f5" : p.homing ? "#35a7ff" : p.slow ? "#bfe9ff" : p.kind === "laser" ? "#ff4fd8" : p.kind === "fire" || p.kind === "pepper" || p.kind === "bomber" ? "#ff7a1f" : "#ffd98a";
             if (p.k === "pel") {
               for (const [long, width, alpha] of [[34, 3, 0.3], [18, 5, 0.55]]) {
                 cx.globalAlpha = alpha;
@@ -9087,6 +10505,8 @@
           cx.drawImage(bg, 0, 0, W, H);
           drawGround();
           vfxFloor();
+          drawWheat();
+          drawPuddles();
           for (const w of G.waste) {
             cx.globalAlpha = Math.min(0.75, w.life);
             for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]]) {
@@ -9307,6 +10727,19 @@
               rr(cx, -10, -10, 8, 8, 2);
               cx.fill();
               cx.restore();
+            } else if (p.kind === "ody") {
+              glow(p.x, p.y, 26, p.col, 0.8);
+              cx.fillStyle = p.col;
+              cx.strokeStyle = "#1c0a02";
+              cx.lineWidth = 2;
+              cx.beginPath();
+              cx.arc(p.x, p.y, 10, 0, 7);
+              cx.fill();
+              cx.stroke();
+              cx.fillStyle = p.col2;
+              cx.beginPath();
+              cx.arc(p.x + Math.cos(p.rot) * 3, p.y + Math.sin(p.rot) * 3, 5, 0, 7);
+              cx.fill();
             } else if (p.kind === "fire") {
               cx.fillStyle = "#ff6a1f";
               cx.beginPath();
@@ -9438,10 +10871,12 @@
             }
             cx.globalAlpha = 1;
           }
+          drawTractors();
+          drawHoses();
           drawMilk();
           drawBossAlerts();
           if (G.place && ptr) {
-            const ok = valid(ptr.x, ptr.y) && G.coins >= cheaper(TT[G.place].cost, ptr.x, ptr.y);
+            const ok = valid(ptr.x, ptr.y) && G.coins >= cheaper(TT[G.place].cost, ptr.x, ptr.y, G.place);
             ring(
               ptr.x,
               ptr.y,
@@ -9499,7 +10934,7 @@
           $("best").textContent = best;
           for (const b of shopBtns) {
             // the shop shows the price after a Fiery Forge discount
-            const cost = cheaper(TT[b.dataset.t].cost, -9999, -9999),
+            const cost = cheaper(TT[b.dataset.t].cost, -9999, -9999, b.dataset.t),
               label = b.querySelector(".p");
             if (label.textContent !== "$" + cost) label.textContent = "$" + cost;
             b.disabled = G.coins < cost && G.place !== b.dataset.t;
@@ -9593,7 +11028,7 @@
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
         const partners = (t) =>
-          isBigPepper(t) ? ["pepper"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
+          isBigPepper(t) ? ["pepper"] : isBigToaster(t) ? ["toaster"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(Math.min(t.lvl, maxLvl(t))) + "○".repeat(Math.max(0, maxLvl(t) - t.lvl));
@@ -9706,14 +11141,18 @@
           "annihilator nuke 2": "Gatling cannon: way faster shooting",
           "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
           "annihilator nuke 4": "Nukes the whole track every 30s and fires a solid ray of doom",
-          "sink power 1": "Strong tap: splashes shove gummies back further",
-          "sink power 2": "Pressure washer: soggy gummies are much slower",
-          "sink power 3": "Fire hose: hits much harder",
-          "sink power 4": "Tidal Wave: a giant wave sends gummies way back",
-          "sink speed 1": "Quick drip: splashes much more often",
-          "sink speed 2": "Wide spray: reaches further",
-          "sink speed 3": "Dishwasher: non-stop washing",
-          "sink speed 4": "Flood Machine: sprays the whole area nonstop",
+          "wheatfarm wheat 1": "Glowble farming: wheat towers grow anywhere, in the best spots for your aim",
+          "wheatfarm wheat 2": "Fast farming: hurls tractors at gummies and grows wheat faster",
+          "wheatfarm wheat 3": "Wheat monopoly: toast poppers and bakeries cost less, wheat is stronger and faster",
+          "wheatfarm wheat 4": "True bread: splashy wheat that lasts longer and explodes, plus a tractor every 30s that shoves bosses back and stuns gummies",
+          "sink power 1": "Pressure pump: the stream hits harder and puddles are soggier",
+          "sink power 2": "Soaking puddles: much bigger puddles",
+          "sink power 3": "Fire hose: hits much harder and puddles hurt gummies",
+          "sink power 4": "Tidal Hose: two huge streams that shove gummies back, with giant puddles",
+          "sink speed 1": "Quick puddles: leaves puddles much more often",
+          "sink speed 2": "Long hose: reaches further",
+          "sink speed 3": "Twin streams: hoses two gummies at once",
+          "sink speed 4": "Flood Machine: five streams and puddles everywhere",
           "blender power 1": "Sharp blades: more damage and faster",
           "blender power 2": "Sticky smoothie goo slows gummies",
           "blender power 3": "Mega blender: HUGE chopping damage",
@@ -9747,12 +11186,12 @@
         for (const [type, paths] of Object.entries(TIER5))
           for (const [path, up] of Object.entries(paths)) UP_DESC[type + " " + path + " 5"] = up.desc + synNote(type + " " + path);
         Object.assign(UP_DESC, {
-          "odyssey power 1": "Both halves hit 2.5x as hard",
-          "odyssey power 2": "Both halves hit 3.2x as hard",
-          "odyssey power 3": "Both halves hit 3.9x as hard",
-          "odyssey speed 1": "Both halves shoot 1.65x faster",
-          "odyssey speed 2": "Both halves shoot 2x faster",
-          "odyssey speed 3": "Both halves shoot 2.35x faster",
+          "odyssey power 1": "Both halves hit 3.5x as hard",
+          "odyssey power 2": "Both halves hit 4.5x as hard",
+          "odyssey power 3": "Both halves hit 5.5x as hard",
+          "odyssey speed 1": "Both halves shoot 2.1x faster",
+          "odyssey speed 2": "Both halves shoot 2.6x faster",
+          "odyssey speed 3": "Both halves shoot 3.1x faster",
         });
         function upDesc(type, path, i) {
           if (type === "bakery") {
@@ -9804,7 +11243,7 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
                 `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
@@ -10182,6 +11621,12 @@
               a.path = "blend";
               G.tw = G.tw.filter((x) => x !== third);
             }
+            if (a.type === "wheatfarm") {
+              // starts fresh on its own upgrade path
+              a.lvl = 0;
+              a.path = "wheat";
+              a.wcd = a.tcd = a.swp = undefined;
+            }
             if (a.type === "annihilator") {
               // starts fresh on its own upgrade path
               a.lvl = 0;
@@ -10202,7 +11647,7 @@
         // Puts a gadget down if the spot is free and there are enough coins.
         function tryPlace(type, x, y, keep, say) {
           const T = TT[type];
-          const cost = cheaper(T.cost, x, y);
+          const cost = cheaper(T.cost, x, y, type);
           if (NET.role === "guest" && valid(x, y) && G.coins >= cost) {
             netSend({ t: "cmd", c: "place", type, x, y });
             G.place = keep && G.coins >= T.cost ? G.place : null;
