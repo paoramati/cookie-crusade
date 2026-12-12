@@ -7812,7 +7812,7 @@
         }
         // ---------- gadget details: every tier of every gadget bolts on something new (looks only)
         // How fancy a gadget looks, from 0 (new) to 4 (top tier).
-        const tierOf = (t) => Math.min(4, t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
+        const tierOf = (t) => Math.min(4, t.parts ? t.lvl + 1 : t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
         // the colour of the extra lights on each kind of gadget
         const TRIM = {
           pepper: "#ff5b3d",
@@ -8831,11 +8831,26 @@
           }
           cx.restore();
           // biggest pieces first, so smaller ones stay visible in front
-          const behind = (OWN_BEHIND[baseOf(t.type)] || BEHIND)[t.path];
-          if (behind) {
-            cx.save();
-            for (let i = tier - 1; i >= 0; i--) behind[i](t);
-            cx.restore();
+          // a fusion is two gadgets in one: its left half is dressed like the first, its right half like the second
+          const pair = t.parts ? [baseOf(t.parts[0]), baseOf(t.parts[1])] : TT[t.type].mix;
+          if (pair)
+            pair.forEach((g, side) => {
+              const behind = (OWN_BEHIND[g] || BEHIND)[t.path];
+              if (!behind) return;
+              cx.save();
+              cx.beginPath();
+              cx.rect(side ? 0 : -300, -300, 300, 600);
+              cx.clip();
+              for (let i = tier - 1; i >= 0; i--) behind[i](t);
+              cx.restore();
+            });
+          else {
+            const behind = (OWN_BEHIND[baseOf(t.type)] || BEHIND)[t.path];
+            if (behind) {
+              cx.save();
+              for (let i = tier - 1; i >= 0; i--) behind[i](t);
+              cx.restore();
+            }
           }
         }
         // For each gadget: what gets added at tier 1, 2, 3 and 4. s is -1 for left, 1 for right.
