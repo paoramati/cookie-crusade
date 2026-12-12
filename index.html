@@ -1906,6 +1906,7 @@
           steamoven: ["Quick toast", "Long toss", "Toast shower"],
           lasershaker: ["Quick zap", "Far zap", "Laser storm"],
           prismoven: ["Quick flash", "Wide prism", "Beam blur"],
+          lasertoaster: ["Quick toast", "Long toss", "Toast rave"],
           frostlaser: ["Quick chill", "Long chill", "Deep freeze"],
         };
         const pathsOf = (type) =>
@@ -2197,6 +2198,19 @@
             desc: "A freezing beam. Frozen gummies shatter for extra damage!",
             up: ["Cold snap", "Twin beams", "Absolute zero"],
           },
+          // TWEAK ME: Laser Toaster = Laser Pointer + Toast Popper. The toast crashes down and lasers shoot out of the crash in every direction.
+          lasertoaster: {
+            name: "Laser Toaster",
+            base: "toaster",
+            mix: ["lasertower", "toaster"],
+            orb: "#ff4f6a",
+            cost: 600,
+            range: 185,
+            rate: 1.1,
+            dmg: 6,
+            desc: "Toast crashes down and lasers shoot out of the crash!",
+            up: ["More rays", "Hot rays", "Disco toast"],
+          },
         });
         // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
         TT.annihilator = {
@@ -2266,7 +2280,7 @@
         // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
         const ODY_ELEMENT = {
           fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
-          frostmag: "ice", frosthose: "ice", frostlaser: "ice", iceshooter: "ice", icecube: "ice", blizzard: "ice",
+          frostmag: "ice", frosthose: "ice", frostlaser: "ice", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
           stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", prismoven: "zap", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
         const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
@@ -3067,6 +3081,14 @@
             s.shatter = [1.5, 1.8, 2.2, 3][L];
             if (L >= 3) s.range = b.range * 1.5; // absolute zero
           }
+          // TWEAK ME: Laser Toaster. rays = how many lasers shoot out of every crash. rayLen = how long they are. rayDmg = their damage compared to the toast.
+          if (t.type === "lasertoaster") {
+            s.splash = 60 * (1 + 0.12 * L);
+            s.rays = [2, 3, 4, 6][L];
+            s.rayLen = 120 + 25 * L;
+            s.rayDmg = 0.8;
+            if (L >= 2) s.burn = s.dmg * 0.5; // hot rays
+          }
           // TWEAK ME: Ice Age and Hailstorm.
           if (t.type === "freezer" && L >= 4) {
             if (t.path === "power") s.iceAge = 0.2; // every gummy is 20% slower
@@ -3161,6 +3183,7 @@
           lasershaker: 850,
           prismoven: 900,
           frostlaser: 850,
+          lasertoaster: 800,
         };
         const priceOf = (a, b) => PRICES[mixOf(a, b)];
         const cheapest = (t) =>
@@ -5125,7 +5148,20 @@
                           }
                         }
                       }
-                    : undefined,
+                    : s.rays
+                      ? (p) => {
+                          // lasers shoot out of the crash in every direction
+                          const turn = Math.random() * 6.283;
+                          for (let i = 0; i < s.rays; i++) {
+                            const lines = laserPath(p.tx, p.ty, turn + (i * 6.283) / s.rays, 0, s.rayLen);
+                            for (const [x1, y1, x2, y2] of lines) G.fx.push({ k: "ray", x1, y1, x2, y2, width: 3, color: i % 2 ? "#ff2b4e" : "#ff4fd8", life: 0.25, max: 0.25 });
+                            for (const e of onLines(lines, 99, 4)) {
+                              ignite(e, s.burn);
+                              hit(e, s.dmg * s.rayDmg);
+                            }
+                          }
+                        }
+                      : undefined,
                   lava: s.lava,
                   stun: s.stun,
                   chance: s.stunChance,
@@ -7308,6 +7344,23 @@
             box("#9fe8ff", 22, -8, 6, 8, 2);
             c.restore();
             dot(hot ? "#ffffff" : "#6fd8ff", 0, -4, 4);
+          } else if (type === "lasertoaster") {
+            // a toaster with a red laser lens and little rays on top
+            box("#cfd8e3", -17, -6, 34, 24, 6);
+            box(hot ? "#ffb347" : "#3a3f45", -12, -9, 10, 5, 2);
+            box(hot ? "#ffb347" : "#3a3f45", 2, -9, 10, 5, 2);
+            box("#ff2b4e", -12, 4, 24, 4, 2);
+            dot("#ff2b4e", 0, -14, 5);
+            dot(hot ? "#ffffff" : "#ffd0d8", 0, -14, 2);
+            for (let i = 0; i < 4; i++) {
+              const a = time * 2 + (i * Math.PI) / 2;
+              c.strokeStyle = i % 2 ? "#ff2b4e" : "#ff4fd8";
+              c.lineWidth = 2;
+              c.beginPath();
+              c.moveTo(Math.cos(a) * 7, -14 + Math.sin(a) * 7);
+              c.lineTo(Math.cos(a) * 15, -14 + Math.sin(a) * 15);
+              c.stroke();
+            }
           } else if (type === "iceshooter") {
             for (let i = 0; i < 6; i++) {
               c.save();
@@ -8028,6 +8081,7 @@
         ART.lasershaker = ART.pepper;
         ART.prismoven = ART.micro;
         ART.frostlaser = ART.lasertower;
+        ART.lasertoaster = ART.toaster;
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
