@@ -1906,11 +1906,11 @@
           type === "bakery"
             ? PATHS
             : type === "megablender"
-              ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up } }
+              ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up }, chop: { name: "🔪 Shredder path", button: "🔪 Shredder", up: ["Razor blades", "Frenzy spin", "Total shredder"] } }
               : type === "annihilator"
-              ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up } }
+              ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up }, gamma: { name: "☣️ Meltdown path", button: "☣️ Meltdown", up: ["Radioactive rounds", "Long-range reactor", "Gamma rounds", "Critical meltdown"] } }
               : type === "wheatfarm"
-              ? { wheat: { name: "🌾 Farming path", button: "🌾 Farming", up: TT.wheatfarm.up } }
+              ? { wheat: { name: "🌾 Farming path", button: "🌾 Farming", up: TT.wheatfarm.up }, tractor: { name: "🚜 Tractor path", button: "🚜 Tractors", up: ["Rusty tractor", "Combine harvester", "Tractor fleet", "Harvest Day"] } }
               : {
                 power: {
                   name: "💪 Power path",
@@ -2769,7 +2769,23 @@
               delete s.pierce;
             }
           }
-          // TWEAK ME: Wheat Farm upgrades.
+          // TWEAK ME: Meltdown path for the Annihilator: a slower, much harder hitting gamma cannon.
+          if (t.type === "annihilator" && t.path === "gamma") {
+            for (const k of ["toxic", "weak", "beam", "beamTime", "endless", "nukeEvery", "nukeDmg"]) delete s[k];
+            s.range = b.range * (1 + 0.12 * L);
+            s.rate = [0.3, 0.45, 0.45, 0.55, 0.12][L];
+            s.dmg = b.dmg * [1, 2.5, 3, 8, 8][L];
+            s.pierce = [5, 8, 14, 14, 30][L];
+            if (L >= 3) {
+              s.toxic = 40;
+              s.weak = 2.5;
+            }
+            if (L >= 4) {
+              s.nukeEvery = 20; // seconds between nukes
+              s.nukeDmg = 3500;
+            }
+          }
+        // TWEAK ME: Wheat Farm upgrades.
           if (t.type === "wheatfarm") {
             s.range = b.range * (1 + 0.06 * L);
             s.anywhere = L >= 1; // Glowble farming: wheat grows anywhere
@@ -2793,6 +2809,24 @@
               s.wheatExplode = b.dmg * 8;
               s.sweepEvery = 30; // Full farm: seconds between big tractors
               s.sweepDmg = b.dmg * 10;
+            }
+          }
+        // TWEAK ME: Tractor path for the Wheat Farm: fewer wheat towers, but lots of big tractors.
+          if (t.type === "wheatfarm" && t.path === "tractor") {
+            for (const k of ["discount", "global", "discOnly", "wheatSplash", "wheatExplode", "sweepEvery", "sweepDmg", "tractorEvery"]) delete s[k];
+            s.anywhere = L >= 1;
+            s.plantEvery = 3.5;
+            s.wheatMax = 3;
+            s.wheatLife = [7, 7, 8, 8, 9][L];
+            s.wheatDmg = b.dmg * [1, 1, 1.3, 1.6, 2][L];
+            if (L >= 1) {
+              s.tractorEvery = [0, 5, 3.5, 2.5, 1.8][L]; // seconds between hurled tractors
+              s.tractorDmg = b.dmg * [0, 6, 9, 14, 22][L];
+              s.tractorR = [0, 75, 100, 120, 140][L]; // how big the crash is
+            }
+            if (L >= 3) {
+              s.sweepEvery = L >= 4 ? 15 : 30; // the big tractor that drives the whole track
+              s.sweepDmg = b.dmg * (L >= 4 ? 20 : 10);
             }
           }
         // TWEAK ME: Blender.
@@ -2837,7 +2871,15 @@
               if (s.metal) s.dmg *= 3; // Metal Maelstrom: triple power
             }
           }
-          // TWEAK ME: Laser Pointer. heat = how many times stronger the beam can get.
+          // TWEAK ME: Shredder path for the Blend-o-Tron: a nonstop spinning blade box.
+          if (t.type === "megablender" && t.path === "chop") {
+            for (const k of ["suckEvery", "launch", "witch", "storm", "metal", "magnets"]) delete s[k];
+            s.chop = true;
+            s.range = b.range * (1 + 0.15 * L) + (L >= 2 ? 30 : 0);
+            s.rate = b.rate * [1, 0.8, 0.55, 0.4][L];
+            s.dmg = b.dmg * [1, 2.2, 3.8, 8][L];
+          }
+        // TWEAK ME: Laser Pointer. heat = how many times stronger the beam can get.
           if (t.type === "lasertower") {
             s.heat = 2;
             s.beams = 1;
@@ -3835,7 +3877,7 @@
           if (e.dead) return;
           e.dead = true;
           for (const w of G.tw) {
-            if (w.type !== "megablender" || w.lvl < 2) continue;
+            if (w.type !== "megablender" || w.lvl < 2 || w.path === "chop") continue;
             if (Math.hypot(e.x - w.x, e.y - w.y) > st(w).range) continue;
             w.juice = Math.min(20, (w.juice || 0) + 1);
             G.fx.push({ k: "zap", c: "#ff4fd8", x1: e.x, y1: e.y, x2: w.x, y2: w.y - 10, life: 0.25, max: 0.25 });
@@ -4287,7 +4329,7 @@
               t.tcd = s.tractorEvery;
               const dur = Math.max(0.5, Math.hypot(e.x - t.x, e.y - t.y) / 260),
                 [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * dur);
-              G.trk.push({ kind: "hurl", sx: t.x, sy: t.y - 10, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.tractorDmg });
+              G.trk.push({ kind: "hurl", sx: t.x, sy: t.y - 10, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.tractorDmg, r: s.tractorR || 75 });
               snd(180, 0.12, "sawtooth", 0.04, 1.4);
             }
           }
@@ -4334,14 +4376,14 @@
               if (k.t < k.dur) continue;
               k.done = true;
               for (const e of G.en) {
-                if (e.dead || Math.hypot(e.x - k.tx, e.y - k.ty) > 75 + ET[e.type].r) continue;
+                if (e.dead || Math.hypot(e.x - k.tx, e.y - k.ty) > (k.r || 75) + ET[e.type].r) continue;
                 hit(e, k.dmg);
                 if (e.dead) continue;
                 e.d = Math.max(0, e.d - (bossy(e) ? 10 : 45));
                 [e.x, e.y] = posAt(e.d);
                 if (!bossy(e) && !power(e, "noslow")) e.stunT = Math.max(e.stunT || 0, 0.5);
               }
-              G.fx.push({ k: "ring", x: k.tx, y: k.ty, r: 75, c: "255,120,60", life: 0.5, max: 0.5 });
+              G.fx.push({ k: "ring", x: k.tx, y: k.ty, r: k.r || 75, c: "255,120,60", life: 0.5, max: 0.5 });
               G.shake = Math.max(G.shake, 0.25);
               snd(90, 0.15, "square", 0.05, 1.5);
             } else {
@@ -4803,7 +4845,7 @@
                 }
             // witch smoothies buff the gadgets around the Blend-o-Tron
             for (const w of G.tw)
-              if (w.juice > 0 && w.type === "megablender" && Math.hypot(w.x - t.x, w.y - t.y) <= 200) {
+              if (w.juice > 0 && w.type === "megablender" && w.path !== "chop" && Math.hypot(w.x - t.x, w.y - t.y) <= 200) {
                 if (s.dmg) s.dmg *= 1 + 0.05 * w.juice;
                 if (s.rate) s.rate /= 1 + 0.02 * w.juice;
                 break;
@@ -7610,6 +7652,14 @@
         };
         for (const k of Object.keys(TT)) if (TT[k].base === "fork") ART[k] = ART.fork;
         ART.megablender = {
+          chop: [
+            () => orbit(4, 30, 24, 0, 10, (x, y) => D("#dfe8f5", x, y, 5)),
+            () => both((s) => L("#e2453c", 3, s * 10, -4, s * 40, -4 + wave(10, 3))),
+            () => {
+              [40, 50].forEach((r, i) => O("rgba(226,69,60,.8)", wave(9 + i * 3, 3), 0, r, 3));
+              orbit(8, 46, 34, 0, 12, (x, y) => D("#ffffff", x, y, 4));
+            },
+          ],
           blend: [
             () => orbit(3, 36, 28, 0, 6, (x, y) => O("rgba(180,92,255,.85)", x * 0.5, y * 0.5, 16, 3)),
             () => {
@@ -7626,6 +7676,16 @@
           ],
         };
         ART.annihilator = {
+          gamma: [
+            () => both((s) => B("#8dff2f", s * 30 - 5, -6, 10, 24)),
+            () => (L("#d4ff6a", 2.5, 0, -28, 0, -54), D("#ff3b3b", 0, -56, 4)),
+            () => orbit(6, 40, 30, 2, 5, (x, y) => D("#c8ff5c", x, y, 5)),
+            () => {
+              // critical meltdown: a red hot ring
+              O("#ff3b3b", 0, 2, 44 + wave(10, 3), 3);
+              orbit(4, 44, 32, 2, -7, (x, y) => D("#ffd23f", x, y, 5));
+            },
+          ],
           nuke: [
             () => both((s) => (B("#6fd321", s * 31 - 8, 2, 16, 22), B("#2f2d33", s * 31 - 8, 9, 16, 4), D("#d4ff6a", s * 31, -3 - wave(7, 3), 4))),
             () => orbit(8, 36, 30, 2, 7, (x, y) => D("#c9d1dc", x, y, 4)),
@@ -7646,6 +7706,15 @@
           ],
         };
         ART.wheatfarm = {
+          tractor: [
+            () => (B("#d9342b", 22, 4, 22, 10), B("#f5e6c8", 24, -6, 10, 10), D("#2b2320", 27, 16, 6), D("#2b2320", 40, 15, 4)),
+            () => (B("#d9342b", -44, 4, 22, 10), B("#f5e6c8", -34, -6, 10, 10), D("#2b2320", -39, 16, 6), D("#2b2320", -26, 15, 4), D("#999999", -34, -10 - ((G.t * 20) % 20), 4)),
+            () => orbit(3, 46, 32, 0, 4, (x, y) => (B("#d9342b", x - 8, y - 4, 16, 8), D("#2b2320", x, y + 5, 4))),
+            () => {
+              O("#ffd23f", 0, 0, 46 + wave(7, 3), 3);
+              orbit(6, 48, 34, 0, 6, (x, y) => D("#ffe27a", x, y, 5));
+            },
+          ],
           wheat: [
             () => both((s) => (L("#c9a23a", 2.5, s * 32, 12, s * 32 + wave(4 + s, 2), -4), D("#f4d56a", s * 32 + wave(4 + s, 2), -6, 4))),
             () => both((s) => (B("#d9342b", s * 34 - 9, 4, 18, 9), D("#2b2320", s * 34 - 5, 15, 5), D("#2b2320", s * 34 + 6, 15, 4))),
@@ -10565,7 +10634,7 @@
             }
             cx.globalAlpha = 1;
           }
-          const storm = G.tw.find((t) => t.type === "megablender" && t.lvl >= 3);
+          const storm = G.tw.find((t) => t.type === "megablender" && t.lvl >= 3 && t.path !== "chop");
           if (storm) {
             const metal = st(storm).metal;
             cx.lineWidth = 6;
@@ -11183,6 +11252,17 @@
           "annihilator nuke 2": "Gatling cannon: way faster shooting",
           "annihilator nuke 3": "Nuclear fusion: even faster, much stronger poison",
           "annihilator nuke 4": "Nukes the whole track every 30s and fires a solid ray of doom",
+          "annihilator gamma 1": "Radioactive rounds: much harder hitting shots",
+          "annihilator gamma 2": "Long-range reactor: reaches way further and pierces more",
+          "annihilator gamma 3": "Gamma rounds: huge damage and strong poison",
+          "annihilator gamma 4": "Critical meltdown: super fast gamma gatling and a nuke every 20s",
+          "megablender chop 1": "Razor blades: spins faster and chops harder",
+          "megablender chop 2": "Frenzy spin: way faster spinning with a wider reach",
+          "megablender chop 3": "Total shredder: the box chops everything nearby to bits",
+          "wheatfarm tractor 1": "Rusty tractor: hurls tractors at gummies",
+          "wheatfarm tractor 2": "Combine harvester: bigger tractor crashes, more often",
+          "wheatfarm tractor 3": "Tractor fleet: even more tractors, plus a big tractor drives the whole track every 30s",
+          "wheatfarm tractor 4": "Harvest Day: huge crashes and the big tractor every 15s",
           "wheatfarm wheat 1": "Glowble farming: wheat towers grow anywhere, in the best spots for your aim",
           "wheatfarm wheat 2": "Fast farming: hurls tractors at gummies and grows wheat faster",
           "wheatfarm wheat 3": "Wheat monopoly: toast poppers and bakeries cost less, wheat is stronger and faster",
@@ -11679,19 +11759,19 @@
             if (third) {
               a.spent += third.spent;
               a.lvl = 0;
-              a.path = "blend";
+              a.path = undefined; // pick Blend or Shredder
               G.tw = G.tw.filter((x) => x !== third);
             }
             if (a.type === "wheatfarm") {
               // starts fresh on its own upgrade path
               a.lvl = 0;
-              a.path = "wheat";
+              a.path = undefined; // pick Farming or Tractors
               a.wcd = a.tcd = a.swp = undefined;
             }
             if (a.type === "annihilator") {
               // starts fresh on its own upgrade path
               a.lvl = 0;
-              a.path = "nuke";
+              a.path = undefined; // pick Nuclear or Meltdown
               a.beam = a.reload = 0;
             }
             G.tw = G.tw.filter((x) => x !== near);
