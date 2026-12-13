@@ -3420,7 +3420,8 @@
           if (n >= 15) add("jaw", Math.floor(n * 0.4), gap * 0.7); // tough armoured crowds instead of lonely reds
           // monster gummies for the late game
           if (n >= 16) add("iron", Math.floor((n - 14) * 0.5 * boost), Math.min(0.9, gap * 2));
-          if (n >= 18) add("flash", Math.floor((n - 16) * 0.8 * boost), Math.min(0.35, gap));
+          // (the Flash gummy was taken out: it was too fast to beat. Put the line back to bring it back!)
+          // if (n >= 18) add("flash", Math.floor((n - 16) * 0.8 * boost), Math.min(0.35, gap));
           if (n >= 21) add("mama", Math.floor((n - 19) * 0.35 * boost), Math.min(1.4, gap * 3));
           if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35 * boost), Math.min(1.4, gap * 3));
           if (n === 50 && isSuper()) add("omega", 1, 3);
