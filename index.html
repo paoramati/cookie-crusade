@@ -2697,6 +2697,10 @@
             s.rate = b.rate * Math.pow(0.68, L);
             s.dmg = b.dmg * Math.pow(1.27, L);
           }
+          if (isFusion(t.type)) {
+            s.dmg *= FUSE_BUFF;
+            if (s.rate) s.rate *= FUSE_SPEED;
+          }
           if (t.type === "pepper") {
             s.pierce = 1 + L;
             // TWEAK ME: speedy Pepper Shaker (Speed path).
@@ -3288,7 +3292,14 @@
           frostlaser: 850,
           lasertoaster: 800,
         };
-        const priceOf = (a, b) => PRICES[mixOf(a, b)];
+        // TWEAK ME: prices and power. 1.5 means 50% more, 0.75 means 25% cheaper.
+        const FUSE_PRICE = 1.5; // what it costs to make a fusion
+        const FUSE_UP_PRICE = 1.5; // what it costs to upgrade a fusion
+        const NORMAL_UP_PRICE = 0.75; // normal gadget upgrades (the first three)
+        const FUSE_BUFF = 1.3; // fusions hit this much harder...
+        const FUSE_SPEED = 0.85; // ...and shoot this much faster (smaller = faster)
+        const isFusion = (type) => !!TT[type].mix && !["annihilator", "megablender", "wheatfarm", "antarctica"].includes(type);
+        const priceOf = (a, b) => Math.round(PRICES[mixOf(a, b)] * FUSE_PRICE);
         const cheapest = (t) =>
           Math.min(
             ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
@@ -3311,7 +3322,7 @@
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
         const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
         const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
-        const upCost = (t) =>
+        const upCostBase = (t) =>
           cheaperT(
             t.type,
             t.type === "annihilator"
@@ -3330,6 +3341,8 @@
             t.x,
             t.y,
           );
+        const upCost = (t) =>
+          Math.round(upCostBase(t) * (isFusion(t.type) ? FUSE_UP_PRICE : t.lvl < 3 && !tier5Of(t) && !["annihilator", "megablender", "wheatfarm", "antarctica", "bakery"].includes(t.type) ? NORMAL_UP_PRICE : 1));
         let best = 0;
         try {
           best = +localStorage.getItem("pantry-best") || 0;
