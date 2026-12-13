@@ -1703,6 +1703,13 @@
           bomber: { power: 16000, speed: 18000 }, // Mega Kaboom, Carpet Bombs
           laser: { power: 18000, speed: 20000 }, // Death Grinder, Grinder Gatling
           lasershaker: { power: 25000, speed: 28000 }, // Sun Ray, Laser Hail
+          // the Toast Popper fusions
+          vortex: { power: 14000, speed: 16000 }, // Supermassive, Vortex Barrage
+          icecube: { power: 16000, speed: 18000 }, // Glacier Drop, Cube Machine
+          fire: { power: 17000, speed: 19000 }, // Volcano Oven, Flame Fountain
+          megatoast: { power: 18000, speed: 20000 }, // Bread Apocalypse, Toast Blizzard
+          steamoven: { power: 20000, speed: 22000 }, // Steam Explosion, Sauna Storm
+          lasertoaster: { power: 24000, speed: 26000 }, // Disco Inferno, Strobe Storm
         };
         // TWEAK ME: strong 3rd upgrades that have their own higher price.
         const TIER3 = {
@@ -1884,7 +1891,7 @@
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
           forklauncher: ["Quick fling", "Far fling", "Fork rain", "Fork Storm"],
-          vortex: ["Fast spin", "Wide aim", "Twin spin"],
+          vortex: ["Fast spin", "Wide aim", "Twin spin", "Vortex Barrage"],
           frostmag: ["Quick frost", "Wide frost", "Frost frenzy"],
           stormmag: ["Quick spark", "Long spark", "Spark storm"],
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
@@ -1898,21 +1905,21 @@
           freezer: ["Cold breeze", "Wide freezer", "Frost fan", "Hailstorm"],
           micro: ["Air Fry", "Heavy Duty", "Deep Fry", "Restaurant Chain"],
           gatling: ["Fast spin", "Long barrels", "Bullet blur"],
-          megatoast: ["Quick pop", "Sky launch", "Toast frenzy"],
+          megatoast: ["Quick pop", "Sky launch", "Toast frenzy", "Toast Blizzard"],
           blizzard: ["Gusty wind", "Far snow", "Whirlwind"],
           thunder: ["Quick charge", "Storm reach", "Lightning speed"],
           bomber: ["Short fuse", "Long toss", "Bomb rain", "Carpet Bombs"],
           laser: ["Fast beam", "Long lens", "Light speed", "Grinder Gatling"],
           iceshooter: ["Slippery barrel", "Long shot", "Ice stream", "Ice Machine Gun"],
           plasma: ["Fast coil", "Wide field", "Warp zap"],
-          icecube: ["Quick chill", "Cube catapult", "Cube storm"],
-          fire: ["Fast flame", "Fire throw", "Wildfire"],
+          icecube: ["Quick chill", "Cube catapult", "Cube storm", "Cube Machine"],
+          fire: ["Fast flame", "Fire throw", "Wildfire", "Flame Fountain"],
           hydrolaser: ["Quick drip", "Long stream", "Flash flood"],
           frosthose: ["Cold drip", "Wide spray", "Ice rain"],
-          steamoven: ["Quick toast", "Long toss", "Toast shower"],
+          steamoven: ["Quick toast", "Long toss", "Toast shower", "Sauna Storm"],
           lasershaker: ["Quick zap", "Far zap", "Laser storm", "Laser Hail"],
           prismoven: ["Quick flash", "Wide prism", "Beam blur"],
-          lasertoaster: ["Quick toast", "Long toss", "Toast rave"],
+          lasertoaster: ["Quick toast", "Long toss", "Toast rave", "Strobe Storm"],
           frostlaser: ["Quick chill", "Long chill", "Deep freeze"],
         };
         const pathsOf = (type) =>
@@ -1968,7 +1975,7 @@
             rate: 1.8,
             dmg: 8,
             desc: "Magnet toast sucks a crowd into a clump",
-            up: ["Stronger pull", "Heavy toast", "Black hole"],
+            up: ["Stronger pull", "Heavy toast", "Black hole", "Supermassive"],
           },
           frostmag: {
             name: "Frost Magnet",
@@ -2049,7 +2056,7 @@
             range: 165,
             rate: 2,
             dmg: 6,
-            up: ["Bigger cubes", "Faster freezer", "Iceberg"],
+            up: ["Bigger cubes", "Faster freezer", "Iceberg", "Glacier Drop"],
           },
           fire: {
             name: "Fire Oven",
@@ -2060,7 +2067,7 @@
             range: 165,
             rate: 1.4,
             dmg: 5,
-            up: ["Hotter", "Chili oil", "Inferno"],
+            up: ["Hotter", "Chili oil", "Inferno", "Volcano Oven"],
           },
           gatling: {
             name: "Gatling Shaker",
@@ -2082,7 +2089,7 @@
             range: 190,
             rate: 1,
             dmg: 7,
-            up: ["Family loaf", "Extra crispy", "Bakery blast"],
+            up: ["Family loaf", "Extra crispy", "Bakery blast", "Bread Apocalypse"],
           },
           blizzard: {
             name: "Blizzard Machine",
@@ -2165,7 +2172,7 @@
             rate: 1.2,
             dmg: 6,
             desc: "Soggy toast soaks gummies. Soaked gummies that are burning blow up in steam!",
-            up: ["Hot steam", "Soaking splash", "Steam storm"],
+            up: ["Hot steam", "Soaking splash", "Steam storm", "Steam Explosion"],
           },
           // TWEAK ME: Laser Shaker = Laser Pointer + Pepper Shaker. Long range, fast pepper-lasers that pierce. Stay on one gummy and the shots heat up!
           lasershaker: {
@@ -2217,7 +2224,7 @@
             rate: 1.1,
             dmg: 6,
             desc: "Toast crashes down and lasers shoot out of the crash!",
-            up: ["More rays", "Hot rays", "Disco toast"],
+            up: ["More rays", "Hot rays", "Disco toast", "Disco Inferno"],
           },
         });
         // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
@@ -3195,6 +3202,12 @@
           }
           // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
           if (L >= 4 && t.path === "power") {
+            if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
+            if (t.type === "icecube") { s.dmg *= 3; s.splash = 200; s.stun = 3; }
+            if (t.type === "fire") { s.dmg *= 3; s.splash = 190; s.burn = s.dmg * 0.4; }
+            if (t.type === "megatoast") { s.dmg *= 3; s.splash = 220; s.burn = s.dmg * 0.3; }
+            if (t.type === "steamoven") { s.dmg *= 3; s.splash = 200; s.steam = 6; s.burn = s.dmg * 0.5; }
+            if (t.type === "lasertoaster") { s.dmg *= 3; s.rays = 10; s.rayLen = 260; s.splash = 150; s.burn = s.dmg * 0.4; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
             if (t.type === "iceshooter") { s.dmg *= 3; s.slow = 0.1; s.pierce = 14; }
             if (t.type === "bomber") { s.dmg *= 3; s.splash = 230; s.burn = s.dmg * 0.3; }
@@ -3202,6 +3215,12 @@
             if (t.type === "lasershaker") { s.dmg *= 3; s.heat = 10; s.pierce = 40; s.burn = s.dmg * 0.5; s.range = b.range * 1.5; s.shots = 2; }
           }
           if (L >= 4 && t.path === "speed") {
+            if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
+            if (t.type === "icecube") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.stun = 1.5; }
+            if (t.type === "fire") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 120; s.burn = s.dmg; }
+            if (t.type === "megatoast") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 140; s.range *= 1.2; }
+            if (t.type === "steamoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.steam = 5; s.puddleDps = s.dmg * 0.5; }
+            if (t.type === "lasertoaster") { s.rate = Math.max(0.08, s.rate * 0.35); s.rays = 8; s.rayLen = 200; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
             if (t.type === "iceshooter") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 9; s.slow = 0.2; }
             if (t.type === "bomber") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 150; s.range *= 1.2; }
