@@ -1095,7 +1095,7 @@
         };
         // TWEAK ME: the COOKIE BANK. You win money for clearing wave 30 (and wave 50 in Super mode).
         // Harder maps pay more, harder modes pay more, and winning the same thing again pays less. Sandbox pays nothing.
-        const WIN_PAY = { clear: 200, super: 500 }; // starting prize for each kind of win
+        const WIN_PAY = { clear: 400, super: 1000 }; // starting prize for each kind of win
         const MODE_PAY = { easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, sandbox: 0 }; // harder mode = bigger number
         const REPEAT_PAY = 0.5; // each time you repeat the same win, the prize is multiplied by this
         const MIN_PAY = 0.1; // ...but it never drops below this share of the prize
@@ -3219,7 +3219,7 @@
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
         const LATE_GROWTH = 0.01; // BTD6 style round scaling: after wave 20 toughness climbs faster and faster
         const SUPER_GROWTH = 0.35; // Super mode: extra toughness every wave after wave 30
-        const HARD_SPEED = 1.2; // gummy speed
+        const HARD_SPEED = 0.9; // gummy speed
         const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
         // TWEAK ME: fusion prices. Stronger fusions cost more.
         const PRICES = {
