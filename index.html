@@ -1697,6 +1697,12 @@
           fork: { power: 11000, speed: 13000 }, // Metal Maelstrom, Magnet Scam
           sink: { power: 12000, speed: 15000 }, // Tidal Wave, Flood Machine
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
+          // the Pepper Shaker fusions
+          forklauncher: { power: 12000, speed: 14000 }, // Giant Pitchfork, Fork Storm
+          iceshooter: { power: 15000, speed: 17000 }, // Absolute Zero, Ice Machine Gun
+          bomber: { power: 16000, speed: 18000 }, // Mega Kaboom, Carpet Bombs
+          laser: { power: 18000, speed: 20000 }, // Death Grinder, Grinder Gatling
+          lasershaker: { power: 25000, speed: 28000 }, // Sun Ray, Laser Hail
         };
         // TWEAK ME: strong 3rd upgrades that have their own higher price.
         const TIER3 = {
@@ -1877,7 +1883,7 @@
           (!!tier5Of(t) && t.lvl === 4 && G.tw.some((o) => o !== t && o.type === t.type && o.lvl > 4 && o.path === t.path));
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
-          forklauncher: ["Quick fling", "Far fling", "Fork rain"],
+          forklauncher: ["Quick fling", "Far fling", "Fork rain", "Fork Storm"],
           vortex: ["Fast spin", "Wide aim", "Twin spin"],
           frostmag: ["Quick frost", "Wide frost", "Frost frenzy"],
           stormmag: ["Quick spark", "Long spark", "Spark storm"],
@@ -1895,16 +1901,16 @@
           megatoast: ["Quick pop", "Sky launch", "Toast frenzy"],
           blizzard: ["Gusty wind", "Far snow", "Whirlwind"],
           thunder: ["Quick charge", "Storm reach", "Lightning speed"],
-          bomber: ["Short fuse", "Long toss", "Bomb rain"],
-          laser: ["Fast beam", "Long lens", "Light speed"],
-          iceshooter: ["Slippery barrel", "Long shot", "Ice stream"],
+          bomber: ["Short fuse", "Long toss", "Bomb rain", "Carpet Bombs"],
+          laser: ["Fast beam", "Long lens", "Light speed", "Grinder Gatling"],
+          iceshooter: ["Slippery barrel", "Long shot", "Ice stream", "Ice Machine Gun"],
           plasma: ["Fast coil", "Wide field", "Warp zap"],
           icecube: ["Quick chill", "Cube catapult", "Cube storm"],
           fire: ["Fast flame", "Fire throw", "Wildfire"],
           hydrolaser: ["Quick drip", "Long stream", "Flash flood"],
           frosthose: ["Cold drip", "Wide spray", "Ice rain"],
           steamoven: ["Quick toast", "Long toss", "Toast shower"],
-          lasershaker: ["Quick zap", "Far zap", "Laser storm"],
+          lasershaker: ["Quick zap", "Far zap", "Laser storm", "Laser Hail"],
           prismoven: ["Quick flash", "Wide prism", "Beam blur"],
           lasertoaster: ["Quick toast", "Long toss", "Toast rave"],
           frostlaser: ["Quick chill", "Long chill", "Deep freeze"],
@@ -1950,7 +1956,7 @@
             rate: 0.5,
             dmg: 5,
             desc: "Flings forks that pin gummies in place",
-            up: ["Long forks", "Steel forks", "Pitchfork"],
+            up: ["Long forks", "Steel forks", "Pitchfork", "Giant Pitchfork"],
           },
           vortex: {
             name: "Vortex Toaster",
@@ -2021,7 +2027,7 @@
             range: 150,
             rate: 0.4,
             dmg: 3,
-            up: ["Colder cubes", "Rapid ice", "Blizzard blaster"],
+            up: ["Colder cubes", "Rapid ice", "Blizzard blaster", "Absolute Zero"],
           },
           plasma: {
             name: "Plasma Zapper",
@@ -2109,7 +2115,7 @@
             range: 175,
             rate: 1.3,
             dmg: 8,
-            up: ["Bigger bombs", "Quick fuse", "Kaboom"],
+            up: ["Bigger bombs", "Quick fuse", "Kaboom", "Mega Kaboom"],
           },
           laser: {
             name: "Laser Grinder",
@@ -2120,7 +2126,7 @@
             range: 180,
             rate: 0.6,
             dmg: 5,
-            up: ["Sharper beam", "Fast charge", "Mega laser"],
+            up: ["Sharper beam", "Fast charge", "Mega laser", "Death Grinder"],
           },
           // TWEAK ME: Hydro Laser = Hose Tower + Laser Pointer. Its beam soaks gummies, and soaked gummies take extra damage.
           hydrolaser: {
@@ -2172,7 +2178,7 @@
             rate: 0.9,
             dmg: 5,
             desc: "Long-range laser peppers that pierce and heat up on one target",
-            up: ["Red hot lens", "Double barrel", "Death ray"],
+            up: ["Red hot lens", "Double barrel", "Death ray", "Sun Ray"],
           },
           // TWEAK ME: Prism Oven = Laser Pointer + Microwave. A laser through a prism splits into lots of beams. The front gummy gets the strongest beam.
           prismoven: {
@@ -3186,6 +3192,21 @@
           if (t.type === "fire") {
             s.splash = 70 * (1 + 0.2 * L);
             s.burn = s.dmg;
+          }
+          // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
+          if (L >= 4 && t.path === "power") {
+            if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
+            if (t.type === "iceshooter") { s.dmg *= 3; s.slow = 0.1; s.pierce = 14; }
+            if (t.type === "bomber") { s.dmg *= 3; s.splash = 230; s.burn = s.dmg * 0.3; }
+            if (t.type === "laser") { s.dmg *= 3; s.pierce = 40; }
+            if (t.type === "lasershaker") { s.dmg *= 3; s.heat = 10; s.pierce = 40; s.burn = s.dmg * 0.5; s.range = b.range * 1.5; s.shots = 2; }
+          }
+          if (L >= 4 && t.path === "speed") {
+            if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
+            if (t.type === "iceshooter") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 9; s.slow = 0.2; }
+            if (t.type === "bomber") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 150; s.range *= 1.2; }
+            if (t.type === "laser") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 20; }
+            if (t.type === "lasershaker") { s.rate = Math.max(0.08, s.rate * 0.4); s.shots = 4; s.heat = 6; s.pierce = 30; s.range = b.range * 1.5; }
           }
           if (L >= 5 && tier5Of(t)) tier5Of(t).stats(s);
           for (const { syn } of synergiesOf(t)) {
