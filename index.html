@@ -2025,6 +2025,9 @@
         // 💥 REACTIONS: two things on one gummy at the same time
         const REACTIONS = [
           // TWEAK ME: ELEMENT COMBOS! Wet (Hose), Electric (Microwave zaps), Windy (Blender spin), Burning, Cold. Two at once = boom. splash = how far it reaches, pct = how much health it takes.
+          // TRIPLE combos (three things at once) come first, so they win!
+          { name: "THUNDERSTORM!", color: "#fff27a", has: (e) => e.wetT > 0 && e.shockT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 200; s.pct = 0.15; } },
+          { name: "INFERNO!", color: "#ff3b1f", has: (e) => e.burnT > 0 && e.windT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 170; s.pct = 0.12; s.spread = 1; s.poisonAll = 1; } },
           { name: "BIG ZAP!", color: "#ffe94d", has: (e) => e.wetT > 0 && e.shockT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 130; s.pct = 0.09; } },
           { name: "FIRESTORM!", color: "#ff6a1f", has: (e) => e.burnT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.spread = 1; } },
           { name: "TIDAL WAVE!", color: "#3fa7ff", has: (e) => e.wetT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 90; s.pushAll = 1; } },
@@ -2040,6 +2043,8 @@
           { name: "TOXIC BLAZE!", color: "#8dff2f", has: (e) => e.burnT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 70; s.pct = 0.07; } },
           { name: "FLASH FRY!", color: "#ffb02e", has: (e) => e.burnT > 0 && e.stunT > 0, fx: (e, s) => { s.pay = 4; s.pct = 0.06; } },
           { name: "CRYO ROT!", color: "#7df9ff", has: (e) => e.toxT > 0 && e.slowT > 0, fx: (e, s) => { s.setback = 60; s.pct = 0.04; } },
+          { name: "OVERLOAD!", color: "#ffffff", has: (e) => e.stunT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 100; s.pct = 0.1; s.stunAll = 1; } },
+          { name: "ICE CRACK!", color: "#aee7ff", has: (e) => e.slowT > 0 && e.stunT > 0, fx: (e, s) => { s.pct = 0.06; } },
         ];
         function reactions(e) {
           if (e.dead || e.reactCd > G.t) return;
