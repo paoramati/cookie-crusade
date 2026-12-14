@@ -1716,6 +1716,10 @@
           blizzard: { power: 18000, speed: 20000 }, // Whiteout, Polar Vortex
           frosthose: { power: 20000, speed: 22000 }, // Frozen Tsunami, Sleet Storm
           frostlaser: { power: 24000, speed: 26000 }, // Frostbite Ray, Aurora Beam
+          // the Microwave fusions
+          stormmag: { power: 15000, speed: 17000 }, // Mega Storm, Spark Hurricane
+          thunder: { power: 17000, speed: 19000 }, // Thor's Oven, Lightning Overload
+          prismoven: { power: 24000, speed: 26000 }, // Supernova Prism, Rainbow Blaster
         };
         // TWEAK ME: strong 3rd upgrades that have their own higher price.
         const TIER3 = {
@@ -1899,7 +1903,7 @@
           forklauncher: ["Quick fling", "Far fling", "Fork rain", "Fork Storm"],
           vortex: ["Fast spin", "Wide aim", "Twin spin", "Vortex Barrage"],
           frostmag: ["Quick frost", "Wide frost", "Frost frenzy", "Flash Freeze"],
-          stormmag: ["Quick spark", "Long spark", "Spark storm"],
+          stormmag: ["Quick spark", "Long spark", "Spark storm", "Spark Hurricane"],
           megamag: ["Quick pulse", "Huge field", "Pulse storm"],
           piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
           lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
@@ -1913,7 +1917,7 @@
           gatling: ["Fast spin", "Long barrels", "Bullet blur"],
           megatoast: ["Quick pop", "Sky launch", "Toast frenzy", "Toast Blizzard"],
           blizzard: ["Gusty wind", "Far snow", "Whirlwind", "Polar Vortex"],
-          thunder: ["Quick charge", "Storm reach", "Lightning speed"],
+          thunder: ["Quick charge", "Storm reach", "Lightning speed", "Lightning Overload"],
           bomber: ["Short fuse", "Long toss", "Bomb rain", "Carpet Bombs"],
           laser: ["Fast beam", "Long lens", "Light speed", "Grinder Gatling"],
           iceshooter: ["Slippery barrel", "Long shot", "Ice stream", "Ice Machine Gun"],
@@ -1924,7 +1928,7 @@
           frosthose: ["Cold drip", "Wide spray", "Ice rain", "Sleet Storm"],
           steamoven: ["Quick toast", "Long toss", "Toast shower", "Sauna Storm"],
           lasershaker: ["Quick zap", "Far zap", "Laser storm", "Laser Hail"],
-          prismoven: ["Quick flash", "Wide prism", "Beam blur"],
+          prismoven: ["Quick flash", "Wide prism", "Beam blur", "Rainbow Blaster"],
           lasertoaster: ["Quick toast", "Long toss", "Toast rave", "Strobe Storm"],
           frostlaser: ["Quick chill", "Long chill", "Deep freeze", "Aurora Beam"],
         };
@@ -2005,7 +2009,7 @@
             rate: 1,
             dmg: 6,
             desc: "Lightning jumps along, hitting harder each jump",
-            up: ["High voltage", "Magnet coil", "Super charge"],
+            up: ["High voltage", "Magnet coil", "Super charge", "Mega Storm"],
           },
           megamag: {
             name: "Mega Magnet",
@@ -2117,7 +2121,7 @@
             range: 165,
             rate: 0.85,
             dmg: 8,
-            up: ["Storm cloud", "Double bolt", "Mighty thunder"],
+            up: ["Storm cloud", "Double bolt", "Mighty thunder", "Thor's Oven"],
           },
           bomber: {
             name: "Pepper Bomber",
@@ -2204,7 +2208,7 @@
             rate: 0.8,
             dmg: 3,
             desc: "Splits a laser into many beams. The front gummy gets the strongest one!",
-            up: ["More beams", "Hot prism", "Rainbow storm"],
+            up: ["More beams", "Hot prism", "Rainbow storm", "Supernova Prism"],
           },
           // TWEAK ME: Frost Laser = Laser Pointer + Ice Tray. An icy beam that slows gummies and sometimes freezes them solid. Frozen gummies SHATTER for extra damage!
           frostlaser: {
@@ -3216,6 +3220,9 @@
           }
           // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
           if (L >= 4 && t.path === "power") {
+            if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
+            if (t.type === "thunder") { s.dmg *= 3; s.chains = 20; }
+            if (t.type === "prismoven") { s.dmg *= 3; s.chains = 99; s.prism = 8; s.slow = 0.6; s.burn = s.dmg * 0.5; }
             if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
             if (t.type === "plasma") { s.dmg *= 3; s.chains = 14; s.slow = 0.3; }
             if (t.type === "blizzard") { s.dmg *= 3; s.slow = 0.08; }
@@ -3234,6 +3241,9 @@
             if (t.type === "lasershaker") { s.dmg *= 3; s.heat = 10; s.pierce = 40; s.burn = s.dmg * 0.5; s.range = b.range * 1.5; s.shots = 2; }
           }
           if (L >= 4 && t.path === "speed") {
+            if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
+            if (t.type === "thunder") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; }
+            if (t.type === "prismoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 99; s.prism = 5; s.slow = 0.6; }
             if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
             if (t.type === "plasma") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; s.slow = 0.4; }
             if (t.type === "blizzard") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.12; }
