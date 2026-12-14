@@ -338,6 +338,7 @@
                   <button class="big" id="hplay">▶ Play</button>
                   <button class="big" id="hcoop">🤝 Online co-op</button>
                   <button id="hhow">❓ How to play</button>
+                  <button id="hbook">📖 Combo book</button>
                 </div>
                 <div class="maps" id="maps" hidden></div>
                 <div class="maps modes" id="modes" hidden></div>
@@ -745,7 +746,8 @@
             font-size: 28px;
             padding: 20px 24px;
           }
-          .msg.main.home .homebtns #hhow {
+          .msg.main.home .homebtns #hhow,
+          .msg.main.home .homebtns #hbook {
             font-size: 20px;
             padding: 14px;
           }
@@ -2026,8 +2028,8 @@
         const REACTIONS = [
           // TWEAK ME: ELEMENT COMBOS! Wet (Hose), Electric (Microwave zaps), Windy (Blender spin), Burning, Cold. Two at once = boom. splash = how far it reaches, pct = how much health it takes.
           // TRIPLE combos (three things at once) come first, so they win!
-          { name: "THUNDERSTORM!", color: "#fff27a", has: (e) => e.wetT > 0 && e.shockT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 200; s.pct = 0.15; } },
-          { name: "INFERNO!", color: "#ff3b1f", has: (e) => e.burnT > 0 && e.windT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 170; s.pct = 0.12; s.spread = 1; s.poisonAll = 1; } },
+          { name: "THUNDERSTORM!", big: true, color: "#fff27a", has: (e) => e.wetT > 0 && e.shockT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 200; s.pct = 0.15; } },
+          { name: "INFERNO!", big: true, color: "#ff3b1f", has: (e) => e.burnT > 0 && e.windT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 170; s.pct = 0.12; s.spread = 1; s.poisonAll = 1; } },
           { name: "BIG ZAP!", color: "#ffe94d", has: (e) => e.wetT > 0 && e.shockT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 130; s.pct = 0.09; } },
           { name: "FIRESTORM!", color: "#ff6a1f", has: (e) => e.burnT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.spread = 1; } },
           { name: "TIDAL WAVE!", color: "#3fa7ff", has: (e) => e.wetT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 90; s.pushAll = 1; } },
@@ -2046,6 +2048,28 @@
           { name: "OVERLOAD!", color: "#ffffff", has: (e) => e.stunT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 100; s.pct = 0.1; s.stunAll = 1; } },
           { name: "ICE CRACK!", color: "#aee7ff", has: (e) => e.slowT > 0 && e.stunT > 0, fx: (e, s) => { s.pct = 0.06; } },
         ];
+        const COMBO_COINS = 2;
+        const COMBO_HELP = {
+          "THUNDERSTORM!": "💧+⚡+🌪️ Wet + Electric + Wind",
+          "INFERNO!": "🔥+🌪️+☠️ Burning + Wind + Poison",
+          "BIG ZAP!": "💧+⚡ Wet + Electric",
+          "FIRESTORM!": "🔥+🌪️ Burning + Wind",
+          "TIDAL WAVE!": "💧+🌪️ Wet + Wind",
+          "SUPERCONDUCTOR!": "🧊+⚡ Cold + Electric",
+          "BLIZZARD!": "🧊+🌪️ Cold + Wind",
+          "STINK CLOUD!": "☠️+🌪️ Poison + Wind",
+          "PLASMA!": "🔥+⚡ Burning + Electric",
+          "TOXIC SHOCK!": "☠️+⚡ Poison + Electric",
+          "ACID RAIN!": "💧+☠️ Wet + Poison",
+          "SLEEPING GAS!": "☠️+🥶 Poison + Frozen",
+          "DIZZY SPIN!": "🥶+🌪️ Frozen + Wind",
+          "STEAM!": "🔥+🧊 Burning + Cold",
+          "TOXIC BLAZE!": "🔥+☠️ Burning + Poison",
+          "FLASH FRY!": "🔥+🥶 Burning + Frozen",
+          "CRYO ROT!": "☠️+🧊 Poison + Cold",
+          "OVERLOAD!": "🥶+⚡ Frozen + Electric",
+          "ICE CRACK!": "🧊+🥶 Cold + Frozen",
+        };
         function reactions(e) {
           if (e.dead || e.reactCd > G.t) return;
           const r = REACTIONS.find((x) => x.has(e));
@@ -2053,10 +2077,26 @@
           e.reactCd = G.t + 2.5;
           const s = {};
           r.fx(e, s);
+          // TWEAK ME: coins you win for every combo (triple combos give 5 times more!)
+          const bonus = Math.round(COMBO_COINS * (r.big ? 5 : 1) * moneyMult());
+          payAll(bonus);
+          ST.combos = ST.combos || {};
+          if (!ST.combos[r.name]) {
+            G.fx.push({ k: "big", s: "📖 NEW COMBO: " + r.name, life: 2, max: 2 });
+            ST.combos[r.name] = 0;
+            saveStats();
+          }
+          ST.combos[r.name]++;
+          if (r.big) {
+            G.shake = Math.max(G.shake, 0.5);
+            G.fx.push({ k: "big", s: r.name, life: 1, max: 1 });
+            G.fx.push({ k: "ring", x: e.x, y: e.y, r: 220, c: "255,240,120", life: 0.6, max: 0.6 });
+            snd(120, 0.4, "sawtooth", 0.06, 0.3);
+          }
           const boss = ET[e.type].boss;
           const dmg = Math.max(e.max * s.pct * (boss ? 0.4 : 1), 6 * G.hpMul);
           G.fx.push({ k: "ring", x: e.x, y: e.y, r: s.splash || 40, c: "255,255,255", life: 0.4, max: 0.4 });
-          G.fx.push({ k: "txt", x: e.x, y: e.y - 18, s: r.name, life: 0.9, max: 0.9 });
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 18, s: r.name + " +$" + bonus, life: 0.9, max: 0.9 });
           if (s.splash) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) hit(o, dmg * 0.5);
           if (s.spread) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) ignite(o, e.burnD || 4, 3); // fire spreads!
           if (s.pushAll) for (const o of G.en) if (o !== e && !o.dead && !power(o, "noslow") && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) { o.d = Math.max(0, o.d - s.setback * 0.6); [o.x, o.y] = posAt(o.d); }
@@ -5491,6 +5531,7 @@
             e.stunT = 0.8;
             e.stunCd = 3;
           }
+          if (!s.slow && !s.wet) e.shockT = 0.6; // electric laser: shocked gummies can combo!
           ignite(e, s.burn);
           hit(e, dmg);
         }
@@ -12850,6 +12891,18 @@
         $("hhow").addEventListener("click", () => {
           $("mp").innerHTML = $("mp").dataset.how ? "Stop the gummies before they eat every cookie!" : INTRO;
           $("mp").dataset.how = $("mp").dataset.how ? "" : "1";
+        });
+        $("hbook").addEventListener("click", () => {
+          if ($("mp").dataset.book) {
+            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
+            $("mp").dataset.book = "";
+            return;
+          }
+          $("mp").dataset.how = "";
+          $("mp").dataset.book = "1";
+          const got = ST.combos || {};
+          const names = Object.keys(COMBO_HELP);
+          $("mp").innerHTML = "<b>📖 Combo book: " + names.filter((n) => got[n]).length + " of " + names.length + " found</b><div style=\"max-height:200px;overflow:auto;text-align:left;font-size:15px;margin-top:6px\">" + names.map((n) => (got[n] ? "✅ <b>" + n + "</b> " + COMBO_HELP[n] + " (x" + got[n] + ")" : "❓ ??? (not found yet)")).join("<br>") + "</div>";
         });
         $("pickback").addEventListener("click", () => mainMenu());
         $("cont").addEventListener("click", () => {
