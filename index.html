@@ -2024,6 +2024,9 @@
         }
         // 💥 REACTIONS: two things on one gummy at the same time
         const REACTIONS = [
+          // TWEAK ME: ELEMENT COMBOS! Wet (Hose), Electric (Microwave zaps), Windy (Blender spin), Burning, Cold. Two at once = boom. splash = how far it reaches, pct = how much health it takes.
+          { name: "BIG ZAP!", color: "#ffe94d", has: (e) => e.wetT > 0 && e.shockT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 130; s.pct = 0.09; } },
+          { name: "FIRESTORM!", color: "#ff6a1f", has: (e) => e.burnT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.spread = 1; } },
           { name: "STEAM!", color: "#e8f8ff", has: (e) => e.burnT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 55; s.pct = 0.05; } },
           { name: "TOXIC BLAZE!", color: "#8dff2f", has: (e) => e.burnT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 70; s.pct = 0.07; } },
           { name: "FLASH FRY!", color: "#ffb02e", has: (e) => e.burnT > 0 && e.stunT > 0, fx: (e, s) => { s.pay = 4; s.pct = 0.06; } },
@@ -2041,6 +2044,7 @@
           G.fx.push({ k: "ring", x: e.x, y: e.y, r: s.splash || 40, c: "255,255,255", life: 0.4, max: 0.4 });
           G.fx.push({ k: "txt", x: e.x, y: e.y - 18, s: r.name, life: 0.9, max: 0.9 });
           if (s.splash) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) hit(o, dmg * 0.5);
+          if (s.spread) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) ignite(o, e.burnD || 4, 3); // fire spreads!
           if (s.pay) payAll(s.pay * moneyMult());
           if (s.setback && !power(e, "noslow")) {
             e.d = Math.max(0, e.d - s.setback);
@@ -5627,6 +5631,8 @@
             }
             if (e.stunCd > 0) e.stunCd -= dt;
             if (e.wetT > 0) e.wetT -= dt;
+            if (e.shockT > 0) e.shockT -= dt;
+            if (e.windT > 0) e.windT -= dt;
             if (e.freezeCd > 0) e.freezeCd -= dt;
             if (e.stunT > 0) {
               e.stunT -= dt;
@@ -6017,6 +6023,7 @@
                 });
                 if (s.slow) chill(e, s.slow);
                 if (s.fry) e.fried = true;
+                e.shockT = 0.8; // electric!
                 ignite(e, s.burn);
                 hit(e, n === 0 && s.prism ? s.dmg * s.prism : s.dmg);
               }
@@ -6052,6 +6059,7 @@
               t.cd = s.rate;
               t.whirl = G.t + 0.35; // blades spin fast for a moment
               for (const e of list) {
+                e.windT = 0.8; // windy!
                 if (s.slow) chill(e, s.slow);
                 if (s.yank && !power(e, "noslow") && !(e.yankCd > G.t)) {
                   e.yankCd = G.t + 3;
