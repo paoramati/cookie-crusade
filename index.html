@@ -1720,6 +1720,11 @@
           stormmag: { power: 15000, speed: 17000 }, // Mega Storm, Spark Hurricane
           thunder: { power: 17000, speed: 19000 }, // Thor's Oven, Lightning Overload
           prismoven: { power: 24000, speed: 26000 }, // Supernova Prism, Rainbow Blaster
+          // the last fusions
+          megamag: { power: 12000, speed: 14000 }, // Black Hole Magnet, Pulse Hurricane
+          piggy: { power: 12000, speed: 14000 }, // Golden Hog, Piggy Bank Heist
+          gatling: { power: 16000, speed: 18000 }, // Cannon Barrage, Bullet Storm
+          hydrolaser: { power: 24000, speed: 26000 }, // Tsunami Cannon, Aqua Storm
         };
         // TWEAK ME: strong 3rd upgrades that have their own higher price.
         const TIER3 = {
@@ -1904,8 +1909,8 @@
           vortex: ["Fast spin", "Wide aim", "Twin spin", "Vortex Barrage"],
           frostmag: ["Quick frost", "Wide frost", "Frost frenzy", "Flash Freeze"],
           stormmag: ["Quick spark", "Long spark", "Spark storm", "Spark Hurricane"],
-          megamag: ["Quick pulse", "Huge field", "Pulse storm"],
-          piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
+          megamag: ["Quick pulse", "Huge field", "Pulse storm", "Pulse Hurricane"],
+          piggy: ["Quick snout", "Wide snout", "Coin frenzy", "Piggy Bank Heist"],
           lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
           sink: ["Quick puddles", "Long hose", "Twin streams", "Flood Machine"],
           blender: ["Turbo spin", "Wide jug", "Fruit tornado", "Cyclone Blender"],
@@ -1914,7 +1919,7 @@
           toaster: ["Spring loaded", "High launch", "Rapid toast", "Toast Tornado"],
           freezer: ["Cold breeze", "Wide freezer", "Frost fan", "Hailstorm"],
           micro: ["Air Fry", "Heavy Duty", "Deep Fry", "Restaurant Chain"],
-          gatling: ["Fast spin", "Long barrels", "Bullet blur"],
+          gatling: ["Fast spin", "Long barrels", "Bullet blur", "Bullet Storm"],
           megatoast: ["Quick pop", "Sky launch", "Toast frenzy", "Toast Blizzard"],
           blizzard: ["Gusty wind", "Far snow", "Whirlwind", "Polar Vortex"],
           thunder: ["Quick charge", "Storm reach", "Lightning speed", "Lightning Overload"],
@@ -1924,7 +1929,7 @@
           plasma: ["Fast coil", "Wide field", "Warp zap", "Plasma Storm"],
           icecube: ["Quick chill", "Cube catapult", "Cube storm", "Cube Machine"],
           fire: ["Fast flame", "Fire throw", "Wildfire", "Flame Fountain"],
-          hydrolaser: ["Quick drip", "Long stream", "Flash flood"],
+          hydrolaser: ["Quick drip", "Long stream", "Flash flood", "Aqua Storm"],
           frosthose: ["Cold drip", "Wide spray", "Ice rain", "Sleet Storm"],
           steamoven: ["Quick toast", "Long toss", "Toast shower", "Sauna Storm"],
           lasershaker: ["Quick zap", "Far zap", "Laser storm", "Laser Hail"],
@@ -2021,7 +2026,7 @@
             rate: 1.4,
             dmg: 6,
             desc: "Pulls EVERY gummy in range backwards",
-            up: ["Bigger poles", "Iron grip", "Planet pull"],
+            up: ["Bigger poles", "Iron grip", "Planet pull", "Black Hole Magnet"],
           },
           piggy: {
             name: "Piggy Magnet",
@@ -2033,7 +2038,7 @@
             rate: 0.9,
             dmg: 3,
             desc: "Grabs big coins and saves up cookies",
-            up: ["Fat piggy", "Gold piggy", "Treasure hog"],
+            up: ["Fat piggy", "Gold piggy", "Treasure hog", "Golden Hog"],
           },
           iceshooter: {
             name: "Ice Shooter",
@@ -2088,7 +2093,7 @@
             range: 155,
             rate: 0.18,
             dmg: 2,
-            up: ["More barrels", "Oiled gears", "Pepper storm"],
+            up: ["More barrels", "Oiled gears", "Pepper storm", "Cannon Barrage"],
           },
           megatoast: {
             name: "Mega Toaster",
@@ -2156,7 +2161,7 @@
             rate: 0.12,
             dmg: 1,
             desc: "A laser that soaks gummies. Soaked gummies take extra damage!",
-            up: ["Twin streams", "Soaking beam", "Tsunami laser"],
+            up: ["Twin streams", "Soaking beam", "Tsunami laser", "Tsunami Cannon"],
           },
           // TWEAK ME: Frost Hose = Hose Tower + Ice Tray. Every pulse soaks gummies and then freezes them solid, and leaves slowing puddles.
           frosthose: {
@@ -3220,6 +3225,10 @@
           }
           // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
           if (L >= 4 && t.path === "power") {
+            if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
+            if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
+            if (t.type === "gatling") { s.dmg *= 3; s.pierce = 14; }
+            if (t.type === "hydrolaser") { s.dmg *= 3; s.beams = 4; s.wetBonus = 3; s.slow = 0.35; s.bounces = 4; s.pierce = 30; s.range = b.range * 1.6; }
             if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.dmg *= 3; s.chains = 20; }
             if (t.type === "prismoven") { s.dmg *= 3; s.chains = 99; s.prism = 8; s.slow = 0.6; s.burn = s.dmg * 0.5; }
@@ -3241,6 +3250,10 @@
             if (t.type === "lasershaker") { s.dmg *= 3; s.heat = 10; s.pierce = 40; s.burn = s.dmg * 0.5; s.range = b.range * 1.5; s.shots = 2; }
           }
           if (L >= 4 && t.path === "speed") {
+            if (t.type === "megamag") { s.rate = Math.max(0.08, s.rate * 0.35); s.steal = 10; s.yank = 50; }
+            if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
+            if (t.type === "gatling") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 8; }
+            if (t.type === "hydrolaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 6; s.wetBonus = 2.2; s.slow = 0.4; s.bounces = 3; s.pierce = 20; s.range = b.range * 1.6; }
             if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; }
             if (t.type === "prismoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 99; s.prism = 5; s.slow = 0.6; }
