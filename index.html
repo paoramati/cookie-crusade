@@ -1028,6 +1028,10 @@
                 ><button data-jump="1">+1</button><button data-jump="10">+10</button>
               </div>
               <div class="ctl">
+                <select id="spawnsel" style="grid-column: 1 / -1; font: inherit; padding: 6px"></select>
+                <button id="spawnbtn">👾 Spawn it</button><button id="spawn10">👾 Spawn 10</button>
+              </div>
+              <div class="ctl">
                 <button id="jumpto" style="grid-column: 1 / -1">🎯 Type a wave number</button>
                 <button id="superbtn" style="grid-column: 1 / -1">🌟 Super powers: Off</button>
               </div>
@@ -1446,6 +1450,8 @@
         // TWEAK ME: gummy stats. hp = toughness, spd = speed, bounty = coins when popped, leak = cookies lost if it escapes.
         const ET = {
           red: { hp: 1, spd: 62, r: 11, col: "#e2453c", bounty: 1, leak: 1 },
+          // TWEAK ME: the Test Gummy. It is only in Sandbox. A million health, very slow, and it never eats cookies.
+          dummy: { hp: 1000000, spd: 12, r: 18, col: "#9aa0a6", bounty: 0, leak: 0 },
           orange: {
             hp: 1,
             spd: 200,
@@ -3679,7 +3685,7 @@
         function mk(type, d) {
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
+            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -3701,7 +3707,7 @@
         const MILK_BOSS_PUSH = 120; // bosses are heavy, so they move less
         function milkFlood() {
           if (NET.role === "guest") return netSend({ t: "cmd", c: "milk" });
-          if (G.over || G.paused || !G.running || G.milk > 0 || !G.en.length) return;
+          if (G.over || G.paused || (!G.running && modeKey !== "sandbox") || G.milk > 0 || !G.en.length) return;
           const god = G.tw.find((o) => o.type === "godthunder" && o.lvl >= 2);
           if (god) return tornado(st(god));
           G.milk = modeKey === "sandbox" ? 3 : MILK_WAIT * (1 - perk("milk"));
@@ -3747,7 +3753,7 @@
           }
         }
         // what is coming in the next wave
-        const NAMES = { red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra" };
+        const NAMES = { dummy: "Test Gummy (1 million health)", red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra" };
         let peeked = 0;
         function drawPeek() {
           const n = G.wave + 1;
@@ -11981,7 +11987,7 @@
           $("superbtn").setAttribute("aria-pressed", String(!!G.superOn));
           drawPeek();
           const wait = Math.ceil(G.milk || 0);
-          $("milk").disabled = wait > 0 || !G.running || G.over;
+          $("milk").disabled = wait > 0 || (!G.running && modeKey !== "sandbox") || G.over;
           $("milk").textContent = wait > 0 ? "🥛 Refilling... " + wait : G.tw.some((o) => o.type === "godthunder" && o.lvl >= 2) ? "🌪️ Tornado (M)" : "🥛 Milk Flood (M)";
           $("spd").textContent = "⏩ " + G.speed + "x";
           $("spd").title = "Game speed";
@@ -12463,6 +12469,21 @@
           const answer = prompt("Which wave do you want next?", G.wave + 1);
           if (answer && answer.trim()) setNextWave(Number(answer));
         });
+        // Sandbox only: spawn any gummy or boss right now. You do not need to start a wave.
+        for (const k of Object.keys(ET)) {
+          const o = document.createElement("option");
+          o.value = k;
+          o.textContent = (ET[k].boss ? "👑 " : "") + (NAMES[k] || ET[k].boss || k);
+          $("spawnsel").append(o);
+        }
+        function spawnGummy(n) {
+          if (modeKey !== "sandbox" || G.over || G.paused) return;
+          const type = $("spawnsel").value;
+          for (let i = 0; i < n; i++) G.en.push(mk(type, i * 14));
+          if (ET[type].boss) G.fx.push({ k: "big", s: ET[type].boss + "!", life: 1.8, max: 1.8 });
+        }
+        $("spawnbtn").addEventListener("click", () => spawnGummy(1));
+        $("spawn10").addEventListener("click", () => spawnGummy(10));
         $("superbtn").addEventListener("click", () => {
           if (modeKey === "sandbox") G.superOn = !G.superOn;
           lastKey = "";
