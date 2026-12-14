@@ -585,6 +585,42 @@
             width: 170px;
             padding: 6px;
           }
+          .maps .pager {
+            display: flex;
+            flex-basis: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px 12px;
+          }
+          .maps .pager > button {
+            width: auto;
+            padding: 6px 16px;
+            font-size: 18px;
+          }
+          .maps .pager b {
+            font-size: 18px;
+            min-width: 170px;
+            text-align: center;
+          }
+          .maps .pager .dots {
+            display: flex;
+            flex-basis: 100%;
+            justify-content: center;
+            gap: 8px;
+          }
+          .maps .pager .dot {
+            width: 14px;
+            height: 14px;
+            min-width: 0;
+            min-height: 0;
+            padding: 0;
+            border-radius: 50%;
+            background: #d8cfc0;
+          }
+          .maps .pager .dot[aria-current="true"] {
+            background: var(--red);
+          }
           .maps button[aria-pressed="true"] {
             outline: 4px solid var(--red);
           }
@@ -1379,6 +1415,146 @@
             road: ["#d9b36b", "#f0d28f", "#f7e6b8"],
             room: [190, 215, 200],
             path: [[-30, 560], [160, 560], [160, 420], [400, 420], [400, 560], [640, 560], [640, 300], [300, 300], [300, 150], [860, 150], [860, 110], [905, 110]],
+          },
+          // TWEAK ME: more maps! The word before the colon in "level" picks which page of the map slider it is on:
+          // Easy, Normal, Hard, Insane or Special. looks = which map's decorations it borrows.
+          meadow: {
+            name: "🌼 Sunny Meadow",
+            level: "Easy: super long path",
+            looks: "ginger",
+            hp: 0.9,
+            tiles: ["#d6f0b5", "#c9e8a6"],
+            road: ["#8a6a3a", "#c9a56a", "#e6cf9f"],
+            path: [[-30, 300], [120, 300], [120, 80], [300, 80], [300, 520], [480, 520], [480, 80], [660, 80], [660, 520], [820, 520], [820, 110], [905, 110]],
+          },
+          bubblebath: {
+            name: "🛁 Bubble Bath",
+            level: "Easy: twisty and slow",
+            looks: "soda",
+            speed: 0.9,
+            fx: "bubbles",
+            tiles: ["#dff6ff", "#cdeefc"],
+            road: ["#5aa6c9", "#9fd8f0", "#d6f1fb"],
+            path: [[-30, 540], [200, 540], [200, 420], [60, 420], [60, 300], [200, 300], [200, 180], [60, 180], [60, 70], [500, 70], [500, 560], [740, 560], [740, 300], [860, 300], [860, 110], [905, 110]],
+          },
+          pancake: {
+            name: "🥞 Pancake Stack",
+            level: "Normal: big S bends",
+            looks: "kitchen",
+            tiles: ["#f7e3c0", "#f1d9ae"],
+            road: ["#8a4b1c", "#c98a44", "#ecc78f"],
+            path: [[-30, 540], [760, 540], [760, 420], [200, 420], [200, 300], [760, 300], [760, 200], [400, 200], [400, 110], [905, 110]],
+          },
+          zigzagridge: {
+            name: "⛰️ Zigzag Ridge",
+            level: "Normal: sharp diagonals",
+            looks: "candy",
+            tiles: ["#e3e8d0", "#d8dfc2"],
+            road: ["#5a5a4a", "#8c8c78", "#bdbda8"],
+            path: [[-30, 560], [200, 560], [400, 360], [200, 200], [420, 80], [620, 200], [520, 400], [760, 540], [860, 300], [850, 110], [905, 110]],
+          },
+          chili: {
+            name: "🌶️ Chili Canyon",
+            level: "Hard: short and spicy",
+            looks: "volcano",
+            hp: 1.2,
+            fx: "embers",
+            tiles: ["#d98a5a", "#cf7e4c"],
+            road: ["#7a2a12", "#c2441f", "#f08a4a"],
+            path: [[-30, 300], [250, 300], [250, 500], [480, 500], [480, 200], [700, 200], [700, 110], [905, 110]],
+          },
+          glacier: {
+            name: "🧊 Glacier Rush",
+            level: "Hard: fast gummies",
+            looks: "freezer",
+            hp: 1.1,
+            speed: 1.15,
+            tiles: ["#d4ecff", "#c2e1fa"],
+            road: ["#3f6f96", "#7fb4dc", "#b9dcf2"],
+            path: [[-30, 540], [300, 540], [300, 350], [640, 350], [640, 200], [850, 200], [850, 110], [905, 110]],
+          },
+          desert: {
+            name: "🏜️ Desert Dash",
+            level: "Hard: tiny dash, quick gummies",
+            looks: "cheese",
+            hp: 1.2,
+            speed: 1.2,
+            tiles: ["#f2d9a0", "#ebcd8c"],
+            road: ["#8f5a1a", "#d49a3a", "#f1cd80"],
+            path: [[-30, 330], [500, 330], [500, 110], [905, 110]],
+          },
+          sharkbay: {
+            name: "🦈 Shark Bay",
+            level: "Hard: tough and zippy",
+            looks: "beach",
+            hp: 1.5,
+            speed: 1.1,
+            fx: "bubbles",
+            tiles: ["#a9dcf0", "#98d0ea"],
+            road: ["#1f5f86", "#3f98c4", "#9fd4ec"],
+            path: [[-30, 100], [200, 100], [200, 500], [420, 500], [420, 160], [640, 160], [640, 440], [850, 440], [850, 110], [905, 110]],
+          },
+          mushroom: {
+            name: "🍄 Mushroom Maze",
+            level: "Hard: huge maze, tough gummies",
+            looks: "ginger",
+            hp: 1.4,
+            speed: 1.1,
+            fx: "leaves",
+            tiles: ["#c9d9b0", "#bccfa2"],
+            road: ["#6a3a2a", "#b0603f", "#e0a888"],
+            path: [[-30, 560], [120, 560], [120, 400], [300, 400], [300, 560], [480, 560], [480, 300], [200, 300], [200, 150], [620, 150], [620, 480], [780, 480], [780, 250], [850, 250], [850, 110], [905, 110]],
+          },
+          bonezone: {
+            name: "💀 Bone Zone",
+            level: "Insane: very short, DOUBLE toughness",
+            looks: "haunted",
+            hp: 2,
+            speed: 1.2,
+            coins: 1.5,
+            fx: "wisps",
+            tiles: ["#d9d4c4", "#cdc7b4"],
+            road: ["#3a3530", "#6e665a", "#a39a88"],
+            path: [[-30, 300], [300, 300], [300, 110], [905, 110]],
+          },
+          lightninglane: {
+            name: "⚡ Lightning Lane",
+            level: "Insane: SUPER fast gummies, 2x coins",
+            looks: "galaxy",
+            hp: 1.5,
+            speed: 1.6,
+            coins: 2,
+            fx: "stars",
+            grid: "rgba(255,230,90,.16)",
+            tint: "#8a7a10",
+            tiles: ["#1d1a33", "#17142b"],
+            road: ["#5a4a00", "#ffd91f", "#fff2a0"],
+            path: [[-30, 540], [700, 540], [700, 320], [300, 320], [300, 110], [905, 110]],
+          },
+          magmacore: {
+            name: "🌋 Magma Core",
+            level: "Insane: tiny path, tougher than tough, 3x coins",
+            looks: "volcano",
+            hp: 2.5,
+            coins: 3,
+            fx: "embers",
+            tiles: ["#3a1410", "#2e0f0c"],
+            road: ["#8a1a0a", "#ff5a1f", "#ffc13d"],
+            path: [[-30, 320], [600, 320], [600, 110], [905, 110]],
+          },
+          nightmare: {
+            name: "👹 Nightmare Kitchen",
+            level: "Insane: ONE straight line, 3x toughness, fast, 4x coins",
+            looks: "haunted",
+            hp: 3,
+            speed: 1.3,
+            coins: 4,
+            fx: "wisps",
+            grid: "rgba(255,60,60,.16)",
+            tint: "#8a1010",
+            tiles: ["#1a0a0e", "#13070a"],
+            road: ["#400a14", "#a8182e", "#ff5a6e"],
+            path: [[-30, 110], [905, 110]],
           },
         };
         const mapOpen = (key) => !MAPS[key].unlock || UNLOCK_ALL || MAPS[key].unlock.ok();
@@ -3865,15 +4041,48 @@
           $("msg").classList.add("main");
           $("brand").hidden = $("maps").hidden = false;
           $("modes").hidden = $("modeabout").hidden = false;
+          mapPage = pageOfMap(mapKey);
           drawMapButtons();
           drawModeButtons();
           refreshContinue();
         }
+        // The map slider: one page for each difficulty.
+        const MAP_PAGES = [["Easy", "😊 Easy"], ["Normal", "🍪 Normal"], ["Hard", "🔥 Hard"], ["Insane", "💀 Insane"], ["Special", "✨ Special"]];
+        const mapDiff = (m) => (m.level || "Normal").split(":")[0];
+        const pageOfMap = (key) => Math.max(0, MAP_PAGES.findIndex(([d]) => d === mapDiff(MAPS[key])));
+        let mapPage = 0;
         function drawMapButtons() {
           const box = $("maps"),
             chosen = mapKey;
           box.innerHTML = "";
+          const pager = document.createElement("div");
+          pager.className = "pager";
+          const go = (n) => {
+            mapPage = (mapPage + n + MAP_PAGES.length) % MAP_PAGES.length;
+            drawMapButtons();
+          };
+          const count = Object.values(MAPS).filter((m) => mapDiff(m) === MAP_PAGES[mapPage][0]).length;
+          pager.innerHTML = '<button type="button" data-pg="-1" aria-label="Previous page">◀</button><b>' + MAP_PAGES[mapPage][1] + " · " + count + ' maps</b><button type="button" data-pg="1" aria-label="Next page">▶</button><div class="dots">' + MAP_PAGES.map((p, i) => '<button type="button" class="dot" data-dot="' + i + '" aria-label="' + p[1] + '"' + (i === mapPage ? ' aria-current="true"' : "") + "></button>").join("") + "</div>";
+          pager.addEventListener("click", (e) => {
+            const t = e.target.closest("button");
+            if (!t) return;
+            if (t.dataset.pg) go(Number(t.dataset.pg));
+            else if (t.dataset.dot) {
+              mapPage = Number(t.dataset.dot);
+              drawMapButtons();
+            }
+          });
+          let sx = null;
+          box.ontouchstart = (e) => (sx = e.touches[0].clientX);
+          box.ontouchend = (e) => {
+            if (sx === null) return;
+            const dx = e.changedTouches[0].clientX - sx;
+            sx = null;
+            if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+          };
+          box.appendChild(pager);
           for (const [key, m] of Object.entries(MAPS)) {
+            if (mapDiff(m) !== MAP_PAGES[mapPage][0]) continue;
             const open = mapOpen(key),
               fresh = open && m.unlock && !ST.played[key],
               b = document.createElement("button");
@@ -7116,6 +7325,12 @@
           blackhole: [["planet", 3, 4.2], ["asteroid", 3, 4], ["wormhole", 1, 2]],
           island: [["palm", 4, 3.8], ["chest", 1, 4], ["crab", 1, 4]],
         };
+        // new maps borrow the decorations and giant things of the map in their "looks"
+        for (const [k, m] of Object.entries(MAPS)) {
+          if (!m.looks) continue;
+          MAP_DECOR[k] = MAP_DECOR[m.looks];
+          MAP_BIG[k] = MAP_BIG[m.looks];
+        }
         // how wide each picture is, before it is made giant
         const DECOR_SIZE = { wormhole: 30, ringedPlanet: 24, cloud: 16, palm: 22, umbrella: 16, plate: 15, lavaPool: 14, cheeseWedge: 12, ufo: 15, bubble: 10, rock: 11, pine: 12, tombstone: 9, trophy: 11, chest: 11, fork: 16, candyCane: 12, lollipop: 14, balloon: 12, cupcake: 14, cattail: 12, stalagmite: 10 };
         // the little decorations: 0 = none, 1 = all of them, 2 = double
