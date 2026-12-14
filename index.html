@@ -2027,6 +2027,10 @@
           // TWEAK ME: ELEMENT COMBOS! Wet (Hose), Electric (Microwave zaps), Windy (Blender spin), Burning, Cold. Two at once = boom. splash = how far it reaches, pct = how much health it takes.
           { name: "BIG ZAP!", color: "#ffe94d", has: (e) => e.wetT > 0 && e.shockT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 130; s.pct = 0.09; } },
           { name: "FIRESTORM!", color: "#ff6a1f", has: (e) => e.burnT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.spread = 1; } },
+          { name: "TIDAL WAVE!", color: "#3fa7ff", has: (e) => e.wetT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 90; s.pushAll = 1; } },
+          { name: "SUPERCONDUCTOR!", color: "#b8f2ff", has: (e) => e.slowT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.04; s.stunAll = 1.2; } },
+          { name: "BLIZZARD!", color: "#dff6ff", has: (e) => e.slowT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 140; s.pct = 0.03; s.chillAll = 1; } },
+          { name: "STINK CLOUD!", color: "#9be22d", has: (e) => e.toxT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 130; s.pct = 0.04; s.poisonAll = 1; } },
           { name: "STEAM!", color: "#e8f8ff", has: (e) => e.burnT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 55; s.pct = 0.05; } },
           { name: "TOXIC BLAZE!", color: "#8dff2f", has: (e) => e.burnT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 70; s.pct = 0.07; } },
           { name: "FLASH FRY!", color: "#ffb02e", has: (e) => e.burnT > 0 && e.stunT > 0, fx: (e, s) => { s.pay = 4; s.pct = 0.06; } },
@@ -2045,6 +2049,10 @@
           G.fx.push({ k: "txt", x: e.x, y: e.y - 18, s: r.name, life: 0.9, max: 0.9 });
           if (s.splash) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) hit(o, dmg * 0.5);
           if (s.spread) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) ignite(o, e.burnD || 4, 3); // fire spreads!
+          if (s.pushAll) for (const o of G.en) if (o !== e && !o.dead && !power(o, "noslow") && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) { o.d = Math.max(0, o.d - s.setback * 0.6); [o.x, o.y] = posAt(o.d); }
+          if (s.stunAll) for (const o of G.en) if (!o.dead && !ET[o.type].boss && !power(o, "noslow") && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) o.stunT = Math.max(o.stunT || 0, s.stunAll);
+          if (s.chillAll) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) chill(o, 0.4);
+          if (s.poisonAll) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) poison(o, e.toxD || 3, e.weak || 1.2, 3);
           if (s.pay) payAll(s.pay * moneyMult());
           if (s.setback && !power(e, "noslow")) {
             e.d = Math.max(0, e.d - s.setback);
