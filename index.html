@@ -2548,6 +2548,45 @@
             income: 14,
             up: ["Gold coil", "Treasure spark", "Midas touch"],
           },
+          cakemixer: {
+            name: "Cake Mixer",
+            base: "blender",
+            mix: ["bakery", "blender"],
+            orb: "#ffb3d9",
+            cost: 600,
+            range: 80,
+            rate: 0.2,
+            dmg: 1,
+            income: 12,
+            desc: "Chops gummies and bakes coins",
+            up: ["Whisk speed", "Big bowl", "Wedding cake"],
+          },
+          sugarlaser: {
+            name: "Sugar Laser",
+            base: "lasertower",
+            mix: ["bakery", "lasertower"],
+            orb: "#ff8cc6",
+            cost: 600,
+            range: 140,
+            rate: 0.18,
+            dmg: 0.7,
+            income: 12,
+            desc: "A sweet beam that bakes coins",
+            up: ["Sprinkle beam", "Caramel beam", "Rainbow beam"],
+          },
+          syrupfountain: {
+            name: "Syrup Fountain",
+            base: "sink",
+            mix: ["bakery", "sink"],
+            orb: "#c98a44",
+            cost: 600,
+            range: 130,
+            rate: 1,
+            dmg: 11,
+            income: 14,
+            desc: "Sticky syrup that bakes coins",
+            up: ["Thick syrup", "Chocolate river", "Syrup flood"],
+          },
         });
         // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
         TT.annihilator = {
@@ -2656,7 +2695,7 @@
         // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
         const ODY_ELEMENT = {
           fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
-          frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "spam", donut: "fire", icecream: "ice", goldzap: "zap", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
+          frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "spam", donut: "fire", icecream: "ice", goldzap: "zap", cakemixer: "spam", sugarlaser: "zap", syrupfountain: "ice", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
           stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", prismoven: "zap", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
         const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
@@ -3668,6 +3707,9 @@
           donut: 600,
           icecream: 600,
           goldzap: 600,
+          cakemixer: 600,
+          sugarlaser: 600,
+          syrupfountain: 600,
           gatling: 450,
           iceshooter: 500,
           blizzard: 550,
@@ -8318,6 +8360,32 @@
               const a = time * 2 + i * 2.1;
               dot("#ffd23f", Math.cos(a) * 18, -24 + Math.sin(a) * 5, 4.5);
             }
+          } else if (type === "cakemixer") {
+            box("#f2d3a0", -20, -2, 40, 20, 5);
+            box("#ff8cc6", -20, -2, 40, 7, 3);
+            box("#fff", -14, -12, 28, 12, 5);
+            dot("#e2453c", 0, -15, 4);
+            c.save();
+            c.rotate(time * 9);
+            box("#cfd8e3", -16, -2, 32, 4, 2);
+            c.restore();
+            dot("#8a8f98", 0, 0, 4);
+          } else if (type === "sugarlaser") {
+            box("#f2d3a0", -16, -2, 32, 20, 4);
+            spike("#ff8cc6", -19, -2, 0, -14, 19, -2);
+            c.save();
+            c.rotate(ang);
+            box("#ff4f9a", -4, -8, 30, 10, 5);
+            box("#fff", 24, -7, 6, 8, 2);
+            c.restore();
+            dot(hot ? "#ffffff" : "#ffd23f", 0, -3, 5);
+            for (let i = 0; i < 4; i++) dot(["#fff", "#5bd16d", "#4db8ff", "#ffd23f"][i], -10 + i * 7, 10, 2);
+          } else if (type === "syrupfountain") {
+            box("#8a4b2a", -22, 6, 44, 12, 5);
+            box("#c98a44", -14, -6, 28, 12, 4);
+            box("#8a4b2a", -8, -18, 16, 12, 4);
+            dot("#6b3a1b", 0, -22, 6);
+            for (let i = 0; i < 3; i++) dot("#6b3a1b", -7 + i * 7, -10 + ((time * 14 + i * 6) % 18), 2.5);
           } else if (type === "lasertoaster") {
             // a toaster with a red laser lens and little rays on top
             box("#cfd8e3", -17, -6, 34, 24, 6);
@@ -9089,6 +9157,9 @@
         ART.donut = ART.toaster;
         ART.icecream = ART.freezer;
         ART.goldzap = ART.micro;
+        ART.cakemixer = ART.blender;
+        ART.sugarlaser = ART.lasertower;
+        ART.syrupfountain = ART.sink;
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
