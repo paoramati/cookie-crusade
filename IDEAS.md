@@ -2,3 +2,6 @@
 
 Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. Tick the box when it is built.
 
+- [x] Gummy Pedia: a screen like the Combo Book that shows every gummy once you meet it
+- [ ] A silly boss that steals one of my gadgets for a wave, pop it to get it back
+- [ ] Wave preview with little gummy faces instead of dots

@@ -339,6 +339,7 @@
                   <button class="big" id="hcoop">🤝 Online co-op</button>
                   <button id="hhow">❓ How to play</button>
                   <button id="hbook">📖 Combo book</button>
+                  <button id="hpedia">🍬 Gummy pedia</button>
                 </div>
                 <div class="maps" id="maps" hidden></div>
                 <div class="maps modes" id="modes" hidden></div>
@@ -747,6 +748,7 @@
             padding: 20px 24px;
           }
           .msg.main.home .homebtns #hhow,
+          .msg.main.home .homebtns #hpedia,
           .msg.main.home .homebtns #hbook {
             font-size: 20px;
             padding: 14px;
@@ -4034,6 +4036,13 @@
           }
         }
         function mk(type, d) {
+          if (type !== "dummy") {
+            ST.seen = ST.seen || {};
+            if (!ST.seen[type]) {
+              ST.seen[type] = 1;
+              saveStats();
+            }
+          }
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
             hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
@@ -13100,10 +13109,32 @@
             return;
           }
           $("mp").dataset.how = "";
+          $("mp").dataset.pedia = "";
           $("mp").dataset.book = "1";
           const got = ST.combos || {};
           const names = Object.keys(COMBO_HELP);
           $("mp").innerHTML = "<b>📖 Combo book: " + names.filter((n) => got[n]).length + " of " + names.length + " found</b><div style=\"max-height:200px;overflow:auto;text-align:left;font-size:15px;margin-top:6px\">" + names.map((n) => (got[n] ? "✅ <b>" + n + "</b> " + COMBO_HELP[n] + " (x" + got[n] + ")" : "❓ ??? (not found yet)")).join("<br>") + "</div>";
+        });
+        // The Gummy pedia: every gummy, filled in the first time you meet it.
+        $("hpedia").addEventListener("click", () => {
+          if ($("mp").dataset.pedia) {
+            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
+            $("mp").dataset.pedia = "";
+            return;
+          }
+          $("mp").dataset.how = "";
+          $("mp").dataset.book = "";
+          $("mp").dataset.pedia = "1";
+          const seen = ST.seen || {};
+          const types = Object.keys(ET).filter((k) => k !== "dummy");
+          const speed = (s) => (s < 45 ? "slow" : s < 100 ? "medium" : s < 160 ? "fast" : "super fast");
+          const row = (k) => {
+            const T = ET[k];
+            if (!seen[k]) return "❓ ??? (not met yet)";
+            const bits = [T.boss ? "👑 boss" : "", speed(T.spd), "toughness " + T.hp, "pays $" + T.bounty, "eats " + T.leak + " 🍪", T.armor ? "armored" : "", T.noslow ? "can't be slowed" : "", T.split ? "splits into " + (NAMES[T.split] || T.split) : ""].filter(Boolean);
+            return '<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + T.col + ';border:1px solid rgba(0,0,0,.4)"></i> <b>' + (T.boss || NAMES[k] || k) + "</b>: " + bits.join(", ");
+          };
+          $("mp").innerHTML = "<b>🍬 Gummy pedia: " + types.filter((k) => seen[k]).length + " of " + types.length + " met</b><div style=\"max-height:200px;overflow:auto;text-align:left;font-size:15px;margin-top:6px\">" + types.map(row).join("<br>") + "</div>";
         });
         $("pickback").addEventListener("click", () => mainMenu());
         $("cont").addEventListener("click", () => {
