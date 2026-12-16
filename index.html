@@ -1142,7 +1142,7 @@
         // TWEAK ME: the COOKIE BANK. You win money for clearing wave 30 (and wave 50 in Super mode).
         // Harder maps pay more, harder modes pay more, and winning the same thing again pays less. Sandbox pays nothing.
         const WIN_PAY = { clear: 400, super: 1000 }; // starting prize for each kind of win
-        const MODE_PAY = { easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, sandbox: 0 }; // harder mode = bigger number
+        const MODE_PAY = { easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, bossrush: 2.5, sandbox: 0 }; // harder mode = bigger number
         const REPEAT_PAY = 0.5; // each time you repeat the same win, the prize is multiplied by this
         const MIN_PAY = 0.1; // ...but it never drops below this share of the prize
         function mapPay(key) {
@@ -1643,6 +1643,8 @@
           sandbox: { name: "🏖️ Sandbox", about: "Endless coins and cookies. Try anything!", coins: 1e9, cookies: 999, hp: 1, speed: 1 },
           // TWEAK ME: co-op. Two players share the board and the cookie jar, but each has their own coins.
           coop: { name: "🤝 Co-op", about: "Play online with a friend! One of you makes a code, the other types it in. One board, one cookie jar, your own coins each.", coins: 450, cookies: 80, hp: 1.5, speed: 1.05 },
+          // TWEAK ME: Boss Rush. Nothing but bosses! Clear wave 20 to win.
+          bossrush: { name: "👑 Boss Rush", about: "Nothing but bosses, wave after wave! Lots of coins to start, but every boss that escapes eats a LOT of cookies. Clear wave 20 to win.", coins: 1500, cookies: 100, hp: 1, speed: 1 },
           super: { name: "🌟 Super", about: "Tougher gummies, but you unlock tier 5 upgrades!", coins: 450, cookies: 50, hp: 1.6, speed: 1.1 },
         };
         let modeKey = "normal";
@@ -3951,8 +3953,33 @@
           snd(420 + Math.random() * 420, 0.07, "triangle", 0.07, 0.45);
         }
         // ---------- waves
+        // TWEAK ME: Boss Rush waves. Every wave is only bosses. They get more and more, and new kinds join later.
+        const RUSH_WIN = 20; // the wave you must clear to win Boss Rush
+        const RUSH_START = 0.3; // wave 1 bosses have this much of their toughness (0.3 = 30%) ...
+        const RUSH_RAMP = 0.07; // ... and every wave adds this much, until they are at full strength
+        const rushEase = () => (modeKey === "bossrush" ? Math.min(1, RUSH_START + RUSH_RAMP * (G.wave - 1)) : 1);
+        const winWave = () => (modeKey === "bossrush" ? RUSH_WIN : 30);
+        function bossRushWave(n) {
+          const q = [],
+            kinds = ["boss", "queen", "wizard", "dragon"];
+          let t = 0;
+          const add = (type, c, g) => {
+            for (let i = 0; i < Math.round(c); i++) {
+              q.push({ type, at: t });
+              t += g;
+            }
+            t += 1.5;
+          };
+          add(kinds[(n - 1) % 4], 1 + Math.floor((n - 1) / 4), 3);
+          if (n >= 6) add(kinds[(n + 1) % 4], Math.floor(n / 6), 3.5);
+          if (n >= 11) add("hydra", Math.floor((n - 8) / 3), 4);
+          if (n >= 16) add("titan", Math.floor((n - 12) / 4), 5);
+          if (n % 5 === 0) add("bandit", 1, 2);
+          return q;
+        }
         // TWEAK ME: what shows up in each wave. n is the wave number.
         function makeWave(n) {
+          if (modeKey === "bossrush") return bossRushWave(n);
           const q = [];
           let t = 0;
           // TWEAK ME: late waves squeeze together. gap = seconds between gummies, it keeps shrinking every wave.
@@ -4120,7 +4147,7 @@
           }
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
+            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * rushEase() * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -4193,8 +4220,8 @@
         let peeked = 0;
         function drawPeek() {
           const n = G.wave + 1;
-          if (n === peeked) return;
-          peeked = n;
+          if (n + modeKey === peeked) return; // the mode matters too: Boss Rush has different waves
+          peeked = n + modeKey;
           const count = {};
           for (const q of makeWave(n)) count[q.type] = (count[q.type] || 0) + 1;
           $("peek").innerHTML =
@@ -4291,11 +4318,11 @@
   show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + bankNote(prize) + " Want to keep going?", "Keep going");
             return;
           }
-          if (G.wave === 30 && !G.won) {
+          if (G.wave === winWave() && !G.won) {
             G.won = true;
             const prize = payWin("clear");
             show(
-              "Wave 30 cleared",
+              "Wave " + winWave() + " cleared",
               "The cookie jar is safe." + bankNote(prize) + " Waves keep getting nastier from here. Keep going?",
               "Keep going",
             );
