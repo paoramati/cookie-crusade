@@ -2990,6 +2990,22 @@
               { name: "Laser Hail", desc: () => "Shoots 30% faster and reaches 30% further, and every shot also rains 4 extra lasers on random gummies in range", fn: (s) => { s.rate *= 0.7; s.range *= 1.3; s.hail = 4; } },
             ],
           },
+          prismoven: {
+            // POWER path: Supernova. A sharp lens, a beam that heats up, a giant rainbow beam, and a supernova.
+            power: [
+              { name: "Focused Lens", desc: () => "Fires 5 beams, and the front gummy's beam hits 6 times harder", fn: (s) => { s.chains = 5; s.prism = 6; } },
+              { name: "Burn Through", desc: () => "Staying on the same front gummy heats up every beam, up to 3 times harder", fn: (s) => { s.heat = 3; s.dmg *= 1.2; } },
+              { name: "Rainbow Beam", desc: () => "The front gummy's beam becomes a giant rainbow that burns through everything behind it too", fn: (s) => { s.rainbow = true; s.range *= 1.2; } },
+              { name: "Supernova", desc: () => "Hits twice as hard, and every 8 seconds the prism goes SUPERNOVA: a huge flash hits EVERY gummy on the map for 8 times damage and blows them backwards", fn: (s) => { s.dmg *= 2; s.chains = 8; s.nova = 8; } },
+            ],
+            // SPEED path: Rainbow Blaster. A quick flash, a wide prism, a spectrum of effects that set off combos, and a beam at every gummy.
+            speed: [
+              { name: "Quick Flash", desc: () => "Flashes 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Wide Prism", desc: () => "Reaches 30% further and fires 10 beams at once", fn: (s) => { s.range *= 1.3; s.chains = 10; } },
+              { name: "Spectrum", desc: () => "Each flash adds a random effect (fire, cold, wet or poison) to the 3 gummies in front. The beams are electric, so COMBOS go off!", fn: (s) => { s.spectrum = true; } },
+              { name: "Rainbow Blaster", desc: () => "Flashes twice as fast, and fires a beam at EVERY gummy in range", fn: (s) => { s.rate *= 0.5; s.chains = 99; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3009,6 +3025,7 @@
           if (t.type === "fire") ((s.splash = 70), (s.burn = s.dmg));
           if (t.type === "lasertoaster") ((s.splash = 60), (s.rays = 2), (s.rayLen = 120), (s.rayDmg = 0.3));
           if (t.type === "lasershaker") ((s.color = "#ff2b4e"), (s.heat = 2), (s.pierce = 4));
+          if (t.type === "prismoven") ((s.chains = 3), (s.prism = 3));
           if (t.type === "steamoven") ((s.soak = true), (s.splash = 70), (s.burn = s.dmg * 0.5), (s.steam = 2), (s.slow = 0.7), (s.puddleR = 28), (s.puddleLife = 4));
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
@@ -3902,12 +3919,6 @@
           // TWEAK ME: Steam Oven. steam = how many times its damage the steam blast does. slow = how slow the puddles make gummies.
           // TWEAK ME: Laser Shaker. heat = how many times stronger a shot gets when it stays on one gummy.
           // TWEAK ME: Prism Oven. chains = how many gummies get a beam. prism = how many times stronger the beam on the front gummy is.
-          if (t.type === "prismoven") {
-            s.chains = [3, 5, 7, 99][L];
-            s.prism = [3, 3.5, 4, 5][L];
-            if (L >= 1) s.slow = 0.7; // blinding light
-            if (L >= 2) s.burn = s.dmg * 0.5; // hot prism
-          }
           // TWEAK ME: Frost Laser. stunChance = how often a beam freezes a gummy solid. shatter = how many times more damage a frozen gummy takes.
           if (t.type === "frostlaser") {
             s.heat = 2;
@@ -4000,7 +4011,6 @@
             if (t.type === "hydrolaser") { s.dmg *= 3; s.beams = 4; s.wetBonus = 3; s.slow = 0.35; s.bounces = 4; s.pierce = 30; s.range = b.range * 1.6; }
             if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.dmg *= 3; s.chains = 20; }
-            if (t.type === "prismoven") { s.dmg *= 3; s.chains = 99; s.prism = 8; s.slow = 0.6; s.burn = s.dmg * 0.5; }
             if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
             if (t.type === "plasma") { s.dmg *= 3; s.chains = 14; s.slow = 0.3; }
             if (t.type === "frosthose") { s.dmg *= 3; s.slow = 0.15; s.puddleR = 80; s.puddleLife = 9; s.puddleDps = s.dmg * 0.4; s.range = b.range * 1.7; }
@@ -4014,7 +4024,6 @@
             if (t.type === "hydrolaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 6; s.wetBonus = 2.2; s.slow = 0.4; s.bounces = 3; s.pierce = 20; s.range = b.range * 1.6; }
             if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; }
-            if (t.type === "prismoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 99; s.prism = 5; s.slow = 0.6; }
             if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
             if (t.type === "plasma") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; s.slow = 0.4; }
             if (t.type === "frosthose") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.2; s.puddleR = 60; s.puddleLife = 7; }
@@ -6768,6 +6777,26 @@
                   });
               }
             }
+            // Supernova: a huge flash that hits every gummy on the map and blows them backwards
+            if (s.nova && G.running && G.en.length) {
+              t.nvcd = (t.nvcd === undefined ? s.nova * 0.5 : t.nvcd) - dt;
+              if (t.nvcd <= 0) {
+                t.nvcd = s.nova;
+                G.fx.push({ k: "big", s: "✨ SUPERNOVA!", life: 1.1, max: 1.1 });
+                G.fx.push({ k: "ring", x: t.x, y: t.y, r: 800, c: "255,230,255", life: 0.8, max: 0.8 });
+                G.shake = Math.max(G.shake, 0.4);
+                snd(100, 0.6, "sawtooth", 0.1, 0.3);
+                for (const o of G.en.slice()) {
+                  if (o.dead) continue;
+                  o.shockT = 0.8;
+                  hit(o, s.dmg * 8);
+                  if (!o.dead && !power(o, "noslow")) {
+                    o.d = Math.max(0, o.d - 150 * (ET[o.type].boss ? 0.4 : 1));
+                    [o.x, o.y] = posAt(o.d);
+                  }
+                }
+              }
+            }
             // Sun Ray: a giant beam through the toughest gummy on the map
             if (s.sunRay && G.running && G.en.length) {
               t.sucd = (t.sucd === undefined ? s.sunRay * 0.5 : t.sucd) - dt;
@@ -7265,6 +7294,23 @@
               if (!list.length) continue;
               t.cd = s.rate;
               t.flash = 0.15;
+              let boost = 1;
+              if (s.heat) {
+                // Burn Through: staying on the same front gummy heats every beam
+                t.hot = t.lock === list[0].id ? (t.hot || 0) + s.rate : 0;
+                t.lock = list[0].id;
+                boost = Math.min(s.heat, 1 + t.hot * 0.8);
+              }
+              if (s.rainbow) {
+                // Rainbow Beam: the front beam burns through everything behind the front gummy
+                const front = list[0],
+                  lines = laserPath(t.x, t.y - 4, Math.atan2(front.y - t.y, front.x - t.x), 0, 2600),
+                  RB = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
+                RB.forEach((c, i) => {
+                  for (const [x1, y1, x2, y2] of lines) G.fx.push({ k: "ray", x1, y1, x2, y2, width: 14 - i * 2, color: c, life: 0.25, max: 0.25 });
+                });
+                for (const e of onLines(lines, 99, 12)) if (e !== front) hit(e, s.dmg * s.prism * 0.6 * boost);
+              }
               for (const [n, e] of list.entries()) {
                 G.fx.push({
                   k: "zap",
@@ -7279,8 +7325,16 @@
                 if (s.slow) chill(e, s.slow);
                 if (s.fry) e.fried = true;
                 e.shockT = 0.8; // electric!
+                if (s.spectrum && n < 3) {
+                  // Spectrum: a random colour of light for the 3 gummies in front, and the beam is electric, so combos go off
+                  const k = Math.floor(Math.random() * 4);
+                  if (k === 0) ignite(e, s.dmg * 0.5, 2);
+                  else if (k === 1) chill(e, 0.6);
+                  else if (k === 2) wet(e, 0.7);
+                  else poison(e, s.dmg * 0.5, 1.2);
+                }
                 ignite(e, s.burn);
-                hit(e, n === 0 && s.prism ? s.dmg * s.prism : s.dmg);
+                hit(e, (n === 0 && s.prism ? s.dmg * s.prism : s.dmg) * boost);
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
             } else if (base === "lasertower") {
