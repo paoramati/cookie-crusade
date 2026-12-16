@@ -2282,6 +2282,7 @@
         const tier5Of = (t) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
         const maxLvl = (t) =>
           tier5Of(t) ? 5 :
+          odyUp(t) ? 4 :
           t.type === "bakery" || BAKERY_FUSIONS.includes(t.type) || t.type === "annihilator" || t.type === "wheatfarm" || t.type === "antarctica" || t.type === "godthunder" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
             ? 4
@@ -2360,7 +2361,7 @@
                 },
               };
         const upNames = (t, path = t.path) => {
-          const names = pathsOf(t.type)[path].up,
+          const names = odyUp(t) ? odyUp(t)[path].map((u) => u.name) : pathsOf(t.type)[path].up,
             top = isSuper() && TIER5[t.type] && TIER5[t.type][path];
           return top ? [...names, top.name] : names;
         };
@@ -3355,6 +3356,26 @@
           "pull spam": { name: "Snack Snatcher", t5: "cook", every: 6, desc: "Grabs the toughest gummies and cooks them", cookN: 5, cookPay: 40 },
         };
         for (const r of Object.values(ODY_RECIPES)) r.own = r.own || "ody"; // every recipe fights with its own shot
+        // TWEAK ME: Odyssey upgrades. A recipe listed here gets its own Power and Speed paths, with a tier 4 each.
+        const ODY_UP = {
+          "fire fire": {
+            // POWER path: Supernova. Hotter fireballs, giant flares, more meteors, and an exploding star.
+            power: [
+              { name: "Hotter Core", desc: "Fireballs hit 60% harder" },
+              { name: "Solar Flare", desc: "Every 3rd fireball is GIANT: 3 times the damage and a much bigger explosion" },
+              { name: "Meteor Crown", desc: "Calls down 16 meteors instead of 8" },
+              { name: "Supernova", desc: "Fireballs hit twice as hard again, and every 12 seconds the sun EXPLODES, burning away a quarter of every gummy's health on the whole map (bosses lose a tenth)" },
+            ],
+            // SPEED path: Solar Storm. Quick flames, twin fireballs, solar wind, and a storm of suns.
+            speed: [
+              { name: "Quick Flames", desc: "Shoots 35% faster" },
+              { name: "Twin Suns", desc: "Throws 2 fireballs at once, at different gummies" },
+              { name: "Solar Wind", desc: "Every 6 seconds a hot wind blows every gummy in reach backwards" },
+              { name: "Solar Storm", desc: "Throws 6 fireballs at once, and shoots even faster" },
+            ],
+          },
+        };
+        const odyUp = (t) => (t.parts ? ODY_UP[odyKey(t.parts[0], t.parts[1])] : null);
         const odyKey = (a, b) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
         const odyRecipe = (t) => (t.parts ? ODY_RECIPES[odyKey(t.parts[0], t.parts[1])] : null);
         const odyIcons = (t) => t.parts.map((p) => ODY_ICON[ODY_ELEMENT[p]]).join("");
@@ -3372,25 +3393,65 @@
               every: rc.every * (speed ? Math.pow(0.8, t.lvl) : 1) * (res ? 0.6 : 1),
               t5mul: (speed ? 0.8 : 1 + 0.6 * t.lvl) * (res ? 1.5 : 1),
             };
+          if (rc.own === "sun" && t.path === "power" && t.lvl >= 3) s.meteors = 16;
           t5Tick(t, s, dt);
           if (rc.own === "sun") sunShoot(t, dt);
           else if (rc.own) odyShoot(t, dt);
         }
         // Sun Core's own shot: a big fireball that explodes and leaves a fire puddle
         function sunShoot(t, dt) {
+          const L = t.lvl,
+            pow = t.path === "power",
+            spd = t.path === "speed";
+          if (G.running && G.en.some((e) => !e.dead)) {
+            // Supernova: the sun explodes
+            if (pow && L >= 4 && (t.novacd = (t.novacd ?? 6) - dt) <= 0) {
+              t.novacd = 12;
+              G.fx.push({ k: "big", s: "☀️ SUPERNOVA!", life: 1, max: 1 });
+              G.fx.push({ k: "ring", x: t.x, y: t.y, r: 500, c: "255,176,46", life: 0.9, max: 0.9 });
+              for (const o of [...G.en])
+                if (!o.dead) {
+                  G.fx.push({ k: "flash", x: o.x, y: o.y, r: 50, c: "#ffb020", life: 0.35, max: 0.35 });
+                  hit(o, o.max * (ET[o.type].boss ? 0.1 : 0.25));
+                }
+              G.shake = Math.max(G.shake, 0.6);
+              snd(90, 0.7, "sawtooth", 0.12, 0.3);
+            }
+            // Solar Wind: blow gummies in reach backwards
+            if (spd && L >= 3 && (t.windcd = (t.windcd ?? 3) - dt) <= 0) {
+              t.windcd = 6;
+              const reach = st(t).range;
+              for (const o of G.en)
+                if (!o.dead && Math.hypot(o.x - t.x, o.y - t.y) <= reach) {
+                  o.d = Math.max(0, o.d - (ET[o.type].boss ? 40 : 140));
+                  [o.x, o.y] = posAt(o.d);
+                }
+              G.fx.push({ k: "ring", x: t.x, y: t.y, r: reach, c: "255,215,64", life: 0.7, max: 0.7 });
+              snd(400, 0.5, "triangle", 0.06, 0.5);
+            }
+          }
           t.cd -= dt;
           if (t.cd > 0) return;
           AIM = t.target || "first";
           const s = st(t),
-            e = firstIn(t.x, t.y, s.range);
-          if (!e) return;
-          t.cd = t.path === "speed" ? 0.4 : 0.8;
+            first = firstIn(t.x, t.y, s.range);
+          if (!first) return;
+          t.cd = spd ? (L >= 4 ? 0.22 : L >= 1 ? 0.26 : 0.4) : 0.8;
           t.flash = 0.2;
-          const dist = Math.hypot(e.x - t.x, e.y - t.y),
-            dur = Math.max(0.3, dist / 320),
-            [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * (e.slowT > 0 ? e.slowF : 1) * dur);
-          G.pr.push({ k: "toast", kind: "fire", lava: 8 * G.hpMul, burn: s.burn, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.dmg * 3.5, splash: 120, rot: 0 });
-          G.fx.push({ k: "flash", x: t.x, y: t.y - 14, r: 30, c: "#ffb020", life: 0.12, max: 0.12 });
+          t.shots = (t.shots || 0) + 1;
+          const giant = pow && L >= 2 && t.shots % 3 === 0,
+            mul = 3.5 * (pow && L >= 1 ? 1.6 : 1) * (pow && L >= 4 ? 2 : 1) * (giant ? 3 : 1),
+            n = spd && L >= 4 ? 6 : spd && L >= 2 ? 2 : 1,
+            near = G.en.filter((o) => !o.dead && o !== first && Math.hypot(o.x - t.x, o.y - t.y) <= s.range),
+            targets = [first, ...near].slice(0, n);
+          for (let i = 0; i < n; i++) {
+            const e = targets[i % targets.length],
+              dist = Math.hypot(e.x - t.x, e.y - t.y),
+              dur = Math.max(0.3, dist / 320),
+              [tx, ty] = posAt(e.d + ET[e.type].spd * gummySpeed() * (e.slowT > 0 ? e.slowF : 1) * dur);
+            G.pr.push({ k: "toast", kind: "fire", lava: 8 * G.hpMul, burn: s.burn, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: s.dmg * mul, splash: giant ? 210 : 120, rot: 0 });
+          }
+          G.fx.push({ k: "flash", x: t.x, y: t.y - 14, r: giant ? 55 : 30, c: "#ffb020", life: 0.12, max: 0.12 });
           snd(200, 0.12, "sawtooth", 0.05, 1.5);
         }
         // every other recipe's own shot: a glowing orb that explodes, with one effect for each of its two elements (twice as strong if both are the same)
@@ -14391,7 +14452,7 @@
                     "",
                   )}</div><div class="row" style="margin-top:8px"><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`
               : (t.lvl < maxLvl(t)
-                  ? `<p class="upn">Next: ${upNames(t)[t.lvl]}<br><small>${upDesc(t.type, t.path, t.lvl)}</small></p>`
+                  ? `<p class="upn">Next: ${upNames(t)[t.lvl]}<br><small>${upDesc(t.type, t.path, t.lvl, t)}</small></p>`
                   : '<p class="upn">Fully upgraded</p>') +
                 `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one allowed!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
             (t.parts
@@ -14424,8 +14485,8 @@
           const items = upNames(t, path)
             .map((name, i) => {
               const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
-              const price = upCost({ type: t.type, lvl: i, path, x: t.x, y: t.y });
-              return `<li><span>${mark} ${name}<small>${upDesc(t.type, path, i)}</small></span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
+              const price = upCost({ type: t.type, parts: t.parts, lvl: i, path, x: t.x, y: t.y });
+              return `<li><span>${mark} ${name}<small>${upDesc(t.type, path, i, t)}</small></span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
             })
             .join("");
           const max = t.lvl >= maxLvl(t);
@@ -14601,7 +14662,8 @@
           "odyssey speed 2": "Both halves shoot 2.6x faster",
           "odyssey speed 3": "Both halves shoot 3.1x faster",
         });
-        function upDesc(type, path, i) {
+        function upDesc(type, path, i, t) {
+          if (t && odyUp(t) && odyUp(t)[path][i]) return odyUp(t)[path][i].desc;
           if (type === "bakery") {
             const p = PATHS[path];
             return `Bakes ${path === "cookie" ? p.amount[i] + (p.amount[i] === 1 ? " cookie" : " cookies") : "$" + p.amount[i]} every ${p.every[i]}s`;
