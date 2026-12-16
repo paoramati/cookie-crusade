@@ -3390,6 +3390,22 @@
               { name: "Avalanche", desc: "Throws 6 snowballs at once, and every 9 seconds an AVALANCHE shoves every gummy on the map backwards" },
             ],
           },
+          "zap zap": {
+            // POWER path: Titan's Wrath. Big volts, long lightning, a stronger space laser, and lightning on the whole map.
+            power: [
+              { name: "High Voltage", desc: "Sparks hit 60% harder" },
+              { name: "Long Lightning", desc: "Lightning jumps to 18 gummies instead of 9" },
+              { name: "Titan Laser", desc: "The space laser hits 50% harder" },
+              { name: "Titan's Wrath", desc: "Sparks hit twice as hard again, and every 12 seconds lightning strikes EVERY gummy on the whole map for a fifth of its health (bosses lose less)" },
+            ],
+            // SPEED path: Satellite Storm. Quick sparks, three at once, a fast satellite, and a whole fleet of them.
+            speed: [
+              { name: "Quick Sparks", desc: "Shoots 35% faster" },
+              { name: "Triple Sparks", desc: "Throws 3 sparks at once, at different gummies" },
+              { name: "Fast Satellite", desc: "The space laser fires twice as often" },
+              { name: "Satellite Storm", desc: "Throws 6 sparks at once, and every 8 seconds a fleet of satellites fires a space laser at the 5 toughest gummies" },
+            ],
+          },
         };
         const odyUp = (t) => (t.parts ? ODY_UP[odyKey(t.parts[0], t.parts[1])] : null);
         const odyKey = (a, b) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
@@ -3414,6 +3430,11 @@
             if (t.path === "power" && t.lvl >= 3) s.t5mul *= 1.4;
             if (speed && t.lvl >= 3) s.every *= 0.5;
             permafrostTick(t, dt);
+          }
+          if (rc === ODY_RECIPES["zap zap"]) {
+            if (t.path === "power" && t.lvl >= 3) s.t5mul *= 1.5;
+            if (speed && t.lvl >= 3) s.every *= 0.5;
+            teslaTick(t, dt);
           }
           t5Tick(t, s, dt);
           if (rc.own === "sun") sunShoot(t, dt);
@@ -3440,6 +3461,28 @@
           }
           G.shake = Math.max(G.shake, 0.5);
           snd(110, 0.7, "sawtooth", 0.1, 0.4);
+        }
+        // Tesla Titan's tier 4 powers: Titan's Wrath and Satellite Storm
+        function teslaTick(t, dt) {
+          if (t.lvl < 4 || !G.running || !G.en.some((e) => !e.dead)) return;
+          const wrath = t.path === "power";
+          if ((t.zapcd = (t.zapcd ?? 5) - dt) > 0) return;
+          t.zapcd = wrath ? 12 : 8;
+          G.fx.push({ k: "big", s: wrath ? "⚡ TITAN'S WRATH!" : "🛰️ SATELLITE STORM!", life: 1, max: 1 });
+          const live = G.en.filter((e) => !e.dead);
+          if (wrath)
+            for (const o of live) {
+              G.fx.push({ k: "zap", c: ODY_COL.zap, x1: o.x, y1: -40, x2: o.x, y2: o.y, life: 0.4, max: 0.4 });
+              hit(o, o.max * (ET[o.type].boss ? 0.08 : 0.2));
+            }
+          else
+            for (const o of live.sort((a, b) => b.hp - a.hp).slice(0, 5)) {
+              G.fx.push({ k: "ray", x1: o.x, y1: -40, x2: o.x, y2: o.y, width: 20, color: "#ff2b4e", life: 0.5, max: 0.5 });
+              G.fx.push({ k: "flash", x: o.x, y: o.y, r: 90, c: "#ff2b4e", life: 0.35, max: 0.35 });
+              hit(o, 250 * G.hpMul);
+            }
+          G.shake = Math.max(G.shake, 0.6);
+          snd(200, 0.6, "sawtooth", 0.1, 4);
         }
         // Sun Core's own shot: a big fireball that explodes and leaves a fire puddle
         function sunShoot(t, dt) {
@@ -3506,14 +3549,14 @@
           const s = st(t),
             e = firstIn(t.x, t.y, Math.max(s.range || 0, 150));
           if (!e) return;
-          const ice = odyKey(t.parts[0], t.parts[1]) === "ice ice",
-            iceP = ice && t.path === "power" ? t.lvl : 0,
-            iceS = ice && t.path === "speed" ? t.lvl : 0;
-          t.cd = t.path === "speed" ? (iceS >= 1 ? 0.195 : 0.3) : 0.55;
+          const key = odyKey(t.parts[0], t.parts[1]),
+            upP = ODY_UP[key] && t.path === "power" ? t.lvl : 0,
+            upS = ODY_UP[key] && t.path === "speed" ? t.lvl : 0;
+          t.cd = t.path === "speed" ? (upS >= 1 ? 0.195 : 0.3) : 0.55;
           t.flash = 0.2;
           const els = odyKey(t.parts[0], t.parts[1]).split(" "),
             n = (el) => els.filter((x) => x === el).length,
-            dmg = s.dmg * 3.5 * (iceP >= 1 ? 1.6 : 1) * (iceP >= 4 ? 2 : 1);
+            dmg = s.dmg * 3.5 * (upP >= 1 ? 1.6 : 1) * (upP >= 4 ? 2 : 1);
           const land = (p) => {
             const near = G.en.filter((o) => !o.dead && Math.hypot(o.x - p.tx, o.y - p.ty) <= p.splash + ET[o.type].r);
             if (n("fire")) {
@@ -3525,7 +3568,7 @@
                 o.slowT = 2;
                 o.slowF = n("ice") > 1 ? 0.3 : 0.5;
                 if (n("ice") > 1 && !(o.stunCd > 0) && !power(o, "noslow")) {
-                  o.stunT = iceP >= 2 ? 1.6 : 0.8;
+                  o.stunT = key === "ice ice" && upP >= 2 ? 1.6 : 0.8;
                   o.stunCd = 2.8;
                 }
               }
@@ -3533,7 +3576,7 @@
               const from = near[0] || e;
               G.en
                 .filter((o) => !o.dead && !near.includes(o) && Math.hypot(o.x - from.x, o.y - from.y) <= 170)
-                .slice(0, 3 + 3 * n("zap"))
+                .slice(0, key === "zap zap" && upP >= 2 ? 18 : 3 + 3 * n("zap"))
                 .forEach((o) => {
                   G.fx.push({ k: "zap", c: ODY_COL.zap, x1: from.x, y1: from.y, x2: o.x, y2: o.y, life: 0.25, max: 0.25 });
                   hit(o, dmg * 0.5);
@@ -3553,7 +3596,7 @@
               }
             }
           };
-          const shots = iceS >= 4 ? 6 : iceS >= 2 ? 3 : 1,
+          const shots = upS >= 4 ? 6 : upS >= 2 ? 3 : 1,
             reach = Math.max(s.range || 0, 150),
             targets = [e, ...G.en.filter((o) => !o.dead && o !== e && Math.hypot(o.x - t.x, o.y - t.y) <= reach)].slice(0, shots);
           for (let i = 0; i < shots; i++) {
