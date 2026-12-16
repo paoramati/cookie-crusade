@@ -1163,6 +1163,15 @@
           place: { text: "Place {n} gadgets", goal: 15, pay: 40 },
           bandit: { text: "Pop {n} Gummy Bandit", goal: 1, pay: 100 },
           boss: { text: "Pop {n} boss", goal: 1, pay: 120 },
+          upgrades: { text: "Upgrade gadgets {n} times", goal: 12, pay: 50 },
+          milks: { text: "Use Milk Flood {n} times", goal: 3, pay: 50 },
+          reach: { text: "Reach wave {n} in one game", goal: 15, pay: 90 },
+          kill_jaw: { text: "Pop {n} Jawbreakers", goal: 10, pay: 70 },
+          kill_rainbow: { text: "Pop {n} Rainbow gummies", goal: 15, pay: 60 },
+          kill_sour: { text: "Pop {n} Sour gummies", goal: 20, pay: 50 },
+          kill_bear: { text: "Pop {n} Bears", goal: 8, pay: 60 },
+          place_bakery: { text: "Place {n} Bakeries", goal: 3, pay: 50 },
+          place_micro: { text: "Place {n} Microwaves", goal: 3, pay: 60 },
         };
         const QUESTS_PER_DAY = 3; // TWEAK ME: how many quests each day
         const questText = (id) => QUESTS[id].text.replace("{n}", QUESTS[id].goal);
@@ -1195,6 +1204,13 @@
           saveStats();
           G.fx.push({ k: "big", s: "📅 QUEST DONE! +$" + QUESTS[id].pay + " for the bank", life: 2.2, max: 2.2 });
           snd(880, 0.3, "triangle", 0.07, 1.5);
+        }
+        // for quests like "reach wave 15": the best number so far, not a running count
+        function questMax(id, v) {
+          if (modeKey === "sandbox" || NET.role === "guest") return;
+          const dq = dailyQuests(),
+            n = v - (dq.prog[id] || 0);
+          if (n > 0) questTick(id, n);
         }
         // pay for a win and say how much. Returns the coins won (0 in Sandbox).
         function payWin(kind) {
@@ -4136,6 +4152,7 @@
             [e.x, e.y] = posAt(e.d);
             if (!heavy) e.stunT = Math.max(e.stunT || 0, 0.6);
           }
+          questTick("milks");
           G.fx.push({ k: "milk", life: 1.6, max: 1.6 });
           G.fx.push({ k: "big", s: "MILK FLOOD!", life: 1.2, max: 1.2 });
           G.shake = 0.5;
@@ -4252,6 +4269,7 @@
             } catch (e) {}
           }
           questTick("waves");
+          questMax("reach", G.wave);
           saveStats();
           checkUnlocks();
           if (G.wave === 50 && isSuper() && !G.wonSuper) {
@@ -4753,6 +4771,7 @@
           if (modeKey !== "sandbox") {
             ST.kills++;
             questTick("kills");
+            questTick("kill_" + e.type);
             if (T.boss) questTick("boss");
             if (T.bandit) questTick("bandit");
             if (T.boss) ST.bossKills++;
@@ -12984,6 +13003,7 @@
           G.coins -= c;
           t.spent += c;
           t.lvl++;
+          questTick("upgrades");
           snd(660, 0.15, "triangle", 0.06, 1.5);
           buzz(25);
           celebrate(t, 30, [PLATE[t.lvl - 1], "#fff"], "LEVEL UP!");
@@ -13446,6 +13466,7 @@
             owner: G.turn || 0,
           });
           questTick("place");
+          questTick("place_" + type);
           snd(520, 0.1, "triangle", 0.06, 1.4);
           buzz(15);
           G.place = keep && G.coins >= T.cost ? G.place : null;
