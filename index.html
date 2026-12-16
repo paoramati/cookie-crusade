@@ -475,6 +475,86 @@
           .pop[hidden] {
             display: none;
           }
+          /* the big pages that the main menu buttons open (How to play, Combo book, Gummy pedia, Daily quests) */
+          .bigpage {
+            width: min(760px, 96vw);
+            height: min(92vh, 900px);
+            max-height: none;
+            padding: 0;
+            border: 3px solid #e2d2b6;
+            border-radius: 20px;
+            background: #fffaf0;
+            color: #2b211b;
+            color-scheme: light;
+            overflow: hidden;
+          }
+          .bigpage[open] {
+            display: flex;
+            flex-direction: column;
+          }
+          .bigpage::backdrop {
+            background: rgba(28, 22, 19, 0.6);
+          }
+          .bigpage header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            background: linear-gradient(160deg, #ffd9a0, #ff9a6b);
+          }
+          .bigpage h2 {
+            margin: 0;
+            font-size: 30px;
+            color: #2b211b;
+          }
+          .bigpage .bpbody {
+            flex: 1;
+            overflow: auto;
+            padding: 16px 18px 24px;
+            font-size: 18px;
+            line-height: 1.4;
+          }
+          .bigpage .bprow {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            padding: 10px 14px;
+            border: 2px solid #e2d2b6;
+            border-radius: 12px;
+            background: #fff;
+          }
+          .bigpage .bprow.locked {
+            opacity: 0.55;
+          }
+          .bigpage .bprow.done {
+            border-color: #46b35a;
+            background: #effbef;
+          }
+          .bigpage .bprow small {
+            display: block;
+            color: #7a6655;
+          }
+          .bigpage .bpbar {
+            height: 10px;
+            margin-top: 6px;
+            border-radius: 5px;
+            background: #eadcc2;
+            overflow: hidden;
+          }
+          .bigpage .bpbar i {
+            display: block;
+            height: 100%;
+            background: #46b35a;
+          }
+          .bigpage .bpdot {
+            flex: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 0, 0, 0.35);
+          }
           .gmenu {
             width: min(720px, 94vw);
             max-height: 90vh;
@@ -715,6 +795,7 @@
           }
           .msg.main.home {
             background: linear-gradient(160deg, #ffd9a0, #ff9a6b 55%, #e2453c);
+            color-scheme: light; /* the orange menu is always bright, so its buttons and words stay light even in night mode */
             padding: 0;
           }
           .msg.main.home .card {
@@ -2248,7 +2329,18 @@
           prismoven: ["Quick flash", "Wide prism", "Beam blur", "Rainbow Blaster"],
           lasertoaster: ["Quick toast", "Long toss", "Toast rave", "Strobe Storm"],
           frostlaser: ["Quick chill", "Long chill", "Deep freeze", "Aurora Beam"],
+          // the Bakery fusions: three upgrades on each path
+          factory: ["Quick belt", "Rush hour", "Cookie Rush"],
+          coincannon: ["Quick load", "Long barrel", "Coin Storm"],
+          donut: ["Quick glaze", "Wide ring", "Donut Storm"],
+          icecream: ["Quick scoop", "Cone blast", "Sundae Storm"],
+          goldzap: ["Quick zap", "Long chain", "Gold Storm"],
+          cakemixer: ["Quick whisk", "Wide bowl", "Batter Storm"],
+          sugarlaser: ["Quick sparkle", "Long beam", "Sugar Storm"],
+          syrupfountain: ["Quick pour", "Wide pool", "Syrup Storm"],
         };
+        // the Bakery's own coin and cookie paths do not exist on a Bakery fusion, so they turn into Power and Speed
+        const BAKERY_FUSIONS = ["factory", "coincannon", "donut", "icecream", "goldzap", "cakemixer", "sugarlaser", "syrupfountain"];
         const pathsOf = (type) =>
           type === "bakery"
             ? PATHS
@@ -9297,7 +9389,7 @@
         ART.prismoven = ART.micro;
         ART.frostlaser = ART.lasertower;
         ART.lasertoaster = ART.toaster;
-        ART.factory = ART.bakery;
+        ART.factory = { ...ART.bakery, power: ART.bakery.coin, speed: ART.bakery.cookie }; // a Factory has Power and Speed paths, drawn like the Bakery's
         ART.coincannon = ART.pepper;
         ART.donut = ART.toaster;
         ART.icecream = ART.freezer;
@@ -12993,8 +13085,13 @@
           menuT = G.sel = t;
           wasPaused = G.paused;
           G.paused = true;
-          drawMenu();
-          menu.showModal();
+          try {
+            drawMenu();
+            menu.showModal();
+          } catch (err) {
+            G.paused = wasPaused; // never leave the game frozen if a menu fails to draw
+            console.error(err);
+          }
         }
         menu.addEventListener("close", () => {
           G.paused = wasPaused;
@@ -13258,61 +13355,54 @@
           lastKey = "";
           netLobby();
         });
-        $("hhow").addEventListener("click", () => {
-          $("mp").innerHTML = $("mp").dataset.how ? "Stop the gummies before they eat every cookie!" : INTRO;
-          $("mp").dataset.how = $("mp").dataset.how ? "" : "1";
+        // The four little menu buttons (How to play, Combo book, Gummy pedia, Daily quests) each open a big page.
+        const bigPage = document.createElement("dialog");
+        bigPage.className = "bigpage";
+        document.body.appendChild(bigPage);
+        bigPage.addEventListener("click", (e) => {
+          if (e.target === bigPage || e.target.closest("[data-closepage]")) bigPage.close(); // tapping outside the page closes it too
         });
+        function openPage(title, body) {
+          bigPage.innerHTML = '<header><h2>' + title + '</h2><button data-closepage type="button">✕ Close</button></header><div class="bpbody">' + body + "</div>";
+          if (!bigPage.open) bigPage.showModal();
+          bigPage.querySelector(".bpbody").scrollTop = 0;
+        }
+        $("hhow").addEventListener("click", () => openPage("❓ How to play", INTRO));
         $("hbook").addEventListener("click", () => {
-          if ($("mp").dataset.book) {
-            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
-            $("mp").dataset.book = "";
-            return;
-          }
-          $("mp").dataset.how = "";
-          $("mp").dataset.pedia = "";
-          $("mp").dataset.quests = "";
-          $("mp").dataset.book = "1";
           const got = ST.combos || {};
           const names = Object.keys(COMBO_HELP);
-          $("mp").innerHTML = "<b>📖 Combo book: " + names.filter((n) => got[n]).length + " of " + names.length + " found</b><div style=\"max-height:200px;overflow:auto;text-align:left;font-size:15px;margin-top:6px\">" + names.map((n) => (got[n] ? "✅ <b>" + n + "</b> " + COMBO_HELP[n] + " (x" + got[n] + ")" : "❓ ??? (not found yet)")).join("<br>") + "</div>";
+          openPage(
+            "📖 Combo book",
+            "<p><b>" + names.filter((n) => got[n]).length + " of " + names.length + " found.</b> Every combo is listed here, so you can plan ahead. The ✅ ones you have already made!</p>" +
+              names.map((n) => (got[n] ? '<div class="bprow">✅ <div><b>' + n + "</b><small>" + COMBO_HELP[n] + " (x" + got[n] + ")</small></div></div>" : '<div class="bprow">⬜ <div><b>' + n + "</b><small>" + COMBO_HELP[n] + "</small></div></div>")).join(""),
+          );
         });
         // The Gummy pedia: every gummy, filled in the first time you meet it.
         $("hpedia").addEventListener("click", () => {
-          if ($("mp").dataset.pedia && $("mp").innerHTML.startsWith("<b>🍬")) {
-            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
-            $("mp").dataset.pedia = "";
-            return;
-          }
-          $("mp").dataset.how = "";
-          $("mp").dataset.book = "";
-          $("mp").dataset.quests = "";
-          $("mp").dataset.pedia = "1";
           const seen = ST.seen || {};
           const types = Object.keys(ET).filter((k) => k !== "dummy");
           const speed = (s) => (s < 45 ? "slow" : s < 100 ? "medium" : s < 160 ? "fast" : "super fast");
           const row = (k) => {
             const T = ET[k];
-            if (!seen[k]) return "❓ ??? (not met yet)";
+            if (!seen[k]) return '<div class="bprow locked"><i class="bpdot" style="background:#ccc"></i><div><b>???</b><small>not met yet</small></div></div>';
             const bits = [T.boss ? "👑 boss" : "", speed(T.spd), "toughness " + T.hp, "pays $" + T.bounty, "eats " + T.leak + " 🍪", T.armor ? "armored" : "", T.noslow ? "can't be slowed" : "", T.bandit ? "steals a gadget" : "", T.split ? "splits into " + (NAMES[T.split] || T.split) : ""].filter(Boolean);
-            return '<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + T.col + ';border:1px solid rgba(0,0,0,.4)"></i> <b>' + (T.boss || NAMES[k] || k) + "</b>: " + bits.join(", ");
+            return '<div class="bprow"><i class="bpdot" style="background:' + T.col + '"></i><div><b>' + (T.boss || NAMES[k] || k) + "</b><small>" + bits.join(", ") + "</small></div></div>";
           };
-          $("mp").innerHTML = "<b>🍬 Gummy pedia: " + types.filter((k) => seen[k]).length + " of " + types.length + " met</b><div style=\"max-height:200px;overflow:auto;text-align:left;font-size:15px;margin-top:6px\">" + types.map(row).join("<br>") + "</div>";
+          openPage("🍬 Gummy pedia", "<p><b>" + types.filter((k) => seen[k]).length + " of " + types.length + " met.</b> Gummies fill in the first time they show up in a game.</p>" + types.map(row).join(""));
         });
         $("hquests").addEventListener("click", () => {
-          if ($("mp").dataset.quests && $("mp").innerHTML.startsWith("<b>📅")) {
-            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
-            $("mp").dataset.quests = "";
-            return;
-          }
-          $("mp").dataset.how = "";
-          $("mp").dataset.book = "";
-          $("mp").dataset.pedia = "";
-          $("mp").dataset.quests = "1";
           const dq = dailyQuests();
-          $("mp").innerHTML =
-            "<b>📅 Today's quests: " + dq.ids.filter((id) => dq.done[id]).length + " of " + dq.ids.length + " done</b><div style=\"text-align:left;font-size:16px;margin-top:6px\">" +
-            dq.ids.map((id) => (dq.done[id] ? "✅ <b>" + questText(id) + "</b> (won $" + QUESTS[id].pay + ")" : "⬜ <b>" + questText(id) + "</b>: " + Math.min(dq.prog[id] || 0, QUESTS[id].goal) + " of " + QUESTS[id].goal + ", wins $" + QUESTS[id].pay)).join("<br>") +
-            "</div><small>New quests tomorrow! They count in every mode except Sandbox.</small>";
+          openPage(
+            "📅 Daily quests",
+            "<p><b>" + dq.ids.filter((id) => dq.done[id]).length + " of " + dq.ids.length + " done today.</b> New quests tomorrow! They count in every mode except Sandbox.</p>" +
+              dq.ids
+                .map((id) => {
+                  const q = QUESTS[id],
+                    p = Math.min(dq.prog[id] || 0, q.goal);
+                  return '<div class="bprow' + (dq.done[id] ? " done" : "") + '">' + (dq.done[id] ? "✅" : "⬜") + '<div style="flex:1"><b>' + questText(id) + "</b><small>" + (dq.done[id] ? "Done! You won $" + q.pay : p + " of " + q.goal + " · wins $" + q.pay) + '</small><div class="bpbar"><i style="width:' + Math.round((p / q.goal) * 100) + '%"></i></div></div></div>';
+                })
+                .join(""),
+          );
         });
         $("pickback").addEventListener("click", () => mainMenu());
         $("cont").addEventListener("click", () => {
@@ -13408,7 +13498,7 @@
             a.spent += near.spent + price;
             if (near.lvl > a.lvl) a.path = near.path;
             a.lvl = Math.max(a.lvl, near.lvl);
-            if (TT[a.type].base === "fork") {
+            if (TT[a.type].base === "fork" || BAKERY_FUSIONS.includes(a.type)) {
               if (a.path === "coin") a.path = "power";
               if (a.path === "cookie") a.path = "speed";
               a.lvl = Math.min(a.lvl, MAXL);
