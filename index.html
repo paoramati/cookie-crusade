@@ -3134,6 +3134,22 @@
               { name: "Flash Freeze", desc: () => "Flings 40% faster and hits twice as hard, grabbing 24 gummies. Every 2nd fling is a flash freeze that pins everything in reach", fn: (s) => { s.rate *= 0.6; s.dmg *= 2; s.pulls = 24; s.flash = 2; s.pin = 1.2; } },
             ],
           },
+          stormmag: {
+            // POWER path: Mega Storm. A higher voltage, tesla coils planted on the track, a magnet coil, and coils that go wild.
+            power: [
+              { name: "High Voltage", desc: () => "Hits 20% harder and grabs 9 gummies, and every jump hits 50% harder than the one before", fn: (s) => { s.dmg *= 1.2; s.pulls = 9; s.jump = 0.5; } },
+              { name: "Tesla Coils", desc: () => "Every fling plants a tesla coil on the front gummy for 8 seconds. Each coil zaps 3 gummies near it every half second", fn: (s) => { s.coil = { life: 8, n: 3, every: 0.6, r: 120, dmg: s.dmg * 0.5 }; } },
+              { name: "Magnet Coil", desc: () => "Hits 30% harder, and every fling yanks gummies backwards and pins them for half a second. The coils hit harder too", fn: (s) => { s.dmg *= 1.3; s.yank = 60; s.pin = 0.5; s.coil.dmg = s.dmg * 0.5; } },
+              { name: "Mega Storm", desc: () => "Hits 2.5 times harder and grabs 16 gummies. The tesla coils go wild: they last 14 seconds, zap 6 gummies at once, and strike twice as fast", fn: (s) => { s.dmg *= 2.5; s.pulls = 16; s.coil = { life: 14, n: 6, every: 0.3, r: 150, dmg: s.dmg * 0.5 }; } },
+            ],
+            // SPEED path: Spark Hurricane. A quick spark, a long spark, a lightning rod that goes for the toughest gummy, and a hurricane of sparks.
+            speed: [
+              { name: "Quick Spark", desc: () => "Sparks 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Long Spark", desc: () => "Reaches 50% further and grabs 12 gummies at once", fn: (s) => { s.range *= 1.5; s.pulls = 12; } },
+              { name: "Lightning Rod", desc: () => "Hits 50% harder, and the lightning is drawn to the toughest gummy in reach first, hitting it for 3 times damage, then jumps on", fn: (s) => { s.dmg *= 1.5; s.rod = true; } },
+              { name: "Spark Hurricane", desc: () => "Sparks 40% faster and hits 2.5 times harder, grabbing 20 gummies, and every jump hits 40% harder than the one before", fn: (s) => { s.rate *= 0.6; s.dmg *= 2.5; s.pulls = 20; s.jump = 0.4; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3158,6 +3174,7 @@
           if (t.type === "thunder") s.chains = 5;
           if (t.type === "vortex") ((s.pulls = 1), (s.steal = 4), (s.vortex = 90));
           if (t.type === "forklauncher") ((s.pulls = 4), (s.steal = 4), (s.pin = 0.7));
+          if (t.type === "stormmag") ((s.pulls = 7), (s.steal = 4), (s.jump = 0.3));
           if (t.type === "frostmag") ((s.pulls = 8), (s.steal = 3), (s.slow = 0.35), (s.pin = 0.5));
           if (t.type === "frosthose") ((s.soak = true), (s.slow = 0.55), (s.puddleR = 30), (s.puddleLife = 4));
           if (t.type === "hydrolaser") ((s.heat = 2), (s.color = "#35b8ff"), (s.beams = 1), (s.wet = true), (s.wetBonus = 1.3), (s.slow = 0.75));
@@ -3825,11 +3842,6 @@
             }
           }
           // TWEAK ME: the Fork Magnet fusions. Each one has its own special trick.
-          if (t.type === "stormmag") {
-            s.pulls = 7 + 2 * L;
-            s.steal = 4 + L;
-            s.jump = 0.3; // each jump hits 30% harder
-          }
           if (t.type === "megamag") {
             s.pulls = Infinity;
             s.steal = 6 + 2 * L;
@@ -4093,12 +4105,10 @@
           if (L >= 4 && t.path === "power") {
             if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
             if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
-            if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
           }
           if (L >= 4 && t.path === "speed") {
             if (t.type === "megamag") { s.rate = Math.max(0.08, s.rate * 0.35); s.steal = 10; s.yank = 50; }
             if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
-            if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
           }
           if (L >= 5 && tier5Of(t)) tier5Of(t).stats(s);
           for (const { syn } of synergiesOf(t)) {
@@ -5758,6 +5768,23 @@
         // Plasma Orbs: glowing balls that roll down the track towards the jar and hurt everything they touch
         function orbTick(dt) {
           for (const o of G.orbs) {
+            if (o.coil) {
+              // Tesla Coils: a coil on the ground zaps the gummies near it
+              o.life -= dt;
+              o.cd -= dt;
+              if (o.cd <= 0) {
+                o.cd = o.every;
+                const near = G.en
+                  .filter((e) => !e.dead && Math.hypot(e.x - o.x, e.y - o.y) <= o.r + ET[e.type].r)
+                  .sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))
+                  .slice(0, o.n);
+                for (const e of near) {
+                  G.fx.push({ k: "zap", c: "#fff23d", x1: o.x, y1: o.y - 12, x2: e.x, y2: e.y, life: 0.15, max: 0.15 });
+                  hit(e, o.dmg); // (no shock, so the coils do not set off combos by themselves)
+                }
+              }
+              continue;
+            }
             if (o.hole) {
               // Supermassive: a black hole that drags gummies into one spot and hurts them
               o.life -= dt;
@@ -5786,7 +5813,11 @@
               o.acc = 0;
             }
           }
-          G.orbs = G.orbs.filter((o) => o.life > 0 && o.d < PLEN);
+          G.orbs = G.orbs.filter((o) => o.life > 0 && (o.coil || o.d < PLEN));
+        }
+        function plantCoil(target, spec) {
+          if (G.orbs.filter((o) => o.coil).length >= 8) return;
+          G.orbs.push({ coil: true, x: target.x, y: target.y, d: 0, r: spec.r, n: spec.n, every: spec.every, cd: 0, dmg: spec.dmg, life: spec.life, acc: 0 });
         }
         function launchHole(spec) {
           const front = G.en.filter((e) => !e.dead).sort((a, b) => b.d - a.d)[0];
@@ -5800,6 +5831,16 @@
         function drawOrbs() {
           for (const o of G.orbs) {
             const k = Math.min(1, o.life / 1);
+            if (o.coil) {
+              cx.globalAlpha = k;
+              cx.fillStyle = "#6b5a2a";
+              cx.fillRect(o.x - 4, o.y - 16, 8, 18);
+              cx.fillStyle = "#fff23d";
+              cx.beginPath();
+              cx.arc(o.x, o.y - 18, 6 + Math.sin(G.t * 12) * 1.5, 0, 7);
+              cx.fill();
+              continue;
+            }
             if (o.hole) {
               cx.globalAlpha = 0.5 * k;
               cx.fillStyle = "#1b0f33";
@@ -7841,6 +7882,18 @@
                 .sort((a, b) => b.d - a.d)
                 .slice(0, s.pulls);
               if (!list.length) continue;
+              let rodTarget = null;
+              if (s.rod) {
+                // Lightning Rod: the toughest gummy in reach goes first
+                rodTarget = G.en.filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r).sort((a, b) => b.hp - a.hp)[0];
+                if (rodTarget) {
+                  const i = list.indexOf(rodTarget);
+                  if (i >= 0) list.splice(i, 1);
+                  else if (list.length >= s.pulls) list.pop();
+                  list.unshift(rodTarget);
+                }
+              }
+              if (s.coil) plantCoil(list[0], s.coil); // Tesla Coils
               t.cd = s.rate;
               t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
               // Vortex Toaster: suck everything near the front gummy into one clump
@@ -7891,7 +7944,7 @@
                 // Lightning Magnet: the spark jumps from gummy to gummy
                 if (s.jump) from = [e.x, e.y];
                 ignite(e, s.burn);
-                hit(e, s.dmg * (1 + (s.jump || 0) * jumps++) * crushMul * (s.skewer && wasPinned ? s.skewer : 1));
+                hit(e, s.dmg * (1 + (s.jump || 0) * jumps++) * crushMul * (s.skewer && wasPinned ? s.skewer : 1) * (rodTarget && e === rodTarget ? 3 : 1));
               }
               // Metal Maelstrom: fling metal in every direction
               if (s.shards) {
