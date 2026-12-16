@@ -2846,6 +2846,22 @@
               { name: "Blizzard Barrage", desc: () => "Hits twice as hard, reaches further, and every 1.5 seconds a blizzard of ice shards rains down on 10 gummies anywhere on the map", fn: (s) => { s.dmg *= 2; s.range *= 1.3; s.blizzard = 1.5; } },
             ],
           },
+          blizzard: {
+            // POWER path: Deep Freeze. Frost marks freeze gummies solid, frozen gummies shatter, the ground turns to ice, and then a Whiteout hits the whole map.
+            power: [
+              { name: "Frostbite", desc: () => "Every pulse puts a frost mark on gummies. Three marks freeze a gummy solid for 1.5 seconds", fn: (s) => { s.slow = 0.32; s.frost = 3; s.freeze = 1.5; } },
+              { name: "Shatter", desc: () => "Hits 60% harder, and frozen gummies take 3 times damage from every pulse", fn: (s) => { s.dmg *= 1.6; s.shatter = 3; } },
+              { name: "Permafrost", desc: () => "Every pulse leaves icy ground that keeps slowing gummies for 5 seconds", fn: (s) => { s.slow = 0.24; s.ice = { r: 40, time: 5, slow: 0.35 }; } },
+              { name: "Whiteout", desc: () => "Hits twice as hard, freezes gummies for longer, and every 12 seconds a whiteout freezes EVERY gummy on the whole map for 1.8 seconds", fn: (s) => { s.dmg *= 2; s.slow = 0.15; s.freeze = 2.2; s.whiteout = 12; s.whiteoutTime = 1.8; } },
+            ],
+            // SPEED path: Polar Winds. A wider, faster storm that shoves gummies backwards and rains icicles.
+            speed: [
+              { name: "Cold Front", desc: () => "Reaches 40% further and pulses 30% faster", fn: (s) => { s.range *= 1.4; s.rate *= 0.7; s.slow = 0.32; } },
+              { name: "Snowdrift", desc: () => "Every pulse blows gummies backwards", fn: (s) => { s.push = 12; s.slow = 0.24; } },
+              { name: "Icicle Rain", desc: () => "Hits 60% harder, and every pulse also drops 4 icicles on random gummies for 3 times damage", fn: (s) => { s.dmg *= 1.6; s.icicles = 4; } },
+              { name: "Polar Vortex", desc: () => "A giant storm: reaches much further, pulses twice as fast, blows gummies back so hard they can hardly move forward, and rains 8 icicles", fn: (s) => { s.range *= 1.5; s.rate *= 0.5; s.push = 25; s.dmg *= 2; s.icicles = 8; s.slow = 0.12; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -2857,6 +2873,7 @@
           s.dmg = b.dmg * FUSE_BUFF;
           if (t.type === "gatling") s.pierce = 2;
           if (t.type === "iceshooter") ((s.pierce = 2), (s.slow = 0.45));
+          if (t.type === "blizzard") s.slow = 0.4;
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
         }
@@ -3857,7 +3874,6 @@
           if (BAKE_UP[t.type]) bakeStats(t, s, b, L); // the Bakery fusions have their own upgrades
           if (CUSTOM_UP[t.type]) customStats(t, s, b, L); // these fusions have their own upgrades
           if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
-          if (t.type === "blizzard") s.slow = [0.4, 0.32, 0.24, 0.16][L];
           if (t.type === "thunder") s.chains = 5 + 2 * L;
           if (t.type === "bomber") s.splash = 100 * (1 + 0.15 * L);
           if (t.type === "laser") s.pierce = 6 + 2 * L;
@@ -3883,7 +3899,6 @@
             if (t.type === "prismoven") { s.dmg *= 3; s.chains = 99; s.prism = 8; s.slow = 0.6; s.burn = s.dmg * 0.5; }
             if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
             if (t.type === "plasma") { s.dmg *= 3; s.chains = 14; s.slow = 0.3; }
-            if (t.type === "blizzard") { s.dmg *= 3; s.slow = 0.08; }
             if (t.type === "frosthose") { s.dmg *= 3; s.slow = 0.15; s.puddleR = 80; s.puddleLife = 9; s.puddleDps = s.dmg * 0.4; s.range = b.range * 1.7; }
             if (t.type === "frostlaser") { s.dmg *= 3; s.beams = 3; s.slow = 0.25; s.stunChance = 0.2; s.shatter = 4.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
@@ -3906,7 +3921,6 @@
             if (t.type === "prismoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 99; s.prism = 5; s.slow = 0.6; }
             if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
             if (t.type === "plasma") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; s.slow = 0.4; }
-            if (t.type === "blizzard") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.12; }
             if (t.type === "frosthose") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.2; s.puddleR = 60; s.puddleLife = 7; }
             if (t.type === "frostlaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 5; s.slow = 0.3; s.stunChance = 0.15; s.shatter = 3.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
@@ -5323,6 +5337,16 @@
           if (G.pud.length > 90) G.pud.shift();
           G.pud.push({ x, y, r: sn.r, life: sn.time, max: sn.time, snow: sn, slow: sn.slow, dps: 0, acc: 0 });
         }
+        // Permafrost: icy ground that keeps slowing gummies (it never turns into lava)
+        function addIce(x, y, ice) {
+          const old = G.pud.find((p) => p.ice && Math.hypot(p.x - x, p.y - y) < p.r * 0.6);
+          if (old) {
+            old.life = old.max = ice.time;
+            return;
+          }
+          if (G.pud.length > 90) G.pud.shift();
+          G.pud.push({ x, y, r: ice.r, life: ice.time, max: ice.time, ice: true, slow: ice.slow, dps: 0, acc: 0 });
+        }
         function puddleTick(dt) {
           for (const p of G.pud) {
             p.life -= dt;
@@ -5330,7 +5354,7 @@
             const tick = p.acc >= 0.25;
             for (const e of G.en) {
               if (e.dead || Math.hypot(e.x - p.x, e.y - p.y) > p.r + ET[e.type].r) continue;
-              if (p.snow) chill(e, p.slow);
+              if (p.snow || p.ice) chill(e, p.slow);
               else wet(e, p.slow);
               if (p.dps && tick) hit(e, p.dps * p.acc);
             }
@@ -5341,6 +5365,23 @@
         }
         function drawPuddles() {
           for (const p of G.pud) {
+            if (p.ice) {
+              cx.globalAlpha = 0.5 * Math.min(1, p.life / 1.2);
+              cx.fillStyle = "#cdeeff";
+              cx.beginPath();
+              cx.ellipse(p.x, p.y, p.r, p.r * 0.62, 0, 0, 7);
+              cx.fill();
+              cx.globalAlpha = 0.8 * Math.min(1, p.life / 1.2);
+              cx.strokeStyle = "#ffffff";
+              cx.lineWidth = 1.5;
+              cx.beginPath();
+              cx.moveTo(p.x - p.r * 0.5, p.y);
+              cx.lineTo(p.x + p.r * 0.3, p.y - p.r * 0.25);
+              cx.moveTo(p.x - p.r * 0.2, p.y + p.r * 0.2);
+              cx.lineTo(p.x + p.r * 0.5, p.y + p.r * 0.05);
+              cx.stroke();
+              continue;
+            }
             if (p.snow) {
               // white snow that glows orange as it gets ready to turn into lava
               const m = Math.max(0, (1 - p.life / p.max - 0.6) / 0.4);
@@ -6390,6 +6431,23 @@
                   });
               }
             }
+            // Whiteout: every so often the whole map freezes solid for a moment
+            if (s.whiteout && G.running && G.en.length) {
+              t.wcd = (t.wcd === undefined ? s.whiteout * 0.5 : t.wcd) - dt;
+              if (t.wcd <= 0) {
+                t.wcd = s.whiteout;
+                for (const o of G.en) {
+                  if (o.dead) continue;
+                  if (power(o, "noslow")) {
+                    o.slowT = 3; // bosses cannot be frozen, but they crawl
+                    o.slowF = 0.25;
+                  } else o.stunT = Math.max(o.stunT || 0, s.whiteoutTime);
+                }
+                G.fx.push({ k: "big", s: "❄️ WHITEOUT!", life: 1.2, max: 1.2 });
+                G.fx.push({ k: "ring", x: t.x, y: t.y, r: 600, c: "220,245,255", life: 0.8, max: 0.8 });
+                snd(300, 0.5, "sine", 0.1, 0.4);
+              }
+            }
             // Hot 'n Cold Kingdom and Blizzard Barrage: volleys that reach gummies anywhere on the map
             if ((s.kingdom || s.blizzard) && G.en.length) {
               t.vcd = (t.vcd || 0) - dt;
@@ -6566,7 +6624,31 @@
                   iceBlock(e);
                 }
                 ignite(e, s.burn);
-                hit(e, s.dmg);
+                hit(e, s.dmg * (s.shatter && e.stunT > 0 ? s.shatter : 1)); // frozen gummies shatter
+                if (s.push && !power(e, "noslow")) {
+                  e.d = Math.max(0, e.d - s.push * (ET[e.type].boss ? 0.4 : 1)); // blown backwards (bosses are heavy)
+                  [e.x, e.y] = posAt(e.d);
+                }
+                if (s.frost && !e.dead && !power(e, "noslow")) {
+                  // frost marks: enough of them freeze the gummy solid
+                  e.frost = (e.frost || 0) + 1;
+                  if (e.frost >= s.frost && !(e.stunCd > 0)) {
+                    e.frost = 0;
+                    e.stunT = s.freeze;
+                    e.stunCd = s.freeze + 1;
+                    G.fx.push({ k: "txt", x: e.x, y: e.y - 22, s: "🥶 FROZEN", life: 0.7, max: 0.7 });
+                  }
+                }
+                if (s.ice) addIce(e.x, e.y, s.ice);
+              }
+              if (s.icicles) {
+                // icicles drop on random gummies in reach
+                const near = G.en.filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r);
+                for (let i = 0; i < s.icicles && near.length; i++) {
+                  const e = near[Math.floor(Math.random() * near.length)];
+                  hit(e, s.dmg * 3);
+                  G.fx.push({ k: "zap", c: "#bfe9ff", x1: e.x + (Math.random() - 0.5) * 30, y1: e.y - 90, x2: e.x, y2: e.y, life: 0.25, max: 0.25 });
+                }
               }
               G.fx.push({
                 k: "ring",
