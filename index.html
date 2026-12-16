@@ -3118,6 +3118,22 @@
               { name: "Fork Storm", desc: () => "Flings 40% faster and hits twice as hard, at 16 gummies at once, and every pinned gummy leaves a fork trap", fn: (s) => { s.rate *= 0.6; s.dmg *= 2; s.pulls = 16; s.trap = true; } },
             ],
           },
+          frostmag: {
+            // POWER path: Permafrost. More forks, an anchor, frost that is shared between frozen gummies, and gummies that shatter.
+            power: [
+              { name: "Cold Forks", desc: () => "Hits 30% harder, grabs 12 gummies, and chills them harder", fn: (s) => { s.dmg *= 1.3; s.pulls = 12; s.slow = 0.25; } },
+              { name: "Frozen Anchor", desc: () => "Every fling yanks gummies backwards, and pins them for 1 second", fn: (s) => { s.yank = 80; s.pin = 1; } },
+              { name: "Shared Frost", desc: () => "Damage dealt to one frozen gummy is shared: 25% of it also hits every other frozen gummy (this works for every gadget you own)", fn: (s) => { s.iceLink = 0.25; } },
+              { name: "Permafrost", desc: () => "Hits 2.5 times harder and grabs 20 gummies, frozen for 2 seconds. A frozen gummy that dies shatters, freezing the 4 closest gummies for 1.5 seconds and hurting them", fn: (s) => { s.dmg *= 2.5; s.pulls = 20; s.pin = 2; s.shatterFreeze = s.dmg * 2; } },
+            ],
+            // SPEED path: Flash Freeze. A quick frost, a wide frost, cold snaps, and a flash freeze on every other fling.
+            speed: [
+              { name: "Quick Frost", desc: () => "Flings 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Wide Frost", desc: () => "Reaches 50% further and grabs 14 gummies at once", fn: (s) => { s.range *= 1.5; s.pulls = 14; } },
+              { name: "Cold Snap", desc: () => "Every 5th fling is a FLASH FREEZE: every gummy in reach is pinned for 1.8 seconds", fn: (s) => { s.flash = 5; } },
+              { name: "Flash Freeze", desc: () => "Flings 40% faster and hits twice as hard, grabbing 24 gummies. Every 2nd fling is a flash freeze that pins everything in reach", fn: (s) => { s.rate *= 0.6; s.dmg *= 2; s.pulls = 24; s.flash = 2; s.pin = 1.2; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3142,6 +3158,7 @@
           if (t.type === "thunder") s.chains = 5;
           if (t.type === "vortex") ((s.pulls = 1), (s.steal = 4), (s.vortex = 90));
           if (t.type === "forklauncher") ((s.pulls = 4), (s.steal = 4), (s.pin = 0.7));
+          if (t.type === "frostmag") ((s.pulls = 8), (s.steal = 3), (s.slow = 0.35), (s.pin = 0.5));
           if (t.type === "frosthose") ((s.soak = true), (s.slow = 0.55), (s.puddleR = 30), (s.puddleLife = 4));
           if (t.type === "hydrolaser") ((s.heat = 2), (s.color = "#35b8ff"), (s.beams = 1), (s.wet = true), (s.wetBonus = 1.3), (s.slow = 0.75));
           if (t.type === "frostlaser") ((s.heat = 2), (s.color = "#9fe8ff"), (s.beams = 1), (s.slow = 0.7), (s.stunChance = 0.02), (s.shatter = 1.5));
@@ -3808,12 +3825,6 @@
             }
           }
           // TWEAK ME: the Fork Magnet fusions. Each one has its own special trick.
-          if (t.type === "frostmag") {
-            s.pulls = 8 + 2 * L;
-            s.steal = 3 + L;
-            s.slow = 0.35 - 0.05 * L;
-            s.pin = 0.5 + 0.2 * L;
-          }
           if (t.type === "stormmag") {
             s.pulls = 7 + 2 * L;
             s.steal = 4 + L;
@@ -4083,13 +4094,11 @@
             if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
             if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
             if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
-            if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
           }
           if (L >= 4 && t.path === "speed") {
             if (t.type === "megamag") { s.rate = Math.max(0.08, s.rate * 0.35); s.steal = 10; s.yank = 50; }
             if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
             if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
-            if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
           }
           if (L >= 5 && tier5Of(t)) tier5Of(t).stats(s);
           for (const { syn } of synergiesOf(t)) {
@@ -5132,6 +5141,17 @@
           if (G.amp && e.stunT > 0) dmg *= 1 + G.amp; // Freezer Burn: frozen gummies take extra damage from everything
           e.hp -= dmg;
           e.flash = 0.08;
+          if (G.iceLink && e.stunT > 0 && !G.linking) {
+            // Shared Frost: frozen gummies share the damage
+            G.linking = true;
+            for (const o of G.en) {
+              if (o.dead || o === e || !(o.stunT > 0) || o.shieldT > 0) continue;
+              o.hp -= dmg * G.iceLink;
+              o.flash = 0.08;
+              if (o.hp <= 0) kill(o);
+            }
+            G.linking = false;
+          }
           if (e.hp <= 0) kill(e);
         }
         function chill(e, slow) {
@@ -5164,6 +5184,22 @@
           if (e.dead) return;
           e.dead = true;
           if (G.cornKill) cornShaker(e);
+          if (G.shatterFreeze && e.stunT > 0 && (G.sfDepth || 0) < 6) {
+            // Permafrost: a frozen gummy shatters and freezes the gummies around it
+            const sf = G.shatterFreeze;
+            G.sfDepth = (G.sfDepth || 0) + 1;
+            G.fx.push({ k: "ring", x: e.x, y: e.y, r: 120, c: "190,230,255", life: 0.35, max: 0.35 });
+            G.en
+              .filter((o) => !o.dead && o !== e)
+              .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))
+              .slice(0, 4)
+              .forEach((o) => {
+                if (Math.hypot(o.x - e.x, o.y - e.y) > 180) return;
+                if (!power(o, "noslow")) o.stunT = Math.max(o.stunT || 0, 1.5);
+                hit(o, sf);
+              });
+            G.sfDepth--;
+          }
           if (G.forkLoot && e.stunT > 0 && ET[e.type].bounty) {
             // Giant Pitchfork: a pinned gummy pays double coins
             const extra = Math.round(ET[e.type].bounty * moneyMult() * (MAPS[mapKey].coins || 1));
@@ -6973,6 +7009,8 @@
           G.thawBurst = Math.max(0, ...stats.map(([, s]) => s.thawBurst || 0));
           G.conduct = Math.max(0, ...stats.map(([, s]) => s.conduct || 0));
           G.forkLoot = stats.some(([, s]) => s.forkLoot);
+          G.iceLink = Math.max(0, ...stats.map(([, s]) => s.iceLink || 0));
+          G.shatterFreeze = Math.max(0, ...stats.map(([, s]) => s.shatterFreeze || 0));
           G.shatterPt = Math.max(0, ...stats.map(([, s]) => s.shatterPt || 0));
           G.chainFreeze = stats.some(([, s]) => s.chainFreeze);
           G.backdraft = Math.max(0, ...stats.map(([, s]) => s.backdraft || 0));
@@ -7863,6 +7901,16 @@
                   G.pr.push({ k: "pel", kind: "metal", x: t.x, y: t.y, ang: a, rot: a, pierce: 4, dmg: s.shardDmg, stun: s.shardStun, burn: s.hot ? s.burn : 0, hits: new Set(), life: 0.7 });
                 }
                 G.shake = Math.max(G.shake, 0.08);
+              }
+              if (s.flash) {
+                // Flash Freeze: every so many flings, everything in reach is pinned
+                t.fcnt = (t.fcnt || 0) + 1;
+                if (t.fcnt % s.flash === 0) {
+                  G.fx.push({ k: "big", s: "🧊 FLASH FREEZE!", life: 0.8, max: 0.8 });
+                  G.fx.push({ k: "ring", x: t.x, y: t.y, r: s.range, c: "150,215,255", life: 0.5, max: 0.5 });
+                  for (const e of G.en)
+                    if (!e.dead && !power(e, "noslow") && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r) e.stunT = Math.max(e.stunT || 0, 1.8);
+                }
               }
               snd(700, 0.1, "triangle", 0.04, 0.5);
             }
