@@ -3006,6 +3006,22 @@
               { name: "Rainbow Blaster", desc: () => "Flashes twice as fast, and fires a beam at EVERY gummy in range", fn: (s) => { s.rate *= 0.5; s.chains = 99; } },
             ],
           },
+          frostlaser: {
+            // POWER path: Absolute Zero. Two beams, cold that spreads, gummies that shatter, and a beam that freezes its target solid.
+            power: [
+              { name: "Deep Chill", desc: () => "Two beams at once, 30% more damage, heats up to 3 times harder, slows gummies a lot and sometimes freezes them", fn: (s) => { s.beams = 2; s.dmg *= 1.3; s.heat = 3; s.slow = 0.5; s.stunChance = 0.05; } },
+              { name: "Cold Spread", desc: () => "Frozen gummies take 2.5 times beam damage, and cold spreads: gummies next to a slowed gummy get slowed too (this works for every gadget you own)", fn: (s) => { s.shatter = 2.5; s.coldSpread = 70; } },
+              { name: "Shatter Point", desc: () => "Frozen gummies with under 30% health SHATTER instantly (this works for every gadget you own)", fn: (s) => { s.shatterPt = 0.3; s.stunChance = 0.1; } },
+              { name: "Frostbite Ray", desc: () => "Hits 2.5 times harder with 3 beams and reaches 50% further. The gummy at the front is frozen solid for as long as a beam stays on it (bosses just crawl)", fn: (s) => { s.dmg *= 2.5; s.beams = 3; s.range *= 1.5; s.lockFreeze = true; } },
+            ],
+            // SPEED path: Aurora. Three beams, a spinning frost snowflake, freezes that chain, and the Aurora Beam.
+            speed: [
+              { name: "Triple Beam", desc: () => "Three beams at once, and 20% more damage", fn: (s) => { s.beams = 3; s.dmg *= 1.2; s.slow = 0.55; } },
+              { name: "Frost Spin", desc: () => "Instead of aimed beams, 6 frost beams spin around in every direction, and hit 50% harder", fn: (s) => { s.directions = 6; s.bounces = 0; s.dmg *= 1.5; } },
+              { name: "Chain Freeze", desc: () => "When a gummy freezes solid, the cold jumps to the closest gummy and freezes it for 1 second too (this works for every gadget you own)", fn: (s) => { s.chainFreeze = true; s.stunChance = 0.1; } },
+              { name: "Aurora Beam", desc: () => "12 spinning aurora beams in every direction, hitting 50% harder, slowing gummies to a crawl and freezing them more often", fn: (s) => { s.directions = 12; s.dmg *= 1.5; s.slow = 0.3; s.stunChance = 0.15; s.color2 = "#ffffff"; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3026,6 +3042,7 @@
           if (t.type === "lasertoaster") ((s.splash = 60), (s.rays = 2), (s.rayLen = 120), (s.rayDmg = 0.3));
           if (t.type === "lasershaker") ((s.color = "#ff2b4e"), (s.heat = 2), (s.pierce = 4));
           if (t.type === "prismoven") ((s.chains = 3), (s.prism = 3));
+          if (t.type === "frostlaser") ((s.heat = 2), (s.color = "#9fe8ff"), (s.beams = 1), (s.slow = 0.7), (s.stunChance = 0.02), (s.shatter = 1.5));
           if (t.type === "steamoven") ((s.soak = true), (s.splash = 70), (s.burn = s.dmg * 0.5), (s.steam = 2), (s.slow = 0.7), (s.puddleR = 28), (s.puddleLife = 4));
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
@@ -3920,15 +3937,6 @@
           // TWEAK ME: Laser Shaker. heat = how many times stronger a shot gets when it stays on one gummy.
           // TWEAK ME: Prism Oven. chains = how many gummies get a beam. prism = how many times stronger the beam on the front gummy is.
           // TWEAK ME: Frost Laser. stunChance = how often a beam freezes a gummy solid. shatter = how many times more damage a frozen gummy takes.
-          if (t.type === "frostlaser") {
-            s.heat = 2;
-            s.color = "#9fe8ff";
-            s.beams = [1, 2, 2, 3][L];
-            s.slow = [0.7, 0.55, 0.45, 0.35][L];
-            s.stunChance = [0.02, 0.04, 0.06, 0.1][L];
-            s.shatter = [1.5, 1.8, 2.2, 3][L];
-            if (L >= 3) s.range = b.range * 1.5; // absolute zero
-          }
           // TWEAK ME: Laser Toaster. rays = how many lasers shoot out of every crash. rayLen = how long they are. rayDmg = their damage compared to the toast.
           // TWEAK ME: God of Thunder. range grows each level and covers the whole map at level 4. bolts = sky bolts per attack.
           if (t.type === "godthunder") {
@@ -4014,7 +4022,6 @@
             if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
             if (t.type === "plasma") { s.dmg *= 3; s.chains = 14; s.slow = 0.3; }
             if (t.type === "frosthose") { s.dmg *= 3; s.slow = 0.15; s.puddleR = 80; s.puddleLife = 9; s.puddleDps = s.dmg * 0.4; s.range = b.range * 1.7; }
-            if (t.type === "frostlaser") { s.dmg *= 3; s.beams = 3; s.slow = 0.25; s.stunChance = 0.2; s.shatter = 4.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
           }
@@ -4027,7 +4034,6 @@
             if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
             if (t.type === "plasma") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; s.slow = 0.4; }
             if (t.type === "frosthose") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.2; s.puddleR = 60; s.puddleLife = 7; }
-            if (t.type === "frostlaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 5; s.slow = 0.3; s.stunChance = 0.15; s.shatter = 3.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
           }
@@ -6418,7 +6424,7 @@
             const struck = new Set();
             for (let i = 0; i < s.directions; i++) {
               const lines = laserPath(t.x, t.y, t.spin + (i * 6.283) / s.directions, s.bounces);
-              for (const e of shoot(lines, 99, 3, i % 2 ? "#ff2b4e" : "#ff4fd8")) struck.add(e);
+              for (const e of shoot(lines, 99, 3, s.color2 ? (i % 2 ? s.color2 : s.color) : i % 2 ? "#ff2b4e" : "#ff4fd8")) struck.add(e);
             }
             for (const e of struck) laserHit(e, s, s.dmg);
           } else if (s.bounces) {
@@ -6554,6 +6560,37 @@
             if (e.windT > 0) e.windT -= dt;
             if (e.freezeCd > 0) e.freezeCd -= dt;
             if (e.stkT > 0) e.stkT -= dt;
+            if (G.shatterPt && e.stunT > 0 && e.hp < e.max * G.shatterPt && !ET[e.type].boss) {
+              // Shatter Point: a frozen gummy that is nearly dead shatters
+              G.fx.push({ k: "txt", x: e.x, y: e.y - 22, s: "💎 SHATTER!", life: 0.7, max: 0.7 });
+              kill(e);
+              continue;
+            }
+            if (G.coldSpread && e.slowT > 0) {
+              // Cold Spread: slowed gummies slow the gummies next to them
+              e.csCd = (e.csCd || 0) - dt;
+              if (e.csCd <= 0) {
+                e.csCd = 0.5;
+                for (const o of G.en) if (!o.dead && o !== e && !(o.slowT > 0) && Math.hypot(o.x - e.x, o.y - e.y) <= G.coldSpread + ET[o.type].r) chill(o, Math.min(0.8, e.slowF || 0.7));
+              }
+            }
+            if (G.chainFreeze && e.stunT > 0 && !(e.cfCd > 0)) {
+              // Chain Freeze: the cold jumps to the closest gummy
+              e.cfCd = 3;
+              let best = null,
+                bd = 130;
+              for (const o of G.en) {
+                const d = Math.hypot(o.x - e.x, o.y - e.y);
+                if (!o.dead && o !== e && !(o.stunT > 0) && !power(o, "noslow") && d < bd) {
+                  bd = d;
+                  best = o;
+                }
+              }
+              if (best) {
+                best.stunT = Math.max(best.stunT || 0, 1);
+                G.fx.push({ k: "zap", c: "#bfe9ff", x1: e.x, y1: e.y, x2: best.x, y2: best.y, life: 0.3, max: 0.3 });
+              }
+            } else if (e.cfCd > 0) e.cfCd -= dt;
             if (G.boil && e.wetT > 0 && !(e.shieldT > 0)) {
               e.hp -= G.boil * dt; // Boiling Point: soaked gummies boil
               if (e.hp <= 0) {
@@ -6689,6 +6726,9 @@
           G.spread = Math.max(0, ...stats.map(([, s]) => s.spread || 0));
           G.wetAmp = Math.max(0, ...stats.map(([, s]) => s.wetAmp || 0));
           G.boil = Math.max(0, ...stats.map(([, s]) => s.boil || 0));
+          G.coldSpread = Math.max(0, ...stats.map(([, s]) => s.coldSpread || 0));
+          G.shatterPt = Math.max(0, ...stats.map(([, s]) => s.shatterPt || 0));
+          G.chainFreeze = stats.some(([, s]) => s.chainFreeze);
           G.backdraft = Math.max(0, ...stats.map(([, s]) => s.backdraft || 0));
           for (const o of G.tw) if (o.parts) odyTick(o, dt);
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
@@ -6775,6 +6815,16 @@
                     hits: new Set(),
                     life: 1,
                   });
+              }
+            }
+            // Frostbite Ray: the gummy the beam is on stays frozen solid
+            if (s.lockFreeze && t.lock) {
+              const locked = G.en.find((o) => o.id === t.lock && !o.dead);
+              if (locked && Math.hypot(locked.x - t.x, locked.y - t.y) <= s.range + ET[locked.type].r) {
+                if (power(locked, "noslow")) {
+                  locked.slowT = 0.4;
+                  locked.slowF = 0.15;
+                } else locked.stunT = Math.max(locked.stunT || 0, 0.3);
               }
             }
             // Supernova: a huge flash that hits every gummy on the map and blows them backwards
