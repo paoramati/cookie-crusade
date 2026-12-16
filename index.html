@@ -13373,8 +13373,8 @@
           const names = Object.keys(COMBO_HELP);
           openPage(
             "📖 Combo book",
-            "<p><b>" + names.filter((n) => got[n]).length + " of " + names.length + " found.</b> Put gadgets together to find new combos!</p>" +
-              names.map((n) => (got[n] ? '<div class="bprow">✅ <div><b>' + n + "</b><small>" + COMBO_HELP[n] + " (x" + got[n] + ")</small></div></div>" : '<div class="bprow locked">❓ <div><b>???</b><small>not found yet</small></div></div>')).join(""),
+            "<p><b>" + names.filter((n) => got[n]).length + " of " + names.length + " found.</b> Every combo is listed here, so you can plan ahead. The ✅ ones you have already made!</p>" +
+              names.map((n) => (got[n] ? '<div class="bprow">✅ <div><b>' + n + "</b><small>" + COMBO_HELP[n] + " (x" + got[n] + ")</small></div></div>" : '<div class="bprow">⬜ <div><b>' + n + "</b><small>" + COMBO_HELP[n] + "</small></div></div>")).join(""),
           );
         });
         // The Gummy pedia: every gummy, filled in the first time you meet it.
