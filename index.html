@@ -3019,7 +3019,7 @@
               { name: "Triple Beam", desc: () => "Three beams at once, and 20% more damage", fn: (s) => { s.beams = 3; s.dmg *= 1.2; s.slow = 0.55; } },
               { name: "Frost Spin", desc: () => "Instead of aimed beams, 6 frost beams spin around in every direction, and hit 50% harder", fn: (s) => { s.directions = 6; s.bounces = 0; s.dmg *= 1.5; } },
               { name: "Chain Freeze", desc: () => "When a gummy freezes solid, the cold jumps to the closest gummy and freezes it for 1 second too (this works for every gadget you own)", fn: (s) => { s.chainFreeze = true; s.stunChance = 0.1; } },
-              { name: "Aurora Beam", desc: () => "12 spinning aurora beams in every direction, hitting 50% harder, slowing gummies to a crawl and freezing them more often", fn: (s) => { s.directions = 12; s.dmg *= 1.5; s.slow = 0.3; s.stunChance = 0.15; s.color2 = "#ffffff"; } },
+              { name: "Aurora Beam", desc: () => "12 spinning aurora beams in every direction, hitting 50% harder, slowing gummies to a crawl and freezing them more often", fn: (s) => { s.directions = 12; s.dmg *= 1.5; s.slow = 0.3; s.stunChance = 0.1; s.color2 = "#ffffff"; } },
             ],
           },
         };
@@ -6576,7 +6576,7 @@
             }
             if (G.chainFreeze && e.stunT > 0 && !(e.cfCd > 0)) {
               // Chain Freeze: the cold jumps to the closest gummy
-              e.cfCd = 3;
+              e.cfCd = 5;
               let best = null,
                 bd = 130;
               for (const o of G.en) {
