@@ -2894,6 +2894,22 @@
               { name: "Cube Machine", desc: () => "Throws cubes twice as fast, three at once", fn: (s) => { s.rate *= 0.5; s.catapults = 3; } },
             ],
           },
+          megatoast: {
+            // POWER path: Stack Attack. Crumbs that hurt, toast that stacks up, a toaster that warms up, and a sky full of toast.
+            power: [
+              { name: "Crumb Trail", desc: () => "Every slice leaves crumbs on the ground for 4 seconds that hurt any gummy standing in them", fn: (s) => { s.crumbs = { r: 45, time: 4, dps: s.dmg * 1.2 }; } },
+              { name: "Toast Stack", desc: () => "Every slice that hits the same gummy stacks up: +20% damage for each slice, up to 5 stacks", fn: (s) => { s.stack = 0.2; s.dmg *= 1.2; } },
+              { name: "Warm Up", desc: () => "The longer it keeps firing, the faster it gets, up to 3 times faster", fn: (s) => { s.warm = 3; s.splash *= 1.2; } },
+              { name: "Bread Apocalypse", desc: () => "Hits twice as hard, and every 7 seconds 18 slices of toast rain down on gummies anywhere on the map", fn: (s) => { s.dmg *= 2; s.rainToast = 7; s.crumbs = { ...s.crumbs, dps: s.dmg * 1.2 }; } },
+            ],
+            // SPEED path: Skipping Toast. Fast pops, toast that skips along the track, lucky golden slices that pay coins, and a blizzard of toast.
+            speed: [
+              { name: "Quick Pop", desc: () => "Pops toast 40% faster and reaches 20% further", fn: (s) => { s.rate *= 0.6; s.range *= 1.2; } },
+              { name: "Skipping Toast", desc: () => "After landing, the toast skips 2 more times along the track towards the cookie jar", fn: (s) => { s.skip = 2; } },
+              { name: "Lucky Slice", desc: () => "1 slice in 6 is GOLDEN: it hits 5 times harder and pays $3", fn: (s) => { s.golden = 0.17; s.dmg *= 1.2; } },
+              { name: "Toast Blizzard", desc: () => "Pops toast 2.5 times faster, 1 slice in 3 is golden, and every slice skips 3 times", fn: (s) => { s.rate *= 0.4; s.golden = 0.34; s.skip = 3; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -2908,6 +2924,7 @@
           if (t.type === "blizzard") s.slow = 0.4;
           if (t.type === "bomber") s.splash = 100;
           if (t.type === "icecube") ((s.splash = 75), (s.stun = 1.2));
+          if (t.type === "megatoast") s.splash = 85;
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
         }
@@ -3907,7 +3924,6 @@
           }
           if (BAKE_UP[t.type]) bakeStats(t, s, b, L); // the Bakery fusions have their own upgrades
           if (CUSTOM_UP[t.type]) customStats(t, s, b, L); // these fusions have their own upgrades
-          if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
           if (t.type === "thunder") s.chains = 5 + 2 * L;
           if (t.type === "laser") s.pierce = 6 + 2 * L;
           if (t.type === "plasma") {
@@ -3932,7 +3948,6 @@
             if (t.type === "frostlaser") { s.dmg *= 3; s.beams = 3; s.slow = 0.25; s.stunChance = 0.2; s.shatter = 4.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
             if (t.type === "fire") { s.dmg *= 3; s.splash = 190; s.burn = s.dmg * 0.4; }
-            if (t.type === "megatoast") { s.dmg *= 3; s.splash = 220; s.burn = s.dmg * 0.3; }
             if (t.type === "steamoven") { s.dmg *= 3; s.splash = 200; s.steam = 6; s.burn = s.dmg * 0.5; }
             if (t.type === "lasertoaster") { s.dmg *= 3; s.rays = 10; s.rayLen = 260; s.splash = 150; s.burn = s.dmg * 0.4; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
@@ -3952,7 +3967,6 @@
             if (t.type === "frostlaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 5; s.slow = 0.3; s.stunChance = 0.15; s.shatter = 3.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
             if (t.type === "fire") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 120; s.burn = s.dmg; }
-            if (t.type === "megatoast") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 140; s.range *= 1.2; }
             if (t.type === "steamoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.steam = 5; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "lasertoaster") { s.rate = Math.max(0.08, s.rate * 0.35); s.rays = 8; s.rayLen = 200; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
@@ -5418,6 +5432,43 @@
               });
           }
         }
+        // Mega Toaster: crumbs on the ground that hurt, and toast that skips along the track
+        function addCrumbs(x, y, cr) {
+          const old = G.pud.find((p) => p.crumb && Math.hypot(p.x - x, p.y - y) < p.r * 0.6);
+          if (old) {
+            old.life = old.max = cr.time;
+            old.dps = Math.max(old.dps, cr.dps);
+            return;
+          }
+          if (G.pud.length > 90) G.pud.shift();
+          G.pud.push({ x, y, r: cr.r, life: cr.time, max: cr.time, crumb: true, slow: 1, dps: cr.dps, acc: 0 });
+        }
+        function pathD(x, y) {
+          let best = 0,
+            bd = 1e9;
+          for (let d = 0; d <= PLEN; d += 10) {
+            const [px, py] = posAt(d),
+              q = Math.hypot(px - x, py - y);
+            if (q < bd) {
+              bd = q;
+              best = d;
+            }
+          }
+          return best;
+        }
+        function toastLand(p, s) {
+          if (s.crumbs) addCrumbs(p.tx, p.ty, s.crumbs);
+          if (s.skip) {
+            const d0 = pathD(p.tx, p.ty);
+            for (let i = 1; i <= s.skip; i++)
+              after(i * 0.22, () => {
+                const [x, y] = posAt(Math.min(PLEN, d0 + i * 110));
+                G.fx.push({ k: "ring", x, y, r: p.splash * 0.7, c: "246,170,60", life: 0.25, max: 0.25 });
+                for (const e of G.en) if (!e.dead && Math.hypot(e.x - x, e.y - y) <= p.splash * 0.7 + ET[e.type].r) hit(e, p.dmg * 0.5);
+                snd(160, 0.06, "square", 0.03, 0.5);
+              });
+          }
+        }
         function addSnow(x, y, sn) {
           if (G.pud.some((p) => p.snow && Math.hypot(p.x - x, p.y - y) < p.r * 0.6)) return;
           if (G.pud.length > 90) G.pud.shift();
@@ -5445,7 +5496,7 @@
                 [e.x, e.y] = posAt(e.d);
               }
               if (p.snow || p.ice) chill(e, p.slow);
-              else wet(e, p.slow);
+              else if (!p.crumb) wet(e, p.slow);
               if (p.dps && tick) hit(e, p.dps * p.acc);
             }
             if (tick) p.acc = 0;
@@ -5455,6 +5506,20 @@
         }
         function drawPuddles() {
           for (const p of G.pud) {
+            if (p.crumb) {
+              cx.globalAlpha = 0.6 * Math.min(1, p.life / 1);
+              cx.fillStyle = "#c98a44";
+              cx.beginPath();
+              cx.ellipse(p.x, p.y, p.r, p.r * 0.62, 0, 0, 7);
+              cx.fill();
+              cx.fillStyle = "#8a5a22";
+              for (let i = 0; i < 8; i++) {
+                cx.beginPath();
+                cx.arc(p.x + Math.cos(i * 2.1 + p.x) * p.r * 0.7, p.y + Math.sin(i * 1.7 + p.y) * p.r * 0.4, 2.2, 0, 7);
+                cx.fill();
+              }
+              continue;
+            }
             if (p.ice) {
               cx.globalAlpha = 0.5 * Math.min(1, p.life / 1.2);
               cx.fillStyle = "#cdeeff";
@@ -6322,6 +6387,7 @@
             if (e.shockT > 0) e.shockT -= dt;
             if (e.windT > 0) e.windT -= dt;
             if (e.freezeCd > 0) e.freezeCd -= dt;
+            if (e.stkT > 0) e.stkT -= dt;
             if (e.stunT > 0) {
               e.stunT -= dt;
               f = 0;
@@ -6534,6 +6600,22 @@
                   });
               }
             }
+            // Bread Apocalypse: a sky full of toast
+            if (s.rainToast && G.running && G.en.length) {
+              t.rcd = (t.rcd === undefined ? s.rainToast * 0.5 : t.rcd) - dt;
+              if (t.rcd <= 0) {
+                t.rcd = s.rainToast;
+                G.fx.push({ k: "big", s: "🍞 BREAD APOCALYPSE!", life: 1.1, max: 1.1 });
+                for (let i = 0; i < 18; i++)
+                  after(i * 0.08, () => {
+                    const alive = G.en.filter((o) => !o.dead);
+                    if (!alive.length) return;
+                    const o = alive[Math.floor(Math.random() * alive.length)],
+                      bx = o.x + (Math.random() - 0.5) * 50;
+                    G.pr.push({ k: "toast", kind: t.type, sx: bx, sy: o.y - 330, x: bx, y: o.y - 330, tx: o.x, ty: o.y, t: 0, dur: 0.5, dmg: s.dmg * 0.8, splash: s.splash * 0.8, rot: 0 });
+                  });
+              }
+            }
             // Glacier Drop: a giant glacier lands on the biggest crowd of gummies
             if (s.glacier && G.running && G.en.length) {
               t.gcd = (t.gcd === undefined ? s.glacier * 0.5 : t.gcd) - dt;
@@ -6624,7 +6706,13 @@
               const e = firstIn(t.x, t.y, s.range);
               if (!e) continue;
               t.ang = Math.atan2(e.y - t.y, e.x - t.x);
-              t.cd = s.rate;
+              if (s.warm) {
+                // Warm Up: the longer it keeps shooting, the faster it goes
+                if (G.t - (t.lastFire || -9) > 1.5) t.warmT = 0;
+                t.warmT = (t.warmT || 0) + s.rate;
+                t.lastFire = G.t;
+              }
+              t.cd = s.warm ? s.rate / Math.min(s.warm, 1 + t.warmT * 0.25) : s.rate;
               if (base === "pepper" && !(t.type === "pepper" && s.splash)) {
                 // two barrels shoot side by side
                 // staying on one gummy heats the shots up, like the Laser Pointer
@@ -6677,6 +6765,7 @@
                 const [tx, ty] = posAt(
                   e.d + ET[e.type].spd * gummySpeed() * f * dur,
                 );
+                const gold = s.golden && Math.random() < s.golden; // Lucky Slice
                 G.pr.push({
                   k: "toast",
                   kind: s.oven ? "fire" : t.type,
@@ -6710,7 +6799,9 @@
                         ? (p) => bombBlast(p, s)
                         : s.bounceCube || s.rink
                           ? (p) => cubeLand(p, s)
-                          : undefined,
+                          : s.crumbs || s.skip
+                            ? (p) => toastLand(p, s)
+                            : undefined,
                   armorBust: s.armorBust,
                   thaw: s.thaw,
                   lava: s.lava,
@@ -6725,7 +6816,9 @@
                   ty,
                   t: 0,
                   dur,
-                  dmg: s.dmg,
+                  dmg: s.dmg * (gold ? 5 : 1),
+                  gold,
+                  stack: s.stack,
                   splash: s.splash,
                   rot: 0,
                 });
@@ -7058,6 +7151,10 @@
               p.y = p.sy + (p.ty - p.sy) * k - Math.sin(Math.PI * k) * 60;
               if (k >= 1) {
                 p.dead = true;
+                if (p.gold) {
+                  payAll(3 * moneyMult());
+                  G.fx.push({ k: "txt", x: p.tx, y: p.ty - 24, s: "🥇 GOLDEN +$3", life: 0.9, max: 0.9 });
+                }
                 if (p.lava) puddle(p.tx, p.ty, p.lava, 4);
                 if (p.onLand) p.onLand(p);
                 for (const e of G.en)
@@ -7081,7 +7178,14 @@
                       e.burnT = 3;
                       e.burnD = Math.max(p.burn, e.burnD || 0);
                     }
-                    hit(e, p.dmg * (p.armorBust && ET[e.type].armor ? p.armorBust : 1));
+                    let mult = p.armorBust && ET[e.type].armor ? p.armorBust : 1;
+                    if (p.stack) {
+                      // Toast Stack: every slice on the same gummy hits harder
+                      e.stkN = (e.stkT > 0 ? e.stkN : 0) + 1;
+                      e.stkT = 4;
+                      mult *= 1 + p.stack * Math.min(5, e.stkN - 1);
+                    }
+                    hit(e, p.dmg * mult);
                   }
                 G.fx.push({
                   k: "ring",
