@@ -3054,6 +3054,22 @@
               { name: "Sleet Storm", desc: () => "Sprays 40% faster, and every 6 seconds a sleet storm soaks 12 random gummies anywhere on the map, freezes them solid for 1 second, and hurts them", fn: (s) => { s.rate *= 0.6; s.storm2 = 6; } },
             ],
           },
+          plasma: {
+            // POWER path: Star Furnace. Plasma orbs that roll down the track, more coils, bigger orbs, and a giant star.
+            power: [
+              { name: "Plasma Orbs", desc: () => "Every 3 seconds the Zapper launches a plasma orb that rolls down the track towards the cookie jar for 6 seconds, shocking and hurting every gummy it touches", fn: (s) => { s.orbs = [{ every: 3, count: 1, r: 45, dps: s.dmg * 2.5, life: 6 }]; } },
+              { name: "Double Coil", desc: () => "Hits 30% harder and zaps 7 gummies at once, and the orbs hit harder too", fn: (s) => { s.dmg *= 1.3; s.chains = 7; s.orbs[0].dps = s.dmg * 2.5; } },
+              { name: "Star Core", desc: () => "Launches 2 orbs at a time, and the orbs are bigger and last 9 seconds", fn: (s) => { s.orbs[0].count = 2; s.orbs[0].r = 65; s.orbs[0].life = 9; } },
+              { name: "Star Furnace", desc: () => "Hits 2.5 times harder and zaps 10 gummies at once, and every 8 seconds a giant STAR rolls down the track: a huge orb that does massive damage to everything it touches", fn: (s) => { s.dmg *= 2.5; s.chains = 10; s.orbs[0].dps = s.dmg * 2.5; s.orbs.push({ every: 8, count: 1, r: 110, dps: s.dmg * 5, life: 10 }); } },
+            ],
+            // SPEED path: Plasma Storm. A fast coil, a wide field, warp zaps, and zaps that reach the whole map.
+            speed: [
+              { name: "Fast Coil", desc: () => "Zaps 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Wide Field", desc: () => "Reaches 40% further and zaps 8 gummies at once", fn: (s) => { s.range *= 1.4; s.chains = 8; } },
+              { name: "Warp Zap", desc: () => "Every zap has a 6% chance to WARP the gummy 250 steps backwards (not bosses)", fn: (s) => { s.warp = 0.06; } },
+              { name: "Plasma Storm", desc: () => "Zaps 40% faster and hits 50% harder, and the storm reaches the WHOLE MAP: it zaps the 20 gummies closest to the cookie jar from anywhere", fn: (s) => { s.rate *= 0.6; s.dmg *= 1.5; s.range *= 12; s.chains = 20; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3074,6 +3090,7 @@
           if (t.type === "lasertoaster") ((s.splash = 60), (s.rays = 2), (s.rayLen = 120), (s.rayDmg = 0.3));
           if (t.type === "lasershaker") ((s.color = "#ff2b4e"), (s.heat = 2), (s.pierce = 4));
           if (t.type === "prismoven") ((s.chains = 3), (s.prism = 3));
+          if (t.type === "plasma") ((s.chains = 4), (s.slow = 0.5));
           if (t.type === "frosthose") ((s.soak = true), (s.slow = 0.55), (s.puddleR = 30), (s.puddleLife = 4));
           if (t.type === "hydrolaser") ((s.heat = 2), (s.color = "#35b8ff"), (s.beams = 1), (s.wet = true), (s.wetBonus = 1.3), (s.slow = 0.75));
           if (t.type === "frostlaser") ((s.heat = 2), (s.color = "#9fe8ff"), (s.beams = 1), (s.slow = 0.7), (s.stunChance = 0.02), (s.shatter = 1.5));
@@ -4021,10 +4038,6 @@
           if (BAKE_UP[t.type]) bakeStats(t, s, b, L); // the Bakery fusions have their own upgrades
           if (CUSTOM_UP[t.type]) customStats(t, s, b, L); // these fusions have their own upgrades
           if (t.type === "thunder") s.chains = 5 + 2 * L;
-          if (t.type === "plasma") {
-            s.chains = 4 + 2 * L;
-            s.slow = 0.5;
-          }
           // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
           if (L >= 4 && t.path === "power") {
             if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
@@ -4032,7 +4045,6 @@
             if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.dmg *= 3; s.chains = 20; }
             if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
-            if (t.type === "plasma") { s.dmg *= 3; s.chains = 14; s.slow = 0.3; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
           }
@@ -4042,7 +4054,6 @@
             if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; }
             if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
-            if (t.type === "plasma") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; s.slow = 0.4; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
           }
@@ -4192,6 +4203,7 @@
             pr: [],
             fx: [],
             lava: [],
+            orbs: [],
             waste: [],
             wheat: [],
             pud: [],
@@ -5643,6 +5655,54 @@
           if (G.pud.length > 90) G.pud.shift();
           G.pud.push({ x, y, r: ice.r, life: ice.time, max: ice.time, ice: true, slow: ice.slow, dps: 0, acc: 0 });
         }
+        // Plasma Orbs: glowing balls that roll down the track towards the jar and hurt everything they touch
+        function orbTick(dt) {
+          for (const o of G.orbs) {
+            o.life -= dt;
+            o.d += 55 * dt;
+            [o.x, o.y] = posAt(o.d);
+            o.acc += dt;
+            if (o.acc >= 0.2) {
+              for (const e of G.en) {
+                if (e.dead || Math.hypot(e.x - o.x, e.y - o.y) > o.r + ET[e.type].r) continue;
+                e.shockT = 0.6;
+                hit(e, o.dps * o.acc);
+              }
+              o.acc = 0;
+            }
+          }
+          G.orbs = G.orbs.filter((o) => o.life > 0 && o.d < PLEN);
+        }
+        function launchOrb(t, spec) {
+          const d = pathD(t.x, t.y),
+            [x, y] = posAt(d);
+          if (G.orbs.length < 14) G.orbs.push({ d, x, y, r: spec.r, dps: spec.dps, life: spec.life, acc: 0 });
+        }
+        function drawOrbs() {
+          for (const o of G.orbs) {
+            const k = Math.min(1, o.life / 1);
+            cx.globalAlpha = 0.35 * k;
+            cx.fillStyle = "#d58cff";
+            cx.beginPath();
+            cx.arc(o.x, o.y, o.r, 0, 7);
+            cx.fill();
+            cx.globalAlpha = 0.9 * k;
+            cx.fillStyle = "#f3d9ff";
+            cx.beginPath();
+            cx.arc(o.x, o.y, o.r * 0.45 + Math.sin(G.t * 10) * 2, 0, 7);
+            cx.fill();
+            cx.strokeStyle = "#ffffff";
+            cx.lineWidth = 2;
+            for (let i = 0; i < 3; i++) {
+              const a = G.t * 4 + i * 2.1;
+              cx.beginPath();
+              cx.moveTo(o.x, o.y);
+              cx.lineTo(o.x + Math.cos(a) * o.r, o.y + Math.sin(a) * o.r * 0.8);
+              cx.stroke();
+            }
+          }
+          cx.globalAlpha = 1;
+        }
         function puddleTick(dt) {
           for (const p of G.pud) {
             p.life -= dt;
@@ -6764,6 +6824,7 @@
           G.waste = G.waste.filter((w) => w.life > 0);
           farmTick(dt);
           puddleTick(dt);
+          orbTick(dt);
           antarcticaTick(dt);
           for (const l of G.lava) {
             l.life -= dt;
@@ -6873,6 +6934,18 @@
                     life: 1,
                   });
               }
+            }
+            // Plasma Orbs and the giant Star Furnace star
+            if (s.orbs && G.running && G.en.length) {
+              t.orbT = t.orbT || [];
+              s.orbs.forEach((spec, i) => {
+                t.orbT[i] = (t.orbT[i] === undefined ? spec.every * 0.3 : t.orbT[i]) - dt;
+                if (t.orbT[i] <= 0) {
+                  t.orbT[i] = spec.every;
+                  for (let n = 0; n < spec.count; n++) after(n * 0.6, () => launchOrb(t, spec));
+                  if (spec.r >= 100) G.fx.push({ k: "big", s: "⭐ STAR!", life: 1, max: 1 });
+                }
+              });
             }
             // Sleet Storm: sleet on gummies anywhere on the map
             if (s.storm2 && G.running && G.en.length) {
@@ -7481,6 +7554,12 @@
                 if (s.slow) chill(e, s.slow);
                 if (s.fry) e.fried = true;
                 e.shockT = 0.8; // electric!
+                if (s.warp && Math.random() < s.warp && !power(e, "noslow")) {
+                  // Warp Zap: the gummy is flung backwards along the track
+                  e.d = Math.max(0, e.d - 250);
+                  [e.x, e.y] = posAt(e.d);
+                  G.fx.push({ k: "txt", x: e.x, y: e.y - 22, s: "🌀 WARP!", life: 0.7, max: 0.7 });
+                }
                 if (s.spectrum && n < 3) {
                   // Spectrum: a random colour of light for the 3 gummies in front, and the beam is electric, so combos go off
                   const k = Math.floor(Math.random() * 4);
@@ -13400,6 +13479,7 @@
           vfxFloor();
           drawWheat();
           drawPuddles();
+          drawOrbs();
           drawAntarctica();
           for (const w of G.waste) {
             cx.globalAlpha = Math.min(0.75, w.life);
