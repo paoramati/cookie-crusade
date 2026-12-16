@@ -3089,17 +3089,17 @@
           vortex: {
             // POWER path: Supermassive. A heavier pull, gummies pinned in the clump, a crush that grows with the crowd, and a black hole.
             power: [
-              { name: "Heavy Toast", desc: () => "Hits 50% harder, and the sucking circle is much bigger", fn: (s) => { s.dmg *= 1.5; s.vortex = 130; } },
+              { name: "Heavy Toast", desc: () => "Hits 80% harder, and the sucking circle is much bigger", fn: (s) => { s.dmg *= 1.8; s.vortex = 130; } },
               { name: "Event Horizon", desc: () => "Gummies sucked into the clump are pinned in place for a moment", fn: (s) => { s.pin = 0.8; } },
-              { name: "Gravity Crush", desc: () => "The bigger the clump, the harder it crushes: every gummy in the clump adds 15% damage to every hit", fn: (s) => { s.crush = 0.15; } },
-              { name: "Supermassive", desc: () => "Hits twice as hard with an even bigger circle. Every 8 seconds a BLACK HOLE opens on the front gummy for 4 seconds: it drags every gummy near it into one spot and hurts them all", fn: (s) => { s.dmg *= 2; s.vortex = 200; s.blackHole = { every: 8, life: 4, r: 260, dps: s.dmg * 3 }; } },
+              { name: "Gravity Crush", desc: () => "The bigger the clump, the harder it crushes: every gummy in the clump adds 25% damage to every hit", fn: (s) => { s.crush = 0.25; } },
+              { name: "Supermassive", desc: () => "Hits 3 times harder with an even bigger circle. Every 8 seconds a BLACK HOLE opens on the front gummy for 4 seconds: it drags every gummy near it into one spot and hurts them all", fn: (s) => { s.dmg *= 3; s.vortex = 200; s.blackHole = { every: 8, life: 4, r: 260, dps: s.dmg * 3 }; } },
             ],
             // SPEED path: Vortex Barrage. A fast spin, a robbery, shrapnel, and three vortexes at once.
             speed: [
               { name: "Fast Spin", desc: () => "Spins 40% faster", fn: (s) => { s.rate *= 0.6; } },
               { name: "Robbery", desc: () => "Robs about 4 times as many coins from every gummy it grabs", fn: (s) => { s.steal = 15; } },
-              { name: "Shrapnel", desc: () => "The metal the toast sucks up flies out again in 8 directions, hurting everything it hits", fn: (s) => { s.shards = 8; s.shardDmg = s.dmg * 0.5; } },
-              { name: "Vortex Barrage", desc: () => "Spins twice as fast, and opens 3 vortexes at once, on the 3 gummies closest to the cookie jar", fn: (s) => { s.rate *= 0.5; s.pulls = 3; s.multi = 3; s.vortex = 150; } },
+              { name: "Shrapnel", desc: () => "Hits 50% harder, and the metal the toast sucks up flies out again in 8 directions, hurting everything it hits", fn: (s) => { s.dmg *= 1.5; s.shards = 8; s.shardDmg = s.dmg * 0.8; } },
+              { name: "Vortex Barrage", desc: () => "Spins twice as fast and hits 2.5 times harder, and opens 3 vortexes at once, on the 3 gummies closest to the cookie jar", fn: (s) => { s.rate *= 0.5; s.dmg *= 2.5; s.pulls = 3; s.multi = 3; s.vortex = 150; s.shardDmg = s.dmg * 0.8; } },
             ],
           },
         };
