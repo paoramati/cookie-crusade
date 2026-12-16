@@ -3070,6 +3070,22 @@
               { name: "Plasma Storm", desc: () => "Zaps 40% faster and hits 50% harder, and the storm reaches the WHOLE MAP: it zaps the 20 gummies closest to the cookie jar from anywhere", fn: (s) => { s.rate *= 0.6; s.dmg *= 1.5; s.range *= 12; s.chains = 20; } },
             ],
           },
+          thunder: {
+            // POWER path: Thor's Oven. Lightning that keeps burning, a conductor that boosts every Microwave, a thunderclap, and a chain of exploding gummies.
+            power: [
+              { name: "Electrocute", desc: () => "Zapped gummies keep taking electric damage for 3 more seconds", fn: (s) => { s.zapDot = 0.6; } },
+              { name: "Lightning Conductor", desc: () => "Hits 40% harder and zaps 7 gummies. Every Microwave gadget you own zaps 3 more gummies and 20% faster", fn: (s) => { s.dmg *= 1.4; s.chains = 7; s.conduct = 3; } },
+              { name: "Thunderclap", desc: () => "Hits 50% harder, and a second after each zap a thunderclap shoves the gummies near every target backwards", fn: (s) => { s.dmg *= 1.5; s.clap = true; } },
+              { name: "Thor's Oven", desc: () => "Hits 3.5 times harder and zaps 16 gummies at once. A gummy killed by lightning explodes into chain lightning that hits 3 more gummies", fn: (s) => { s.dmg *= 3.5; s.chains = 16; s.killChain = true; } },
+            ],
+            // SPEED path: Lightning Overload. A quick charge, a long reach, double bolts, and an overload nova.
+            speed: [
+              { name: "Quick Charge", desc: () => "Zaps 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Storm Reach", desc: () => "Reaches 40% further, zaps 10 gummies at once, and hits 30% harder", fn: (s) => { s.range *= 1.4; s.chains = 10; s.dmg *= 1.3; } },
+              { name: "Double Bolt", desc: () => "Every zap strikes twice, a quarter of a second apart", fn: (s) => { s.twice = true; } },
+              { name: "Lightning Overload", desc: () => "Zaps 40% faster and hits twice as hard, with 20 targets. Every 20th zap is an OVERLOAD: a nova strikes EVERY gummy on the whole map for 4 times damage", fn: (s) => { s.rate *= 0.6; s.dmg *= 2; s.chains = 20; s.overload = 20; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3091,6 +3107,7 @@
           if (t.type === "lasershaker") ((s.color = "#ff2b4e"), (s.heat = 2), (s.pierce = 4));
           if (t.type === "prismoven") ((s.chains = 3), (s.prism = 3));
           if (t.type === "plasma") ((s.chains = 4), (s.slow = 0.5));
+          if (t.type === "thunder") s.chains = 5;
           if (t.type === "frosthose") ((s.soak = true), (s.slow = 0.55), (s.puddleR = 30), (s.puddleLife = 4));
           if (t.type === "hydrolaser") ((s.heat = 2), (s.color = "#35b8ff"), (s.beams = 1), (s.wet = true), (s.wetBonus = 1.3), (s.slow = 0.75));
           if (t.type === "frostlaser") ((s.heat = 2), (s.color = "#9fe8ff"), (s.beams = 1), (s.slow = 0.7), (s.stunChance = 0.02), (s.shatter = 1.5));
@@ -4037,13 +4054,11 @@
           }
           if (BAKE_UP[t.type]) bakeStats(t, s, b, L); // the Bakery fusions have their own upgrades
           if (CUSTOM_UP[t.type]) customStats(t, s, b, L); // these fusions have their own upgrades
-          if (t.type === "thunder") s.chains = 5 + 2 * L;
           // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
           if (L >= 4 && t.path === "power") {
             if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
             if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
             if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
-            if (t.type === "thunder") { s.dmg *= 3; s.chains = 20; }
             if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
@@ -4052,7 +4067,6 @@
             if (t.type === "megamag") { s.rate = Math.max(0.08, s.rate * 0.35); s.steal = 10; s.yank = 50; }
             if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
             if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
-            if (t.type === "thunder") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; }
             if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
@@ -4072,6 +4086,11 @@
             s.rate /= t.boostR;
             if (s.burn) s.burn *= t.boostD;
             if (s.beam) s.beam *= t.boostD;
+          }
+          if (G.conduct && baseOf(t.type) === "micro" && s.chains) {
+            // Lightning Conductor: every Microwave gadget zaps more gummies, faster
+            s.chains += G.conduct;
+            if (s.rate) s.rate *= 0.8;
           }
           if (s.range) s.range *= (MAPS[mapKey].range || 1) * (1 + perk("range"));
           if (s.dmg) s.dmg *= 1 + perk("dmg");
@@ -5125,6 +5144,20 @@
           if (e.dead) return;
           e.dead = true;
           if (G.cornKill) cornShaker(e);
+          if (G.zapChain) {
+            // Thor's Oven: the gummy explodes into chain lightning
+            const zd = G.zapChain;
+            G.zapChain = 0;
+            G.en
+              .filter((o) => !o.dead && o !== e)
+              .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))
+              .slice(0, 3)
+              .forEach((o) => {
+                G.fx.push({ k: "zap", c: "#fff23d", x1: e.x, y1: e.y, x2: o.x, y2: o.y, life: 0.25, max: 0.25 });
+                o.shockT = 0.8;
+                hit(o, zd);
+              });
+          }
           if (G.backdraft && e.burnT > 0 && (G.bdDepth || 0) < 8) {
             // Backdraft: a burning gummy explodes when it pops
             G.bdDepth = (G.bdDepth || 0) + 1;
@@ -6703,6 +6736,14 @@
                 G.fx.push({ k: "zap", c: "#bfe9ff", x1: e.x, y1: e.y, x2: best.x, y2: best.y, life: 0.3, max: 0.3 });
               }
             } else if (e.cfCd > 0) e.cfCd -= dt;
+            if (e.zapT > 0 && !(e.shieldT > 0)) {
+              e.zapT -= dt;
+              e.hp -= e.zapD * dt; // Electrocute
+              if (e.hp <= 0) {
+                kill(e);
+                continue;
+              }
+            }
             if (G.boil && e.wetT > 0 && !(e.shieldT > 0)) {
               e.hp -= G.boil * dt; // Boiling Point: soaked gummies boil
               if (e.hp <= 0) {
@@ -6845,6 +6886,7 @@
           G.freezeTime = Math.max(0, ...stats.map(([, s]) => s.freezeTime || 0));
           G.noFreezeCd = stats.some(([, s]) => s.noFreezeCd);
           G.thawBurst = Math.max(0, ...stats.map(([, s]) => s.thawBurst || 0));
+          G.conduct = Math.max(0, ...stats.map(([, s]) => s.conduct || 0));
           G.shatterPt = Math.max(0, ...stats.map(([, s]) => s.shatterPt || 0));
           G.chainFreeze = stats.some(([, s]) => s.chainFreeze);
           G.backdraft = Math.max(0, ...stats.map(([, s]) => s.backdraft || 0));
@@ -7569,7 +7611,53 @@
                   else poison(e, s.dmg * 0.5, 1.2);
                 }
                 ignite(e, s.burn);
+                if (s.zapDot) {
+                  // Electrocute: the lightning keeps hurting
+                  const before = e.zapT > 0 ? e.zapD || 0 : 0;
+                  e.zapT = 3;
+                  e.zapD = Math.max(before, s.dmg * s.zapDot);
+                }
+                G.zapChain = s.killChain ? s.dmg * 0.6 : 0; // Thor's Oven: a gummy killed by this zap chains on
                 hit(e, (n === 0 && s.prism ? s.dmg * s.prism : s.dmg) * boost);
+                G.zapChain = 0;
+              }
+              if (s.clap)
+                after(1, () => {
+                  // Thunderclap: the sound shoves gummies near every target backwards
+                  for (const e of list) {
+                    G.fx.push({ k: "ring", x: e.x, y: e.y, r: 80, c: "255,242,61", life: 0.3, max: 0.3 });
+                    for (const o of G.en)
+                      if (!o.dead && !power(o, "noslow") && Math.hypot(o.x - e.x, o.y - e.y) <= 80) {
+                        o.d = Math.max(0, o.d - 50 * (ET[o.type].boss ? 0.4 : 1));
+                        [o.x, o.y] = posAt(o.d);
+                      }
+                  }
+                  snd(80, 0.2, "sine", 0.08, 0.3);
+                });
+              if (s.twice)
+                after(0.25, () => {
+                  // Double Bolt: the same targets are struck again
+                  for (const e of list) {
+                    if (e.dead) continue;
+                    G.fx.push({ k: "zap", c: TT[t.type].orb, x1: t.x, y1: t.y - 4, x2: e.x, y2: e.y, life: 0.16, max: 0.16 });
+                    e.shockT = 0.8;
+                    hit(e, s.dmg * 0.7);
+                  }
+                });
+              if (s.overload) {
+                // Lightning Overload: every so many zaps, a nova strikes every gummy on the map
+                t.zapN = (t.zapN || 0) + 1;
+                if (t.zapN >= s.overload) {
+                  t.zapN = 0;
+                  G.fx.push({ k: "big", s: "⚡ OVERLOAD!", life: 1, max: 1 });
+                  G.fx.push({ k: "ring", x: t.x, y: t.y, r: 800, c: "255,242,61", life: 0.7, max: 0.7 });
+                  G.shake = Math.max(G.shake, 0.4);
+                  for (const o of G.en.slice()) {
+                    if (o.dead) continue;
+                    o.shockT = 0.8;
+                    hit(o, s.dmg * 4);
+                  }
+                }
               }
               snd(180, 0.12, "sawtooth", 0.04, 2.5);
             } else if (base === "lasertower") {
