@@ -2249,7 +2249,18 @@
           prismoven: ["Quick flash", "Wide prism", "Beam blur", "Rainbow Blaster"],
           lasertoaster: ["Quick toast", "Long toss", "Toast rave", "Strobe Storm"],
           frostlaser: ["Quick chill", "Long chill", "Deep freeze", "Aurora Beam"],
+          // the Bakery fusions: three upgrades on each path
+          factory: ["Quick belt", "Rush hour", "Cookie Rush"],
+          coincannon: ["Quick load", "Long barrel", "Coin Storm"],
+          donut: ["Quick glaze", "Wide ring", "Donut Storm"],
+          icecream: ["Quick scoop", "Cone blast", "Sundae Storm"],
+          goldzap: ["Quick zap", "Long chain", "Gold Storm"],
+          cakemixer: ["Quick whisk", "Wide bowl", "Batter Storm"],
+          sugarlaser: ["Quick sparkle", "Long beam", "Sugar Storm"],
+          syrupfountain: ["Quick pour", "Wide pool", "Syrup Storm"],
         };
+        // the Bakery's own coin and cookie paths do not exist on a Bakery fusion, so they turn into Power and Speed
+        const BAKERY_FUSIONS = ["factory", "coincannon", "donut", "icecream", "goldzap", "cakemixer", "sugarlaser", "syrupfountain"];
         const pathsOf = (type) =>
           type === "bakery"
             ? PATHS
@@ -9298,7 +9309,7 @@
         ART.prismoven = ART.micro;
         ART.frostlaser = ART.lasertower;
         ART.lasertoaster = ART.toaster;
-        ART.factory = ART.bakery;
+        ART.factory = { ...ART.bakery, power: ART.bakery.coin, speed: ART.bakery.cookie }; // a Factory has Power and Speed paths, drawn like the Bakery's
         ART.coincannon = ART.pepper;
         ART.donut = ART.toaster;
         ART.icecream = ART.freezer;
@@ -12994,8 +13005,13 @@
           menuT = G.sel = t;
           wasPaused = G.paused;
           G.paused = true;
-          drawMenu();
-          menu.showModal();
+          try {
+            drawMenu();
+            menu.showModal();
+          } catch (err) {
+            G.paused = wasPaused; // never leave the game frozen if a menu fails to draw
+            console.error(err);
+          }
         }
         menu.addEventListener("close", () => {
           G.paused = wasPaused;
@@ -13409,7 +13425,7 @@
             a.spent += near.spent + price;
             if (near.lvl > a.lvl) a.path = near.path;
             a.lvl = Math.max(a.lvl, near.lvl);
-            if (TT[a.type].base === "fork") {
+            if (TT[a.type].base === "fork" || BAKERY_FUSIONS.includes(a.type)) {
               if (a.path === "coin") a.path = "power";
               if (a.path === "cookie") a.path = "speed";
               a.lvl = Math.min(a.lvl, MAXL);
