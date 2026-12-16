@@ -3166,6 +3166,22 @@
               { name: "Pulse Hurricane", desc: () => "Pulses twice as fast and hits 3 times harder, and the bigger the clump the harder it crushes: every gummy in reach adds 10% damage to every hit", fn: (s) => { s.rate *= 0.5; s.dmg *= 3; s.crush = 0.1; } },
             ],
           },
+          piggy: {
+            // POWER path: Golden Hog. A fatter piggy, interest, a cookie jar, and jackpots.
+            power: [
+              { name: "Fat Piggy", desc: () => "Hits 30% harder, grabs 6 gummies, and robs $20 from each", fn: (s) => { s.dmg *= 1.3; s.pulls = 6; s.steal = 20; } },
+              { name: "Interest", desc: () => "The piggy saves your money: at the end of every wave it pays 5% interest on your coins (up to $400)", fn: (s) => { s.interest = 0.05; s.interestCap = 400; } },
+              { name: "Cookie Jar", desc: () => "Grabs 8 gummies and robs $28 from each, and saves up cookies faster: 1 cookie for every 8 gummies robbed", fn: (s) => { s.pulls = 8; s.steal = 28; s.cookieEvery = 8; } },
+              { name: "Golden Hog", desc: () => "Hits 3 times harder, grabs 12 gummies and robs $35 from each. Every robbery has a 10% chance to be a JACKPOT worth 15 times as much", fn: (s) => { s.dmg *= 3; s.pulls = 12; s.steal = 35; s.jackpot = 0.1; } },
+            ],
+            // SPEED path: Piggy Bank Heist. A quick snout, a wide snout, a coin frenzy, and a heist of the whole map.
+            speed: [
+              { name: "Quick Snout", desc: () => "Grabs 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Wide Snout", desc: () => "Reaches 50% further, grabs 8 gummies, and robs $20 from each", fn: (s) => { s.range *= 1.5; s.pulls = 8; s.steal = 20; } },
+              { name: "Coin Frenzy", desc: () => "The more gummies robbed in one grab, the more each one pays: every robbery pays 25% more than the one before it", fn: (s) => { s.frenzy = 0.25; } },
+              { name: "Piggy Bank Heist", desc: () => "Grabs 40% faster at 12 gummies, and every 12 seconds the piggy ROBS EVERY GUMMY ON THE WHOLE MAP at once, even ones it has never touched", fn: (s) => { s.rate *= 0.6; s.pulls = 12; s.heist = 12; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3190,6 +3206,7 @@
           if (t.type === "thunder") s.chains = 5;
           if (t.type === "vortex") ((s.pulls = 1), (s.steal = 4), (s.vortex = 90));
           if (t.type === "forklauncher") ((s.pulls = 4), (s.steal = 4), (s.pin = 0.7));
+          if (t.type === "piggy") ((s.pulls = 4), (s.steal = 12), (s.cookieEvery = 20));
           if (t.type === "megamag") ((s.pulls = Infinity), (s.steal = 6), (s.yank = 30));
           if (t.type === "stormmag") ((s.pulls = 7), (s.steal = 4), (s.jump = 0.3));
           if (t.type === "frostmag") ((s.pulls = 8), (s.steal = 3), (s.slow = 0.35), (s.pin = 0.5));
@@ -3199,6 +3216,11 @@
           if (t.type === "steamoven") ((s.soak = true), (s.splash = 70), (s.burn = s.dmg * 0.5), (s.steam = 2), (s.slow = 0.7), (s.puddleR = 28), (s.puddleLife = 4));
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
+          if (s.interest && G) {
+            // Interest: paid at the end of every wave, as a share of your coins
+            s.roundCoins = Math.min(s.interestCap, Math.round((G.coins || 0) * s.interest));
+            s.roundCookies = 0;
+          }
           if (s.overdrive && t.odUntil > G.t) {
             s.rate *= 0.25; // OVERDRIVE
             s.pierce = 99;
@@ -3859,11 +3881,6 @@
             }
           }
           // TWEAK ME: the Fork Magnet fusions. Each one has its own special trick.
-          if (t.type === "piggy") {
-            s.pulls = 4 + L;
-            s.steal = 12 + 4 * L;
-            s.cookieEvery = 20 - 3 * L; // gummies robbed for 1 cookie
-          }
           // TWEAK ME: Radioactive Annihilator upgrades.
           if (t.type === "annihilator") {
             s.range = b.range * (1 + 0.08 * L);
@@ -4115,10 +4132,8 @@
           if (CUSTOM_UP[t.type]) customStats(t, s, b, L); // these fusions have their own upgrades
           // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
           if (L >= 4 && t.path === "power") {
-            if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
           }
           if (L >= 4 && t.path === "speed") {
-            if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
           }
           if (L >= 5 && tier5Of(t)) tier5Of(t).stats(s);
           for (const { syn } of synergiesOf(t)) {
@@ -7178,6 +7193,29 @@
                   });
               }
             }
+            // Piggy Bank Heist: rob every gummy on the map
+            if (s.heist && G.running && G.en.length) {
+              t.hecd = (t.hecd === undefined ? s.heist * 0.5 : t.hecd) - dt;
+              if (t.hecd <= 0) {
+                t.hecd = s.heist;
+                G.fx.push({ k: "big", s: "🐷 HEIST!", life: 1, max: 1 });
+                let robbedN = 0,
+                  total = 0;
+                for (const e of G.en) {
+                  if (e.dead || e.robbed) continue;
+                  e.robbed = true;
+                  robbedN++;
+                  const loot = Math.round(s.steal * moneyMult() * (MAPS[mapKey].coins || 1));
+                  G.coins += loot;
+                  total += loot;
+                  if (s.cookieEvery && (t.robbed = (t.robbed || 0) + 1) >= s.cookieEvery) {
+                    t.robbed = 0;
+                    G.lives++;
+                  }
+                }
+                if (robbedN) G.fx.push({ k: "txt", x: t.x, y: t.y - 40, s: "+$" + total, life: 1.2, max: 1.2 });
+              }
+            }
             // Magnetic Drag: the magnet keeps dragging every gummy in reach backwards
             if (s.drag && G.running)
               for (const e of G.en)
@@ -7975,7 +8013,8 @@
               // Gravity Crush: the bigger the clump, the harder every hit
               const crushMul = s.crush ? 1 + s.crush * Math.max(0, list.length - 1) : 1;
               let from = [t.x, t.y - 8],
-                jumps = 0;
+                jumps = 0,
+                robN = 0;
               for (const e of list) {
                 const wasPinned = e.stunT > 0; // Skewer: already pinned from an earlier fling
                 if (s.magnetize) e.magT = 4; // Magnetized
@@ -7983,8 +8022,10 @@
                 // each gummy can only be robbed once
                 if (!e.robbed) {
                   e.robbed = true;
-                  const loot = Math.round(s.steal * moneyMult() * (MAPS[mapKey].coins || 1));
+                  const jackpot = s.jackpot && Math.random() < s.jackpot; // Golden Hog
+                  const loot = Math.round(s.steal * moneyMult() * (MAPS[mapKey].coins || 1) * (1 + (s.frenzy || 0) * robN++) * (jackpot ? 15 : 1));
                   G.coins += loot;
+                  if (jackpot) G.fx.push({ k: "txt", x: e.x, y: e.y - 36, s: "💰 JACKPOT!", life: 1, max: 1 });
                   if (s.cookieEvery && (t.robbed = (t.robbed || 0) + 1) >= s.cookieEvery) {
                     t.robbed = 0;
                     G.lives++;
