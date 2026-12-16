@@ -2958,6 +2958,22 @@
               { name: "Strobe Storm", desc: () => "Pops toast 70% faster, 2 toasts at once, with 6 lasers each", fn: (s) => { s.rate *= 0.6; s.catapults = 2; s.rays = 6; } },
             ],
           },
+          steamoven: {
+            // POWER path: Steam Explosion. Pressure that builds, gummies that boil, steam vents, and a map-wide explosion.
+            power: [
+              { name: "Pressure Cooker", desc: () => "Hits 20% harder, and pressure builds: every toast that hits a gummy adds one. At 5 pressure the gummy bursts in a cloud of steam for 3 times damage, hurting the gummies next to it too", fn: (s) => { s.dmg *= 1.2; s.pressure = 5; } },
+              { name: "Boiling Point", desc: () => "Soaked gummies slowly boil: they keep taking damage for as long as they stay wet (even from a Hose Tower's water)", fn: (s) => { s.boil = s.dmg * 0.5; } },
+              { name: "Steam Vents", desc: () => "Every crash opens a steam vent for 5 seconds that scalds gummies and blows them backwards", fn: (s) => { s.vent = { r: 50, time: 5, back: 40, dps: s.dmg * 0.5 }; } },
+              { name: "Steam Explosion", desc: () => "Hits twice as hard and shoots 20% faster, and every 8 seconds a giant steam explosion soaks and scalds EVERY gummy on the whole map for 6 times damage", fn: (s) => { s.dmg *= 2; s.rate *= 0.8; s.steamBlast = 8; } },
+            ],
+            // SPEED path: Sauna Storm. Quick toast, soaked gummies that take extra damage, steam that chains, and a hot rain storm.
+            speed: [
+              { name: "Quick Toast", desc: () => "Shoots 40% faster and reaches 20% further", fn: (s) => { s.rate *= 0.6; s.range *= 1.2; } },
+              { name: "Slippery When Wet", desc: () => "Soaked gummies take 40% more damage from EVERY gadget you own", fn: (s) => { s.wetAmp = 0.4; } },
+              { name: "Chain Steam", desc: () => "Steam hits 50% harder, and when a burning gummy blows up in steam the blast jumps to the soaked gummies next to it", fn: (s) => { s.steam *= 1.5; s.chainSteam = true; } },
+              { name: "Sauna Storm", desc: () => "Shoots 40% faster and hits 50% harder, and every 6 seconds a hot rain storm soaks and scalds 12 random gummies anywhere on the map", fn: (s) => { s.rate *= 0.6; s.dmg *= 1.5; s.storm = 6; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -2976,6 +2992,7 @@
           if (t.type === "laser") s.pierce = 6;
           if (t.type === "fire") ((s.splash = 70), (s.burn = s.dmg));
           if (t.type === "lasertoaster") ((s.splash = 60), (s.rays = 2), (s.rayLen = 120), (s.rayDmg = 0.3));
+          if (t.type === "steamoven") ((s.soak = true), (s.splash = 70), (s.burn = s.dmg * 0.5), (s.steam = 2), (s.slow = 0.7), (s.puddleR = 28), (s.puddleLife = 4));
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
           if (s.overdrive && t.odUntil > G.t) {
@@ -3866,16 +3883,6 @@
             if (L >= 3) s.range = b.range * 1.7; // frozen flood
           }
           // TWEAK ME: Steam Oven. steam = how many times its damage the steam blast does. slow = how slow the puddles make gummies.
-          if (t.type === "steamoven") {
-            s.soak = true;
-            s.splash = 70 * (1 + 0.15 * L);
-            s.burn = s.dmg * 0.5;
-            s.steam = [2, 2.5, 3, 4][L];
-            s.slow = [0.7, 0.6, 0.5, 0.4][L];
-            s.puddleR = 28 + 5 * L;
-            s.puddleLife = 4 + L;
-            if (L >= 2) s.puddleDps = s.dmg * 0.3;
-          }
           // TWEAK ME: Laser Shaker. heat = how many times stronger a shot gets when it stays on one gummy.
           if (t.type === "lasershaker") {
             s.color = "#ff2b4e";
@@ -3990,7 +3997,6 @@
             if (t.type === "frosthose") { s.dmg *= 3; s.slow = 0.15; s.puddleR = 80; s.puddleLife = 9; s.puddleDps = s.dmg * 0.4; s.range = b.range * 1.7; }
             if (t.type === "frostlaser") { s.dmg *= 3; s.beams = 3; s.slow = 0.25; s.stunChance = 0.2; s.shatter = 4.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
-            if (t.type === "steamoven") { s.dmg *= 3; s.splash = 200; s.steam = 6; s.burn = s.dmg * 0.5; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
             if (t.type === "lasershaker") { s.dmg *= 3; s.heat = 10; s.pierce = 40; s.burn = s.dmg * 0.5; s.range = b.range * 1.5; s.shots = 2; }
           }
@@ -4006,7 +4012,6 @@
             if (t.type === "frosthose") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.2; s.puddleR = 60; s.puddleLife = 7; }
             if (t.type === "frostlaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 5; s.slow = 0.3; s.stunChance = 0.15; s.shatter = 3.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
-            if (t.type === "steamoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.steam = 5; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
             if (t.type === "lasershaker") { s.rate = Math.max(0.08, s.rate * 0.4); s.shots = 4; s.heat = 6; s.pierce = 30; s.range = b.range * 1.5; }
           }
@@ -5041,6 +5046,7 @@
           if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
           if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
           if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
+          if (G.wetAmp && e.wetT > 0) dmg *= 1 + G.wetAmp; // Slippery When Wet
           if (G.amp && e.stunT > 0) dmg *= 1 + G.amp; // Freezer Burn: frozen gummies take extra damage from everything
           e.hp -= dmg;
           e.flash = 0.08;
@@ -5580,6 +5586,16 @@
             }
           }
         }
+        // Steam Oven: a vent that scalds gummies and blows them backwards
+        function addVent(x, y, vt) {
+          const old = G.pud.find((p) => p.vent && Math.hypot(p.x - x, p.y - y) < p.r * 0.6);
+          if (old) {
+            old.life = old.max = vt.time;
+            return;
+          }
+          if (G.pud.length > 90) G.pud.shift();
+          G.pud.push({ x, y, r: vt.r, life: vt.time, max: vt.time, vent: true, slow: 0.6, back: vt.back, dps: vt.dps, acc: 0 });
+        }
         function addSnow(x, y, sn) {
           if (G.pud.some((p) => p.snow && Math.hypot(p.x - x, p.y - y) < p.r * 0.6)) return;
           if (G.pud.length > 90) G.pud.shift();
@@ -5617,6 +5633,21 @@
         }
         function drawPuddles() {
           for (const p of G.pud) {
+            if (p.vent) {
+              cx.globalAlpha = 0.45 * Math.min(1, p.life / 1);
+              cx.fillStyle = "#f4f8fc";
+              cx.beginPath();
+              cx.ellipse(p.x, p.y, p.r, p.r * 0.62, 0, 0, 7);
+              cx.fill();
+              cx.globalAlpha = 0.6 * Math.min(1, p.life / 1);
+              for (let i = 0; i < 3; i++) {
+                const k = (G.t * 0.9 + i / 3) % 1;
+                cx.beginPath();
+                cx.arc(p.x + (i - 1) * p.r * 0.4, p.y - k * p.r * 1.2, 5 + k * 6, 0, 7);
+                cx.fill();
+              }
+              continue;
+            }
             if (p.crumb) {
               cx.globalAlpha = 0.6 * Math.min(1, p.life / 1);
               cx.fillStyle = "#c98a44";
@@ -6507,6 +6538,13 @@
             if (e.windT > 0) e.windT -= dt;
             if (e.freezeCd > 0) e.freezeCd -= dt;
             if (e.stkT > 0) e.stkT -= dt;
+            if (G.boil && e.wetT > 0 && !(e.shieldT > 0)) {
+              e.hp -= G.boil * dt; // Boiling Point: soaked gummies boil
+              if (e.hp <= 0) {
+                kill(e);
+                continue;
+              }
+            }
             if (e.stunT > 0) {
               e.stunT -= dt;
               f = 0;
@@ -6633,6 +6671,8 @@
             haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
           G.amp = Math.max(0, ...stats.map(([, s]) => s.amp || 0));
           G.spread = Math.max(0, ...stats.map(([, s]) => s.spread || 0));
+          G.wetAmp = Math.max(0, ...stats.map(([, s]) => s.wetAmp || 0));
+          G.boil = Math.max(0, ...stats.map(([, s]) => s.boil || 0));
           G.backdraft = Math.max(0, ...stats.map(([, s]) => s.backdraft || 0));
           for (const o of G.tw) if (o.parts) odyTick(o, dt);
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
@@ -6719,6 +6759,45 @@
                     hits: new Set(),
                     life: 1,
                   });
+              }
+            }
+            // Steam Explosion: a giant blast that soaks and scalds every gummy on the map
+            if (s.steamBlast && G.running && G.en.length) {
+              t.sbcd = (t.sbcd === undefined ? s.steamBlast * 0.5 : t.sbcd) - dt;
+              if (t.sbcd <= 0) {
+                t.sbcd = s.steamBlast;
+                G.fx.push({ k: "big", s: "💥 STEAM EXPLOSION!", life: 1.1, max: 1.1 });
+                G.fx.push({ k: "ring", x: t.x, y: t.y, r: 700, c: "232,248,255", life: 0.7, max: 0.7 });
+                G.shake = Math.max(G.shake, 0.4);
+                for (const o of G.en.slice()) {
+                  if (o.dead) continue;
+                  wet(o, s.slow);
+                  hit(o, s.dmg * 6);
+                }
+              }
+            }
+            // Sauna Storm: hot rain on gummies anywhere on the map
+            if (s.storm && G.running && G.en.length) {
+              t.stcd = (t.stcd === undefined ? s.storm * 0.5 : t.stcd) - dt;
+              if (t.stcd <= 0) {
+                t.stcd = s.storm;
+                G.fx.push({ k: "big", s: "⛈️ SAUNA STORM!", life: 1, max: 1 });
+                const alive = G.en.filter((o) => !o.dead);
+                for (let i = alive.length - 1; i > 0; i--) {
+                  const j = Math.floor(Math.random() * (i + 1));
+                  [alive[i], alive[j]] = [alive[j], alive[i]];
+                }
+                for (const o of alive.slice(0, 12)) {
+                  G.fx.push({ k: "ray", x1: o.x, y1: o.y - 200, x2: o.x, y2: o.y, width: 5, color: "#bfe3ff", life: 0.3, max: 0.3 });
+                  wet(o, s.slow);
+                  if (o.burnT > 0) {
+                    o.burnT = 0;
+                    hit(o, s.dmg * s.steam);
+                    G.fx.push({ k: "txt", x: o.x, y: o.y - 22, s: "💨 STEAM!", life: 0.8, max: 0.8 });
+                  }
+                  hit(o, s.dmg * 2);
+                }
+                snd(180, 0.4, "sine", 0.08, 0.3);
               }
             }
             // Disco Inferno: a disco party on the track in front of the gummies closest to the jar
@@ -6993,6 +7072,7 @@
                   onLand: s.soak
                     ? (p) => {
                         addPuddle(p.tx, p.ty, s);
+                        if (s.vent) addVent(p.tx, p.ty, s.vent);
                         for (const e of G.en) {
                           if (e.dead || Math.hypot(e.x - p.tx, e.y - p.ty) > p.splash + ET[e.type].r) continue;
                           wet(e, s.slow);
@@ -7000,6 +7080,12 @@
                             e.burnT = 0; // the fire goes out in a cloud of steam
                             hit(e, s.dmg * s.steam);
                             G.fx.push({ k: "txt", x: e.x, y: e.y - 22, s: "💨 STEAM!", life: 0.8, max: 0.8 });
+                            if (s.chainSteam)
+                              for (const o of G.en)
+                                if (!o.dead && o !== e && o.wetT > 0 && Math.hypot(o.x - e.x, o.y - e.y) <= 100) {
+                                  hit(o, s.dmg * s.steam * 0.5); // Chain Steam
+                                  G.fx.push({ k: "zap", c: "#e8f8ff", x1: e.x, y1: e.y, x2: o.x, y2: o.y, life: 0.25, max: 0.25 });
+                                }
                           }
                         }
                       }
@@ -7014,6 +7100,8 @@
                             : undefined,
                   armorBust: s.armorBust,
                   thaw: s.thaw,
+                  pressure: s.pressure,
+                  steamMul: s.steam,
                   lava: pizza ? s.dmg * 0.8 : s.lava,
                   stun: s.stun,
                   chance: s.stunChance,
@@ -7413,6 +7501,17 @@
                       mult *= 1 + p.stack * Math.min(5, e.stkN - 1);
                     }
                     hit(e, p.dmg * mult);
+                    if (p.pressure && !e.dead) {
+                      // Pressure Cooker: enough toast and the gummy bursts in steam
+                      e.prs = (e.prs || 0) + 1;
+                      if (e.prs >= p.pressure) {
+                        e.prs = 0;
+                        G.fx.push({ k: "ring", x: e.x, y: e.y, r: 90, c: "232,248,255", life: 0.35, max: 0.35 });
+                        G.fx.push({ k: "txt", x: e.x, y: e.y - 24, s: "💨 PRESSURE!", life: 0.8, max: 0.8 });
+                        hit(e, p.dmg * p.steamMul * 1.5);
+                        for (const o of G.en) if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= 90 + ET[o.type].r) hit(o, p.dmg * p.steamMul * 0.75);
+                      }
+                    }
                   }
                 G.fx.push({
                   k: "ring",
