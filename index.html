@@ -2942,6 +2942,22 @@
               { name: "Flame Fountain", desc: () => "Shoots 30% faster, throws 3 fireballs at once, and the ring of fire burns twice as hard", fn: (s) => { s.rate *= 0.7; s.catapults = 3; s.auraBurn *= 2; } },
             ],
           },
+          lasertoaster: {
+            // POWER path: Disco Inferno. A disco ball that keeps shooting, lasers that hunt, a bass drop, and a disco party.
+            power: [
+              { name: "Disco Ball", desc: () => "Shoots 4 lasers, and every crash leaves a disco ball for 3 seconds that keeps shooting lasers every half second", fn: (s) => { s.rays = 4; s.rayLen = 140; s.disco = true; } },
+              { name: "Spotlight", desc: () => "Hits 30% harder, and the lasers hunt: each one aims at one of the closest gummies instead of shooting randomly", fn: (s) => { s.dmg *= 1.3; s.rays = 5; s.seek = true; } },
+              { name: "Bass Drop", desc: () => "Every 4th toast is a BASS DROP: a shockwave shoves every gummy in a huge circle backwards and stuns them for a moment", fn: (s) => { s.bassDrop = 4; s.rayLen *= 1.2; } },
+              { name: "Disco Inferno", desc: () => "Hits 60% harder and shoots 30% faster, with 8 lasers. Every 8 seconds a DISCO PARTY: 6 disco balls land on the track in front of the gummies closest to the cookie jar and shoot lasers for 4 seconds", fn: (s) => { s.dmg *= 1.6; s.rate *= 0.7; s.rays = 8; s.party = 8; } },
+            ],
+            // SPEED path: Strobe Storm. Faster toast, lasers that split, lasers that spin, and a storm of toast.
+            speed: [
+              { name: "Quick Toast", desc: () => "Pops toast 40% faster, with 4 lasers", fn: (s) => { s.rate *= 0.6; s.rays = 4; } },
+              { name: "Prism Split", desc: () => "Every laser splits in two at its tip", fn: (s) => { s.split = true; } },
+              { name: "Laser Sweep", desc: () => "After a crash the lasers spin around in a full circle, sweeping the ground, with 5 lasers", fn: (s) => { s.sweep = true; s.rays = 5; } },
+              { name: "Strobe Storm", desc: () => "Pops toast 70% faster, 2 toasts at once, with 6 lasers each", fn: (s) => { s.rate *= 0.6; s.catapults = 2; s.rays = 6; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -2959,6 +2975,7 @@
           if (t.type === "megatoast") s.splash = 85;
           if (t.type === "laser") s.pierce = 6;
           if (t.type === "fire") ((s.splash = 70), (s.burn = s.dmg));
+          if (t.type === "lasertoaster") ((s.splash = 60), (s.rays = 2), (s.rayLen = 120), (s.rayDmg = 0.3));
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
           if (s.overdrive && t.odUntil > G.t) {
@@ -3886,13 +3903,6 @@
             if (L >= 3) s.range = b.range * 1.5; // absolute zero
           }
           // TWEAK ME: Laser Toaster. rays = how many lasers shoot out of every crash. rayLen = how long they are. rayDmg = their damage compared to the toast.
-          if (t.type === "lasertoaster") {
-            s.splash = 60 * (1 + 0.12 * L);
-            s.rays = [2, 3, 4, 6][L];
-            s.rayLen = 120 + 25 * L;
-            s.rayDmg = 0.8;
-            if (L >= 2) s.burn = s.dmg * 0.5; // hot rays
-          }
           // TWEAK ME: God of Thunder. range grows each level and covers the whole map at level 4. bolts = sky bolts per attack.
           if (t.type === "godthunder") {
             s.range = [200, 240, 260, 280, 1200][L];
@@ -3981,7 +3991,6 @@
             if (t.type === "frostlaser") { s.dmg *= 3; s.beams = 3; s.slow = 0.25; s.stunChance = 0.2; s.shatter = 4.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
             if (t.type === "steamoven") { s.dmg *= 3; s.splash = 200; s.steam = 6; s.burn = s.dmg * 0.5; }
-            if (t.type === "lasertoaster") { s.dmg *= 3; s.rays = 10; s.rayLen = 260; s.splash = 150; s.burn = s.dmg * 0.4; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
             if (t.type === "lasershaker") { s.dmg *= 3; s.heat = 10; s.pierce = 40; s.burn = s.dmg * 0.5; s.range = b.range * 1.5; s.shots = 2; }
           }
@@ -3998,7 +4007,6 @@
             if (t.type === "frostlaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 5; s.slow = 0.3; s.stunChance = 0.15; s.shatter = 3.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
             if (t.type === "steamoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.steam = 5; s.puddleDps = s.dmg * 0.5; }
-            if (t.type === "lasertoaster") { s.rate = Math.max(0.08, s.rate * 0.35); s.rays = 8; s.rayLen = 200; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
             if (t.type === "lasershaker") { s.rate = Math.max(0.08, s.rate * 0.4); s.shots = 4; s.heat = 6; s.pierce = 30; s.range = b.range * 1.5; }
           }
@@ -5515,6 +5523,63 @@
               });
           }
         }
+        // Laser Toaster: lasers shoot out of a crash. The upgrades change where they go and what they leave behind.
+        function rayBurst(x, y, s, turn, mult = 1) {
+          mult *= s.seek ? 0.7 : 1; // lasers that aim themselves hit a bit softer
+          const aims = [];
+          if (s.seek) {
+            // Spotlight: every laser aims at one of the closest gummies
+            const near = G.en
+              .filter((o) => !o.dead)
+              .sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))
+              .slice(0, s.rays);
+            for (let i = 0; i < s.rays; i++) aims.push(near.length ? Math.atan2(near[i % near.length].y - y, near[i % near.length].x - x) : turn + (i * 6.283) / s.rays);
+          } else for (let i = 0; i < s.rays; i++) aims.push(turn + (i * 6.283) / s.rays);
+          aims.forEach((a, i) => {
+            const lines = laserPath(x, y, a, 0, s.rayLen);
+            for (const [x1, y1, x2, y2] of lines) G.fx.push({ k: "ray", x1, y1, x2, y2, width: 3, color: i % 2 ? "#ff2b4e" : "#ff4fd8", life: 0.25, max: 0.25 });
+            for (const e of onLines(lines, 99, 4)) {
+              ignite(e, s.burn);
+              hit(e, s.dmg * s.rayDmg * mult);
+            }
+            if (s.split) {
+              // Prism Split: the laser splits in two at its tip
+              const [, , tx, ty] = lines[0];
+              for (const da of [-0.7, 0.7]) {
+                const l2 = laserPath(tx, ty, a + da, 0, s.rayLen * 0.6);
+                for (const [x1, y1, x2, y2] of l2) G.fx.push({ k: "ray", x1, y1, x2, y2, width: 2, color: "#ffb0f0", life: 0.25, max: 0.25 });
+                for (const e of onLines(l2, 99, 4)) hit(e, s.dmg * s.rayDmg * 0.6 * mult);
+              }
+            }
+          });
+          snd(900, 0.05, "sawtooth", 0.02, 0.5);
+        }
+        function discoBall(x, y, s, life, mult = 1) {
+          G.fx.push({ k: "txt", x, y: y - 10, s: "🪩", life, max: life });
+          for (let t = 0.5; t <= life; t += 0.5) after(t, () => rayBurst(x, y, s, Math.random() * 6.283, mult));
+        }
+        function rayCrash(p, s) {
+          const turn = Math.random() * 6.283;
+          rayBurst(p.tx, p.ty, s, turn);
+          if (s.disco) discoBall(p.tx, p.ty, s, 3); // Disco Ball
+          if (s.sweep) for (let i = 1; i <= 6; i++) after(i * 0.1, () => rayBurst(p.tx, p.ty, s, turn + i * 0.3)); // Laser Sweep
+        }
+        // Bass Drop: a shockwave that shoves gummies back and stuns them for a moment
+        function bassDrop(p) {
+          G.fx.push({ k: "ring", x: p.tx, y: p.ty, r: 230, c: "255,79,216", life: 0.5, max: 0.5 });
+          G.fx.push({ k: "big", s: "🔊 BASS DROP!", life: 0.8, max: 0.8 });
+          G.shake = Math.max(G.shake, 0.3);
+          snd(70, 0.4, "sine", 0.12, 0.3);
+          for (const e of G.en) {
+            if (e.dead || Math.hypot(e.x - p.tx, e.y - p.ty) > 230 + ET[e.type].r || power(e, "noslow")) continue;
+            e.d = Math.max(0, e.d - 90);
+            [e.x, e.y] = posAt(e.d);
+            if (!(e.stunCd > 0)) {
+              e.stunT = 0.8;
+              e.stunCd = 2.5;
+            }
+          }
+        }
         function addSnow(x, y, sn) {
           if (G.pud.some((p) => p.snow && Math.hypot(p.x - x, p.y - y) < p.r * 0.6)) return;
           if (G.pud.length > 90) G.pud.shift();
@@ -6656,6 +6721,21 @@
                   });
               }
             }
+            // Disco Inferno: a disco party on the track in front of the gummies closest to the jar
+            if (s.party && G.running && G.en.length) {
+              t.pacd = (t.pacd === undefined ? s.party * 0.5 : t.pacd) - dt;
+              if (t.pacd <= 0) {
+                t.pacd = s.party;
+                const front = G.en.filter((o) => !o.dead).sort((a, b) => b.d - a.d)[0];
+                if (front) {
+                  G.fx.push({ k: "big", s: "🪩 DISCO PARTY!", life: 1, max: 1 });
+                  for (let i = 0; i < 6; i++) {
+                    const [bx, by] = posAt(Math.max(0, front.d + 30 - i * 75));
+                    after(i * 0.1, () => discoBall(bx, by, s, 4, 0.3));
+                  }
+                }
+              }
+            }
             // Dragon Breath: a cone of fire at the closest gummy
             if (s.breath && G.running) {
               t.bcd2 = (t.bcd2 || 0) - dt;
@@ -6906,6 +6986,7 @@
                 );
                 const gold = s.golden && Math.random() < s.golden; // Lucky Slice
                 const pizza = s.pizza && (t.shotN = (t.shotN || 0) + 1) % s.pizza === 0; // Pizza Oven
+                const drop = s.bassDrop && (t.dropN = (t.dropN || 0) + 1) % s.bassDrop === 0; // Bass Drop
                 G.pr.push({
                   k: "toast",
                   kind: s.oven ? "fire" : t.type,
@@ -6923,18 +7004,7 @@
                         }
                       }
                     : s.rays
-                      ? (p) => {
-                          // lasers shoot out of the crash in every direction
-                          const turn = Math.random() * 6.283;
-                          for (let i = 0; i < s.rays; i++) {
-                            const lines = laserPath(p.tx, p.ty, turn + (i * 6.283) / s.rays, 0, s.rayLen);
-                            for (const [x1, y1, x2, y2] of lines) G.fx.push({ k: "ray", x1, y1, x2, y2, width: 3, color: i % 2 ? "#ff2b4e" : "#ff4fd8", life: 0.25, max: 0.25 });
-                            for (const e of onLines(lines, 99, 4)) {
-                              ignite(e, s.burn);
-                              hit(e, s.dmg * s.rayDmg);
-                            }
-                          }
-                        }
+                      ? (p) => rayCrash(p, s)
                       : s.cluster || s.echo
                         ? (p) => bombBlast(p, s)
                         : s.bounceCube || s.rink
@@ -6957,6 +7027,7 @@
                   t: 0,
                   dur,
                   dmg: s.dmg * (gold ? 5 : 1) * (pizza ? 4 : 1),
+                  drop,
                   gold,
                   stack: s.stack,
                   splash: pizza ? Math.max(s.splash, 140) : s.splash,
@@ -7306,6 +7377,7 @@
               p.y = p.sy + (p.ty - p.sy) * k - Math.sin(Math.PI * k) * 60;
               if (k >= 1) {
                 p.dead = true;
+                if (p.drop) bassDrop(p);
                 if (p.gold) {
                   payAll(3 * moneyMult());
                   G.fx.push({ k: "txt", x: p.tx, y: p.ty - 24, s: "🥇 GOLDEN +$3", life: 0.9, max: 0.9 });
