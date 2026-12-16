@@ -2811,6 +2811,38 @@
           if (t.type === "syrupfountain") ((s.slow = 0.6), (s.push = 0));
           for (let i = 0; i < L && i < 4; i++) BAKE_UP[t.type][i].fn(s, b);
         }
+        // TWEAK ME: UNIQUE UPGRADES. A fusion listed here has its own upgrades on each path (instead of the same old damage, speed and range).
+        // name and desc are what the menu shows. fn changes the gadget's numbers (s), on top of the upgrades before it.
+        const CUSTOM_UP = {
+          gatling: {
+            // POWER path: the Relentless Gatling. It never stops, stuns, shoves, and ends in the Peppercorn Apocalypse.
+            power: [
+              { name: "Relentless Gatling", desc: () => "Never stops firing: it shoots twice as fast, with no breaks", fn: (s) => { s.rate *= 0.5; s.dmg *= 1.5; } },
+              { name: "Hard Pepper", desc: () => "Hard peppercorns hit 50% harder, and every shot has a 20% chance to stun the gummy", fn: (s) => { s.dmg *= 1.5; s.stun = 0.6; s.stunChance = 0.2; } },
+              { name: "Auto Gatling", desc: () => "Even faster shooting, and every hit shoves the gummy backwards", fn: (s) => { s.rate *= 0.6; s.dmg *= 1.5; s.push = 6; s.pierce = 4; } },
+              { name: "Peppercorn Apocalypse", desc: () => "Hits 3 times harder. Every gummy popped by a peppercorn makes a free Pepper Shaker that fights for 35 seconds", fn: (s) => { s.dmg *= 3; s.pierce = 8; s.apocalypse = true; } },
+            ],
+            // SPEED path: the Spice Rack. Two barrels, hot ghost peppers, bouncing peppercorns and a pepper nova.
+            speed: [
+              { name: "Double Barrel", desc: () => "Two barrels shoot side by side, 40% faster", fn: (s) => { s.shots = 2; s.rate *= 0.6; s.dmg *= 1.3; } },
+              { name: "Ghost Pepper", desc: () => "Ghost peppers set gummies on fire", fn: (s) => { s.dmg *= 1.3; s.burn = s.dmg * 0.8; } },
+              { name: "Ricochet Corns", desc: () => "Peppercorns bounce to 2 more gummies after every hit, and reach further", fn: (s) => { s.bounce = 2; s.range *= 1.2; s.rate *= 0.8; } },
+              { name: "Pepper Nova", desc: () => "Hits twice as hard, and every 2 seconds bursts a ring of 16 peppercorns in every direction", fn: (s) => { s.dmg *= 2; s.pierce = 6; s.range *= 1.2; s.nova = 2; } },
+            ],
+          },
+        };
+        for (const [k, paths] of Object.entries(CUSTOM_UP)) {
+          TT[k].up = paths.power.map((u) => u.name);
+          SPEED_UP[k] = paths.speed.map((u) => u.name);
+        }
+        function customStats(t, s, b, L) {
+          s.range = b.range;
+          s.rate = b.rate * FUSE_SPEED;
+          s.dmg = b.dmg * FUSE_BUFF;
+          if (t.type === "gatling") s.pierce = 2;
+          const steps = CUSTOM_UP[t.type][t.path];
+          if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
+        }
         // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
         TT.annihilator = {
           name: "Radioactive Annihilator",
@@ -3806,7 +3838,7 @@
             } else s.income = p ? p.amount[L - 1] : b.income;
           }
           if (BAKE_UP[t.type]) bakeStats(t, s, b, L); // the Bakery fusions have their own upgrades
-          if (t.type === "gatling") s.pierce = 2 + L;
+          if (CUSTOM_UP[t.type]) customStats(t, s, b, L); // these fusions have their own upgrades
           if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
           if (t.type === "blizzard") s.slow = [0.4, 0.32, 0.24, 0.16][L];
           if (t.type === "thunder") s.chains = 5 + 2 * L;
@@ -3832,7 +3864,6 @@
           if (L >= 4 && t.path === "power") {
             if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
             if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
-            if (t.type === "gatling") { s.dmg *= 3; s.pierce = 14; }
             if (t.type === "hydrolaser") { s.dmg *= 3; s.beams = 4; s.wetBonus = 3; s.slow = 0.35; s.bounces = 4; s.pierce = 30; s.range = b.range * 1.6; }
             if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.dmg *= 3; s.chains = 20; }
@@ -3857,7 +3888,6 @@
           if (L >= 4 && t.path === "speed") {
             if (t.type === "megamag") { s.rate = Math.max(0.08, s.rate * 0.35); s.steal = 10; s.yank = 50; }
             if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
-            if (t.type === "gatling") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 8; }
             if (t.type === "hydrolaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 6; s.wetBonus = 2.2; s.slow = 0.4; s.bounces = 3; s.pierce = 20; s.range = b.range * 1.6; }
             if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; }
@@ -4931,9 +4961,18 @@
           G.fx.push({ k: "txt", x: e.x, y: e.y - 22, s: "❄️ FROZEN!", life: 0.8, max: 0.8 });
           snd(1500, 0.1, "sine", 0.04, 0.6);
         }
+        // Peppercorn Apocalypse: a gummy popped by a peppercorn leaves a free Pepper Shaker behind for a while
+        const CORN_LIFE = 35; // TWEAK ME: seconds a free Pepper Shaker lasts
+        const CORN_MAX = 12; // TWEAK ME: most free shakers at once (so the game does not slow down)
+        function cornShaker(e) {
+          if (G.tw.filter((o) => o.temp > 0).length >= CORN_MAX) return;
+          G.tw.push({ id: G.nid++, type: "pepper", x: e.x, y: e.y, lvl: 0, cd: 0, ang: 0, flash: 0, spent: 0, owner: G.turn || 0, temp: CORN_LIFE });
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 26, s: "🌶️", life: 0.8, max: 0.8 });
+        }
         function kill(e) {
           if (e.dead) return;
           e.dead = true;
+          if (G.cornKill) cornShaker(e);
           const loot = e.lootId && G.tw.find((o) => o.id === e.lootId);
           if (loot) {
             loot.stolen = 0;
@@ -6058,6 +6097,14 @@
         function update(dt) {
           modeRules();
           G.t += dt;
+          // free Pepper Shakers run out of time
+          if (G.tw.some((t) => t.temp > 0)) {
+            for (const t of G.tw) if (t.temp > 0) t.temp -= dt;
+            if (G.tw.some((t) => t.temp !== undefined && t.temp <= 0)) {
+              if (G.sel && G.sel.temp !== undefined && G.sel.temp <= 0) G.sel = null;
+              G.tw = G.tw.filter((t) => !(t.temp !== undefined && t.temp <= 0));
+            }
+          }
           if (G.shake > 0) G.shake -= dt;
           if (!G.running && G.autoT > 0) {
             G.autoT -= dt;
@@ -6331,6 +6378,11 @@
                     weak: s.weak,
                     slow: s.slow,
                     burn: s.burn,
+                    stun: s.stun,
+                    chance: s.stunChance,
+                    push: s.push,
+                    bounce: s.bounce,
+                    corn: s.apocalypse,
                     x: t.x + Math.cos(t.ang) * 20 - Math.sin(t.ang) * side,
                     y: t.y + Math.sin(t.ang) * 20 + Math.cos(t.ang) * side,
                     tg: e,
@@ -6343,6 +6395,13 @@
                   });
                 G.fx.push({ k: "flash", x: t.x + Math.cos(t.ang) * 24, y: t.y + Math.sin(t.ang) * 24, r: 13, c: t.type === "annihilator" ? "#8dff2f" : "#ffd23f", life: 0.09, max: 0.09 });
                 snd(900, 0.03, "square", 0.02, 0.6);
+                // Pepper Nova: every few seconds a ring of peppercorns flies out in every direction
+                if (s.nova && !(t.novaAt > G.t)) {
+                  t.novaAt = G.t + s.nova;
+                  for (let i = 0; i < 16; i++)
+                    G.pr.push({ k: "pel", kind: t.type, burn: s.burn, x: t.x, y: t.y, ang: (i * 6.283) / 16, pierce: s.pierce, dmg: s.dmg, hits: new Set(), life: 0.7 });
+                  G.fx.push({ k: "ring", x: t.x, y: t.y, r: 110, c: "182,255,59", life: 0.4, max: 0.4 });
+                }
               } else {
                 const dist = Math.hypot(e.x - t.x, e.y - t.y),
                   dur = Math.max(0.3, dist / 320);
@@ -6641,18 +6700,41 @@
                     poison(e, p.toxic, p.weak);
                     waste(e.x, e.y, p.toxic, p.weak);
                   }
-                  if (p.stun && !power(e, "noslow") && !(e.stunCd > 0)) {
+                  if (p.stun && (p.chance === undefined || Math.random() < p.chance) && !power(e, "noslow") && !(e.stunCd > 0)) {
                     e.stunT = p.stun;
                     e.stunCd = p.stun + 2;
+                  }
+                  if (p.push && !power(e, "noslow")) {
+                    e.d = Math.max(0, e.d - p.push * (ET[e.type].boss ? 0.3 : 1)); // shoved back (bosses are heavy)
+                    [e.x, e.y] = posAt(e.d);
                   }
                   if (p.burn) {
                     e.burnT = Math.max(1.5, e.burnT || 0);
                     e.burnD = Math.max(p.burn, e.burnD || 0);
                   }
+                  G.cornKill = p.corn; // a gummy popped by this shot can make a free Pepper Shaker
                   hit(e, p.dmg);
+                  G.cornKill = false;
                   if (--p.pierce <= 0) {
                     p.dead = true;
                     break;
+                  }
+                  if (p.bounce > 0) {
+                    // ricochet: fly on to the closest gummy this peppercorn has not hit yet
+                    let best = null,
+                      bd = 170;
+                    for (const o of G.en) {
+                      const d = Math.hypot(o.x - p.x, o.y - p.y);
+                      if (!o.dead && !p.hits.has(o.id) && d < bd) {
+                        bd = d;
+                        best = o;
+                      }
+                    }
+                    if (best) {
+                      p.bounce--;
+                      p.tg = best;
+                      p.life = Math.max(p.life, 0.5);
+                    }
                   }
                   if (p.tg === e) p.tg = null;
                   if (p.homing && !p.turning) {
@@ -12425,6 +12507,14 @@
             drawParts(t);
             drawDetail(t);
             cx.restore();
+            if (t.temp > 0) {
+              // a free Pepper Shaker: a ring that shrinks as its time runs out
+              cx.strokeStyle = "#b6ff3b";
+              cx.lineWidth = 3;
+              cx.beginPath();
+              cx.arc(t.x, t.y, 24, -Math.PI / 2, -Math.PI / 2 + (6.283 * t.temp) / CORN_LIFE);
+              cx.stroke();
+            }
             if (t.stolen) {
               cx.fillStyle = "rgba(40,25,60,.6)";
               cx.beginPath();
@@ -13063,6 +13153,7 @@
             return `Bakes ${path === "cookie" ? p.amount[i] + (p.amount[i] === 1 ? " cookie" : " cookies") : "$" + p.amount[i]} every ${p.every[i]}s`;
           }
           if (BAKE_UP[type]) return BAKE_UP[type][i].desc(TT[type]);
+          if (CUSTOM_UP[type] && CUSTOM_UP[type][path] && CUSTOM_UP[type][path][i]) return CUSTOM_UP[type][path][i].desc(TT[type]);
           const special = UP_DESC[`${type} ${path} ${i + 1}`];
           if (special) return special;
           const a = st({ type, path, lvl: i }),
