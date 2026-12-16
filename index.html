@@ -2926,6 +2926,22 @@
               { name: "Grinder Gatling", desc: () => "Hits 50% harder and shoots 20% faster, and every 10 seconds it goes into OVERDRIVE for 4 seconds: it shoots 4 times faster and pierces everything", fn: (s) => { s.dmg *= 1.5; s.rate *= 0.8; s.overdrive = 10; } },
             ],
           },
+          fire: {
+            // POWER path: Inferno. Fire that spreads, flaming pizzas, dragon breath, and a river of lava.
+            power: [
+              { name: "Chili Oil", desc: () => "Hits 20% harder with a 30% bigger splash, and fire spreads: burning gummies set fire to the gummies right next to them", fn: (s) => { s.dmg *= 1.2; s.splash *= 1.3; s.burn = s.dmg; s.spread = 75; } },
+              { name: "Pizza Oven", desc: () => "Hits 20% harder, and every 5th shot is a FLAMING PIZZA: 4 times the damage, a huge splash and burning ground", fn: (s) => { s.dmg *= 1.2; s.burn = s.dmg; s.pizza = 5; } },
+              { name: "Dragon Breath", desc: () => "Every 1.5 seconds it also breathes a cone of fire at the closest gummy that burns and hurts everything in it", fn: (s) => { s.breath = 1.5; } },
+              { name: "Volcano Oven", desc: () => "Hits 2.5 times harder and shoots 30% faster, and every 9 seconds the volcano erupts: a river of lava flows down the track in front of the gummies closest to the cookie jar", fn: (s) => { s.dmg *= 2.5; s.burn = s.dmg; s.rate *= 0.7; s.volcano = 9; } },
+            ],
+            // SPEED path: Flame Fountain. A fast flame, a ring of fire, backdraft explosions, and a fountain of fireballs.
+            speed: [
+              { name: "Fast Flame", desc: () => "Shoots 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Ring of Fire", desc: () => "Hits 20% harder, and the oven's own heat keeps every gummy near it burning", fn: (s) => { s.dmg *= 1.2; s.burn = s.dmg; s.aura = true; s.auraBurn = s.dmg * 1.2; } },
+              { name: "Backdraft", desc: () => "Burning gummies explode when they pop, hurting and burning the gummies next to them (this works for every gadget you own)", fn: (s) => { s.backdraft = s.dmg * 1.5; } },
+              { name: "Flame Fountain", desc: () => "Shoots 30% faster, throws 3 fireballs at once, and the ring of fire burns twice as hard", fn: (s) => { s.rate *= 0.7; s.catapults = 3; s.auraBurn *= 2; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -2942,6 +2958,7 @@
           if (t.type === "icecube") ((s.splash = 75), (s.stun = 1.2));
           if (t.type === "megatoast") s.splash = 85;
           if (t.type === "laser") s.pierce = 6;
+          if (t.type === "fire") ((s.splash = 70), (s.burn = s.dmg));
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
           if (s.overdrive && t.odUntil > G.t) {
@@ -3950,10 +3967,6 @@
             s.chains = 4 + 2 * L;
             s.slow = 0.5;
           }
-          if (t.type === "fire") {
-            s.splash = 70 * (1 + 0.2 * L);
-            s.burn = s.dmg;
-          }
           // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
           if (L >= 4 && t.path === "power") {
             if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
@@ -3967,7 +3980,6 @@
             if (t.type === "frosthose") { s.dmg *= 3; s.slow = 0.15; s.puddleR = 80; s.puddleLife = 9; s.puddleDps = s.dmg * 0.4; s.range = b.range * 1.7; }
             if (t.type === "frostlaser") { s.dmg *= 3; s.beams = 3; s.slow = 0.25; s.stunChance = 0.2; s.shatter = 4.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
-            if (t.type === "fire") { s.dmg *= 3; s.splash = 190; s.burn = s.dmg * 0.4; }
             if (t.type === "steamoven") { s.dmg *= 3; s.splash = 200; s.steam = 6; s.burn = s.dmg * 0.5; }
             if (t.type === "lasertoaster") { s.dmg *= 3; s.rays = 10; s.rayLen = 260; s.splash = 150; s.burn = s.dmg * 0.4; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
@@ -3985,7 +3997,6 @@
             if (t.type === "frosthose") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.2; s.puddleR = 60; s.puddleLife = 7; }
             if (t.type === "frostlaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 5; s.slow = 0.3; s.stunChance = 0.15; s.shatter = 3.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
-            if (t.type === "fire") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 120; s.burn = s.dmg; }
             if (t.type === "steamoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.steam = 5; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "lasertoaster") { s.rate = Math.max(0.08, s.rate * 0.35); s.rays = 8; s.rayLen = 200; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
@@ -5056,6 +5067,17 @@
           if (e.dead) return;
           e.dead = true;
           if (G.cornKill) cornShaker(e);
+          if (G.backdraft && e.burnT > 0 && (G.bdDepth || 0) < 8) {
+            // Backdraft: a burning gummy explodes when it pops
+            G.bdDepth = (G.bdDepth || 0) + 1;
+            G.fx.push({ k: "ring", x: e.x, y: e.y, r: 90, c: "255,120,30", life: 0.3, max: 0.3 });
+            for (const o of G.en)
+              if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= 90 + ET[o.type].r) {
+                ignite(o, e.burnD, 2);
+                hit(o, G.backdraft);
+              }
+            G.bdDepth--;
+          }
           if (G.burstKill) {
             const bd = G.burstKill;
             G.burstKill = 0; // (one burst at a time, so it cannot go on forever)
@@ -6400,6 +6422,14 @@
                 kill(e);
                 continue;
               }
+              if (G.spread) {
+                // Chili Oil: fire spreads to gummies right next to a burning one
+                e.spreadCd = (e.spreadCd || 0) - dt;
+                if (e.spreadCd <= 0) {
+                  e.spreadCd = 0.6;
+                  for (const o of G.en) if (!o.dead && o !== e && !(o.burnT > 0) && Math.hypot(o.x - e.x, o.y - e.y) <= G.spread + ET[o.type].r) ignite(o, e.burnD * 0.8, 2.5);
+                }
+              }
             }
             let f = 1;
             if (e.slowT > 0) {
@@ -6537,6 +6567,8 @@
             forges = stats.filter(([, s]) => s.forge),
             haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
           G.amp = Math.max(0, ...stats.map(([, s]) => s.amp || 0));
+          G.spread = Math.max(0, ...stats.map(([, s]) => s.spread || 0));
+          G.backdraft = Math.max(0, ...stats.map(([, s]) => s.backdraft || 0));
           for (const o of G.tw) if (o.parts) odyTick(o, dt);
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
             if (G.pc) G.turn = t.owner || 0; // coins a gadget earns go to ITS owner
@@ -6622,6 +6654,58 @@
                     hits: new Set(),
                     life: 1,
                   });
+              }
+            }
+            // Dragon Breath: a cone of fire at the closest gummy
+            if (s.breath && G.running) {
+              t.bcd2 = (t.bcd2 || 0) - dt;
+              const target = t.bcd2 <= 0 && firstIn(t.x, t.y, s.range);
+              if (target) {
+                t.bcd2 = s.breath;
+                const ang = Math.atan2(target.y - t.y, target.x - t.x);
+                for (const da of [-0.4, -0.2, 0, 0.2, 0.4]) {
+                  const lines = laserPath(t.x, t.y, ang + da, 0, s.range * 1.1);
+                  for (const [x1, y1, x2, y2] of lines) G.fx.push({ k: "ray", x1, y1, x2, y2, width: 12, color: "#ff7a1f", life: 0.25, max: 0.25 });
+                }
+                for (const e of G.en) {
+                  if (e.dead || Math.hypot(e.x - t.x, e.y - t.y) > s.range * 1.1 + ET[e.type].r) continue;
+                  const off = Math.atan2(Math.sin(Math.atan2(e.y - t.y, e.x - t.x) - ang), Math.cos(Math.atan2(e.y - t.y, e.x - t.x) - ang));
+                  if (Math.abs(off) < 0.5) {
+                    ignite(e, s.burn, 3);
+                    hit(e, s.dmg * 1.5);
+                  }
+                }
+                snd(200, 0.3, "sawtooth", 0.07, 0.4);
+              }
+            }
+            // Ring of Fire: the oven's heat keeps gummies near it burning
+            if (s.aura && G.running && G.en.length) {
+              t.acd = (t.acd || 0) - dt;
+              if (t.acd <= 0) {
+                t.acd = 0.5;
+                let lit = false;
+                for (const e of G.en)
+                  if (!e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range * 0.9 + ET[e.type].r) {
+                    ignite(e, s.auraBurn, 1.2);
+                    lit = true;
+                  }
+                if (lit) G.fx.push({ k: "ring", x: t.x, y: t.y, r: s.range * 0.9, c: "255,110,30", life: 0.4, max: 0.4 });
+              }
+            }
+            // Volcano Oven: a river of lava down the track in front of the gummies closest to the jar
+            if (s.volcano && G.running && G.en.length) {
+              t.vlcd = (t.vlcd === undefined ? s.volcano * 0.5 : t.vlcd) - dt;
+              if (t.vlcd <= 0) {
+                t.vlcd = s.volcano;
+                const front = G.en.filter((o) => !o.dead).sort((a, b) => b.d - a.d)[0];
+                if (front) {
+                  G.fx.push({ k: "big", s: "🌋 VOLCANO!", life: 1, max: 1 });
+                  for (let i = 0; i < 16; i++) {
+                    const [lx, ly] = posAt(Math.max(0, front.d + 40 - i * 45));
+                    after(i * 0.05, () => puddle(lx, ly, s.dmg * 1.6, 7));
+                  }
+                  G.shake = Math.max(G.shake, 0.3);
+                }
               }
             }
             // Death Grinder: giant rays at the gummies closest to the jar, from any distance
@@ -6821,6 +6905,7 @@
                   e.d + ET[e.type].spd * gummySpeed() * f * dur,
                 );
                 const gold = s.golden && Math.random() < s.golden; // Lucky Slice
+                const pizza = s.pizza && (t.shotN = (t.shotN || 0) + 1) % s.pizza === 0; // Pizza Oven
                 G.pr.push({
                   k: "toast",
                   kind: s.oven ? "fire" : t.type,
@@ -6859,7 +6944,7 @@
                             : undefined,
                   armorBust: s.armorBust,
                   thaw: s.thaw,
-                  lava: s.lava,
+                  lava: pizza ? s.dmg * 0.8 : s.lava,
                   stun: s.stun,
                   chance: s.stunChance,
                   burn: s.burn,
@@ -6871,10 +6956,10 @@
                   ty,
                   t: 0,
                   dur,
-                  dmg: s.dmg * (gold ? 5 : 1),
+                  dmg: s.dmg * (gold ? 5 : 1) * (pizza ? 4 : 1),
                   gold,
                   stack: s.stack,
-                  splash: s.splash,
+                  splash: pizza ? Math.max(s.splash, 140) : s.splash,
                   rot: 0,
                 });
                 // extra castle catapults aim at the next gummies in line
