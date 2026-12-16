@@ -170,10 +170,10 @@ test("a placed gadget can be upgraded and sold", async (t) => {
   await clickBoard(game.page, 500, 100);
   await game.page.locator("#info").waitFor({ state: "visible" });
   await game.page.locator("#up-power").click();
-  await waitForText(game.page, "#coins", "240");
+  await waitForText(game.page, "#coins", "262");
 
   await game.page.locator("#sell").click();
-  await waitForText(game.page, "#coins", "387");
+  await waitForText(game.page, "#coins", "394");
   assertNoBrowserErrors(game.errors);
 });
 

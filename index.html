@@ -338,6 +338,9 @@
                   <button class="big" id="hplay">▶ Play</button>
                   <button class="big" id="hcoop">🤝 Online co-op</button>
                   <button id="hhow">❓ How to play</button>
+                  <button id="hbook">📖 Combo book</button>
+                  <button id="hpedia">🍬 Gummy pedia</button>
+                  <button id="hquests">📅 Daily quests</button>
                 </div>
                 <div class="maps" id="maps" hidden></div>
                 <div class="maps modes" id="modes" hidden></div>
@@ -585,6 +588,42 @@
             width: 170px;
             padding: 6px;
           }
+          .maps .pager {
+            display: flex;
+            flex-basis: 100%;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px 12px;
+          }
+          .maps .pager > button {
+            width: auto;
+            padding: 6px 16px;
+            font-size: 18px;
+          }
+          .maps .pager b {
+            font-size: 18px;
+            min-width: 170px;
+            text-align: center;
+          }
+          .maps .pager .dots {
+            display: flex;
+            flex-basis: 100%;
+            justify-content: center;
+            gap: 8px;
+          }
+          .maps .pager .dot {
+            width: 14px;
+            height: 14px;
+            min-width: 0;
+            min-height: 0;
+            padding: 0;
+            border-radius: 50%;
+            background: #d8cfc0;
+          }
+          .maps .pager .dot[aria-current="true"] {
+            background: var(--red);
+          }
           .maps button[aria-pressed="true"] {
             outline: 4px solid var(--red);
           }
@@ -709,7 +748,10 @@
             font-size: 28px;
             padding: 20px 24px;
           }
-          .msg.main.home .homebtns #hhow {
+          .msg.main.home .homebtns #hhow,
+          .msg.main.home .homebtns #hpedia,
+          .msg.main.home .homebtns #hquests,
+          .msg.main.home .homebtns #hbook {
             font-size: 20px;
             padding: 14px;
           }
@@ -1028,6 +1070,10 @@
                 ><button data-jump="1">+1</button><button data-jump="10">+10</button>
               </div>
               <div class="ctl">
+                <select id="spawnsel" style="grid-column: 1 / -1; font: inherit; padding: 6px"></select>
+                <button id="spawnbtn">👾 Spawn it</button><button id="spawn10">👾 Spawn 10</button>
+              </div>
+              <div class="ctl">
                 <button id="jumpto" style="grid-column: 1 / -1">🎯 Type a wave number</button>
                 <button id="superbtn" style="grid-column: 1 / -1">🌟 Super powers: Off</button>
               </div>
@@ -1095,8 +1141,8 @@
         };
         // TWEAK ME: the COOKIE BANK. You win money for clearing wave 30 (and wave 50 in Super mode).
         // Harder maps pay more, harder modes pay more, and winning the same thing again pays less. Sandbox pays nothing.
-        const WIN_PAY = { clear: 200, super: 500 }; // starting prize for each kind of win
-        const MODE_PAY = { easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, sandbox: 0 }; // harder mode = bigger number
+        const WIN_PAY = { clear: 400, super: 1000 }; // starting prize for each kind of win
+        const MODE_PAY = { easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, bossrush: 2.5, sandbox: 0 }; // harder mode = bigger number
         const REPEAT_PAY = 0.5; // each time you repeat the same win, the prize is multiplied by this
         const MIN_PAY = 0.1; // ...but it never drops below this share of the prize
         function mapPay(key) {
@@ -1106,6 +1152,65 @@
           if (level.startsWith("Easy")) x *= 0.8;
           if (level.startsWith("Hard")) x *= 1.3;
           return Math.max(0.6, x);
+        }
+        // 📅 DAILY QUESTS. Three new quests every day. Finish one to win money for the cookie bank.
+        // TWEAK ME: the quest list. text = what to do ({n} becomes the goal), goal = how many, pay = bank money for finishing.
+        const QUESTS = {
+          kills: { text: "Pop {n} gummies", goal: 200, pay: 60 },
+          waves: { text: "Beat {n} waves", goal: 8, pay: 60 },
+          combos: { text: "Make {n} element combos", goal: 10, pay: 80 },
+          fuses: { text: "Fuse {n} gadgets", goal: 2, pay: 80 },
+          place: { text: "Place {n} gadgets", goal: 15, pay: 40 },
+          bandit: { text: "Pop {n} Gummy Bandit", goal: 1, pay: 100 },
+          boss: { text: "Pop {n} boss", goal: 1, pay: 120 },
+          upgrades: { text: "Upgrade gadgets {n} times", goal: 12, pay: 50 },
+          milks: { text: "Use Milk Flood {n} times", goal: 3, pay: 50 },
+          reach: { text: "Reach wave {n} in one game", goal: 15, pay: 90 },
+          kill_jaw: { text: "Pop {n} Jawbreakers", goal: 10, pay: 70 },
+          kill_rainbow: { text: "Pop {n} Rainbow gummies", goal: 15, pay: 60 },
+          kill_sour: { text: "Pop {n} Sour gummies", goal: 20, pay: 50 },
+          kill_bear: { text: "Pop {n} Bears", goal: 8, pay: 60 },
+          place_bakery: { text: "Place {n} Bakeries", goal: 3, pay: 50 },
+          place_micro: { text: "Place {n} Microwaves", goal: 3, pay: 60 },
+        };
+        const QUESTS_PER_DAY = 3; // TWEAK ME: how many quests each day
+        const questText = (id) => QUESTS[id].text.replace("{n}", QUESTS[id].goal);
+        // today's quests. A new day brings new quests (the same ones for everybody on that day).
+        function dailyQuests() {
+          const d = new Date(),
+            day = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+          if (!ST.daily || ST.daily.day !== day) {
+            let sd = 7;
+            for (const ch of day) sd = (sd * 31 + ch.charCodeAt(0)) % 233280;
+            const pool = Object.keys(QUESTS),
+              ids = [];
+            while (ids.length < QUESTS_PER_DAY && pool.length) {
+              sd = (sd * 9301 + 49297) % 233280;
+              ids.push(pool.splice(Math.floor((sd / 233280) * pool.length), 1)[0]);
+            }
+            ST.daily = { day, ids, prog: {}, done: {} };
+            saveStats();
+          }
+          return ST.daily;
+        }
+        function questTick(id, n = 1) {
+          if (modeKey === "sandbox" || NET.role === "guest") return;
+          const dq = dailyQuests();
+          if (!dq.ids.includes(id) || dq.done[id]) return;
+          dq.prog[id] = (dq.prog[id] || 0) + n;
+          if (dq.prog[id] < QUESTS[id].goal) return;
+          dq.done[id] = 1;
+          ST.bank = (ST.bank || 0) + QUESTS[id].pay;
+          saveStats();
+          G.fx.push({ k: "big", s: "📅 QUEST DONE! +$" + QUESTS[id].pay + " for the bank", life: 2.2, max: 2.2 });
+          snd(880, 0.3, "triangle", 0.07, 1.5);
+        }
+        // for quests like "reach wave 15": the best number so far, not a running count
+        function questMax(id, v) {
+          if (modeKey === "sandbox" || NET.role === "guest") return;
+          const dq = dailyQuests(),
+            n = v - (dq.prog[id] || 0);
+          if (n > 0) questTick(id, n);
         }
         // pay for a win and say how much. Returns the coins won (0 in Sandbox).
         function payWin(kind) {
@@ -1376,6 +1481,146 @@
             room: [190, 215, 200],
             path: [[-30, 560], [160, 560], [160, 420], [400, 420], [400, 560], [640, 560], [640, 300], [300, 300], [300, 150], [860, 150], [860, 110], [905, 110]],
           },
+          // TWEAK ME: more maps! The word before the colon in "level" picks which page of the map slider it is on:
+          // Easy, Normal, Hard, Insane or Special. looks = which map's decorations it borrows.
+          meadow: {
+            name: "🌼 Sunny Meadow",
+            level: "Easy: super long path",
+            looks: "ginger",
+            hp: 0.9,
+            tiles: ["#d6f0b5", "#c9e8a6"],
+            road: ["#8a6a3a", "#c9a56a", "#e6cf9f"],
+            path: [[-30, 300], [120, 300], [120, 80], [300, 80], [300, 520], [480, 520], [480, 80], [660, 80], [660, 520], [820, 520], [820, 110], [905, 110]],
+          },
+          bubblebath: {
+            name: "🛁 Bubble Bath",
+            level: "Easy: twisty and slow",
+            looks: "soda",
+            speed: 0.9,
+            fx: "bubbles",
+            tiles: ["#dff6ff", "#cdeefc"],
+            road: ["#5aa6c9", "#9fd8f0", "#d6f1fb"],
+            path: [[-30, 540], [200, 540], [200, 420], [60, 420], [60, 300], [200, 300], [200, 180], [60, 180], [60, 70], [500, 70], [500, 560], [740, 560], [740, 300], [860, 300], [860, 110], [905, 110]],
+          },
+          pancake: {
+            name: "🥞 Pancake Stack",
+            level: "Normal: big S bends",
+            looks: "kitchen",
+            tiles: ["#f7e3c0", "#f1d9ae"],
+            road: ["#8a4b1c", "#c98a44", "#ecc78f"],
+            path: [[-30, 540], [760, 540], [760, 420], [200, 420], [200, 300], [760, 300], [760, 200], [400, 200], [400, 110], [905, 110]],
+          },
+          zigzagridge: {
+            name: "⛰️ Zigzag Ridge",
+            level: "Normal: sharp diagonals",
+            looks: "candy",
+            tiles: ["#e3e8d0", "#d8dfc2"],
+            road: ["#5a5a4a", "#8c8c78", "#bdbda8"],
+            path: [[-30, 560], [200, 560], [400, 360], [200, 200], [420, 80], [620, 200], [520, 400], [760, 540], [860, 300], [850, 110], [905, 110]],
+          },
+          chili: {
+            name: "🌶️ Chili Canyon",
+            level: "Hard: short and spicy",
+            looks: "volcano",
+            hp: 1.2,
+            fx: "embers",
+            tiles: ["#d98a5a", "#cf7e4c"],
+            road: ["#7a2a12", "#c2441f", "#f08a4a"],
+            path: [[-30, 300], [250, 300], [250, 500], [480, 500], [480, 200], [700, 200], [700, 110], [905, 110]],
+          },
+          glacier: {
+            name: "🧊 Glacier Rush",
+            level: "Hard: fast gummies",
+            looks: "freezer",
+            hp: 1.1,
+            speed: 1.15,
+            tiles: ["#d4ecff", "#c2e1fa"],
+            road: ["#3f6f96", "#7fb4dc", "#b9dcf2"],
+            path: [[-30, 540], [300, 540], [300, 350], [640, 350], [640, 200], [850, 200], [850, 110], [905, 110]],
+          },
+          desert: {
+            name: "🏜️ Desert Dash",
+            level: "Hard: tiny dash, quick gummies",
+            looks: "cheese",
+            hp: 1.2,
+            speed: 1.2,
+            tiles: ["#f2d9a0", "#ebcd8c"],
+            road: ["#8f5a1a", "#d49a3a", "#f1cd80"],
+            path: [[-30, 330], [500, 330], [500, 110], [905, 110]],
+          },
+          sharkbay: {
+            name: "🦈 Shark Bay",
+            level: "Hard: tough and zippy",
+            looks: "beach",
+            hp: 1.5,
+            speed: 1.1,
+            fx: "bubbles",
+            tiles: ["#a9dcf0", "#98d0ea"],
+            road: ["#1f5f86", "#3f98c4", "#9fd4ec"],
+            path: [[-30, 100], [200, 100], [200, 500], [420, 500], [420, 160], [640, 160], [640, 440], [850, 440], [850, 110], [905, 110]],
+          },
+          mushroom: {
+            name: "🍄 Mushroom Maze",
+            level: "Hard: huge maze, tough gummies",
+            looks: "ginger",
+            hp: 1.4,
+            speed: 1.1,
+            fx: "leaves",
+            tiles: ["#c9d9b0", "#bccfa2"],
+            road: ["#6a3a2a", "#b0603f", "#e0a888"],
+            path: [[-30, 560], [120, 560], [120, 400], [300, 400], [300, 560], [480, 560], [480, 300], [200, 300], [200, 150], [620, 150], [620, 480], [780, 480], [780, 250], [850, 250], [850, 110], [905, 110]],
+          },
+          bonezone: {
+            name: "💀 Bone Zone",
+            level: "Insane: very short, DOUBLE toughness",
+            looks: "haunted",
+            hp: 2,
+            speed: 1.2,
+            coins: 1.5,
+            fx: "wisps",
+            tiles: ["#d9d4c4", "#cdc7b4"],
+            road: ["#3a3530", "#6e665a", "#a39a88"],
+            path: [[-30, 300], [300, 300], [300, 110], [905, 110]],
+          },
+          lightninglane: {
+            name: "⚡ Lightning Lane",
+            level: "Insane: SUPER fast gummies, 2x coins",
+            looks: "galaxy",
+            hp: 1.5,
+            speed: 1.6,
+            coins: 2,
+            fx: "stars",
+            grid: "rgba(255,230,90,.16)",
+            tint: "#8a7a10",
+            tiles: ["#1d1a33", "#17142b"],
+            road: ["#5a4a00", "#ffd91f", "#fff2a0"],
+            path: [[-30, 540], [700, 540], [700, 320], [300, 320], [300, 110], [905, 110]],
+          },
+          magmacore: {
+            name: "🌋 Magma Core",
+            level: "Insane: tiny path, tougher than tough, 3x coins",
+            looks: "volcano",
+            hp: 2.5,
+            coins: 3,
+            fx: "embers",
+            tiles: ["#3a1410", "#2e0f0c"],
+            road: ["#8a1a0a", "#ff5a1f", "#ffc13d"],
+            path: [[-30, 320], [600, 320], [600, 110], [905, 110]],
+          },
+          nightmare: {
+            name: "👹 Nightmare Kitchen",
+            level: "Insane: ONE straight line, 3x toughness, fast, 4x coins",
+            looks: "haunted",
+            hp: 3,
+            speed: 1.3,
+            coins: 4,
+            fx: "wisps",
+            grid: "rgba(255,60,60,.16)",
+            tint: "#8a1010",
+            tiles: ["#1a0a0e", "#13070a"],
+            road: ["#400a14", "#a8182e", "#ff5a6e"],
+            path: [[-30, 110], [905, 110]],
+          },
         };
         const mapOpen = (key) => !MAPS[key].unlock || UNLOCK_ALL || MAPS[key].unlock.ok();
         // tell the player when a new map opens up
@@ -1398,6 +1643,8 @@
           sandbox: { name: "🏖️ Sandbox", about: "Endless coins and cookies. Try anything!", coins: 1e9, cookies: 999, hp: 1, speed: 1 },
           // TWEAK ME: co-op. Two players share the board and the cookie jar, but each has their own coins.
           coop: { name: "🤝 Co-op", about: "Play online with a friend! One of you makes a code, the other types it in. One board, one cookie jar, your own coins each.", coins: 450, cookies: 80, hp: 1.5, speed: 1.05 },
+          // TWEAK ME: Boss Rush. Nothing but bosses! Clear wave 20 to win.
+          bossrush: { name: "👑 Boss Rush", about: "Nothing but bosses, wave after wave! Lots of coins to start, but every boss that escapes eats a LOT of cookies. Clear wave 20 to win.", coins: 1500, cookies: 100, hp: 1, speed: 1 },
           super: { name: "🌟 Super", about: "Tougher gummies, but you unlock tier 5 upgrades!", coins: 450, cookies: 50, hp: 1.6, speed: 1.1 },
         };
         let modeKey = "normal";
@@ -1446,6 +1693,8 @@
         // TWEAK ME: gummy stats. hp = toughness, spd = speed, bounty = coins when popped, leak = cookies lost if it escapes.
         const ET = {
           red: { hp: 1, spd: 62, r: 11, col: "#e2453c", bounty: 1, leak: 1 },
+          // TWEAK ME: the Test Gummy. It is only in Sandbox. A million health, very slow, and it never eats cookies.
+          dummy: { hp: 1000000, spd: 12, r: 18, col: "#9aa0a6", bounty: 0, leak: 0 },
           orange: {
             hp: 1,
             spd: 200,
@@ -1561,6 +1810,8 @@
             every: 7,
             shield: 1.5,
           },
+        // TWEAK ME: the Gummy Bandit. Every 7th wave one runs in and steals a gadget. Pop it to get the gadget back!
+        bandit: { hp: 30, spd: 75, r: 14, col: "#7a4fb5", bounty: 40, leak: 3, bandit: 1 },
         // TWEAK ME: INSANE gummies. They show up in Super mode and Sandbox from wave 20.
         phantom: { hp: 900, spd: 58, r: 17, col: "#9aa5ff", bounty: 150, leak: 15, insane: 1, every: 4, shield: 1.2 }, // goes ghost: nothing can hurt it
         glitch: { hp: 700, spd: 110, r: 13, col: "#1fff9c", bounty: 130, leak: 12, insane: 1, noslow: 1, every: 3, jump: 120 }, // teleports forward
@@ -1697,6 +1948,34 @@
           fork: { power: 11000, speed: 13000 }, // Metal Maelstrom, Magnet Scam
           sink: { power: 12000, speed: 15000 }, // Tidal Wave, Flood Machine
           micro: { power: 33000, speed: 40000 }, // Fiery Forge, Restaurant Chain
+          // the Pepper Shaker fusions
+          forklauncher: { power: 12000, speed: 14000 }, // Giant Pitchfork, Fork Storm
+          iceshooter: { power: 15000, speed: 17000 }, // Absolute Zero, Ice Machine Gun
+          bomber: { power: 16000, speed: 18000 }, // Mega Kaboom, Carpet Bombs
+          laser: { power: 18000, speed: 20000 }, // Death Grinder, Grinder Gatling
+          lasershaker: { power: 25000, speed: 28000 }, // Sun Ray, Laser Hail
+          // the Toast Popper fusions
+          vortex: { power: 14000, speed: 16000 }, // Supermassive, Vortex Barrage
+          icecube: { power: 16000, speed: 18000 }, // Glacier Drop, Cube Machine
+          fire: { power: 17000, speed: 19000 }, // Volcano Oven, Flame Fountain
+          megatoast: { power: 18000, speed: 20000 }, // Bread Apocalypse, Toast Blizzard
+          steamoven: { power: 20000, speed: 22000 }, // Steam Explosion, Sauna Storm
+          lasertoaster: { power: 24000, speed: 26000 }, // Disco Inferno, Strobe Storm
+          // the Ice Tray fusions
+          frostmag: { power: 15000, speed: 17000 }, // Permafrost, Flash Freeze
+          plasma: { power: 17000, speed: 19000 }, // Star Furnace, Plasma Storm
+          blizzard: { power: 18000, speed: 20000 }, // Whiteout, Polar Vortex
+          frosthose: { power: 20000, speed: 22000 }, // Frozen Tsunami, Sleet Storm
+          frostlaser: { power: 24000, speed: 26000 }, // Frostbite Ray, Aurora Beam
+          // the Microwave fusions
+          stormmag: { power: 15000, speed: 17000 }, // Mega Storm, Spark Hurricane
+          thunder: { power: 17000, speed: 19000 }, // Thor's Oven, Lightning Overload
+          prismoven: { power: 24000, speed: 26000 }, // Supernova Prism, Rainbow Blaster
+          // the last fusions
+          megamag: { power: 12000, speed: 14000 }, // Black Hole Magnet, Pulse Hurricane
+          piggy: { power: 12000, speed: 14000 }, // Golden Hog, Piggy Bank Heist
+          gatling: { power: 16000, speed: 18000 }, // Cannon Barrage, Bullet Storm
+          hydrolaser: { power: 24000, speed: 26000 }, // Tsunami Cannon, Aqua Storm
         };
         // TWEAK ME: strong 3rd upgrades that have their own higher price.
         const TIER3 = {
@@ -1814,11 +2093,50 @@
         }
         // 💥 REACTIONS: two things on one gummy at the same time
         const REACTIONS = [
+          // TWEAK ME: ELEMENT COMBOS! Wet (Hose), Electric (Microwave zaps), Windy (Blender spin), Burning, Cold. Two at once = boom. splash = how far it reaches, pct = how much health it takes.
+          // TRIPLE combos (three things at once) come first, so they win!
+          { name: "THUNDERSTORM!", big: true, color: "#fff27a", has: (e) => e.wetT > 0 && e.shockT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 200; s.pct = 0.15; } },
+          { name: "INFERNO!", big: true, color: "#ff3b1f", has: (e) => e.burnT > 0 && e.windT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 170; s.pct = 0.12; s.spread = 1; s.poisonAll = 1; } },
+          { name: "BIG ZAP!", color: "#ffe94d", has: (e) => e.wetT > 0 && e.shockT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 130; s.pct = 0.09; } },
+          { name: "FIRESTORM!", color: "#ff6a1f", has: (e) => e.burnT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.spread = 1; } },
+          { name: "TIDAL WAVE!", color: "#3fa7ff", has: (e) => e.wetT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 90; s.pushAll = 1; } },
+          { name: "SUPERCONDUCTOR!", color: "#b8f2ff", has: (e) => e.slowT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.04; s.stunAll = 1.2; } },
+          { name: "BLIZZARD!", color: "#dff6ff", has: (e) => e.slowT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 140; s.pct = 0.03; s.chillAll = 1; } },
+          { name: "STINK CLOUD!", color: "#9be22d", has: (e) => e.toxT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 130; s.pct = 0.04; s.poisonAll = 1; } },
+          { name: "PLASMA!", color: "#ff7ad9", has: (e) => e.burnT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 60; s.pct = 0.12; } },
+          { name: "TOXIC SHOCK!", color: "#c6ff4d", has: (e) => e.toxT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 80; s.pct = 0.05; s.pay = 6; } },
+          { name: "ACID RAIN!", color: "#7fe03a", has: (e) => e.wetT > 0 && e.toxT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.05; s.poisonAll = 1; } },
+          { name: "SLEEPING GAS!", color: "#b69cff", has: (e) => e.toxT > 0 && e.stunT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.04; s.stunAll = 1.5; } },
+          { name: "DIZZY SPIN!", color: "#ffd23f", has: (e) => e.stunT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.03; s.setback = 110; s.pushAll = 1; } },
           { name: "STEAM!", color: "#e8f8ff", has: (e) => e.burnT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 55; s.pct = 0.05; } },
           { name: "TOXIC BLAZE!", color: "#8dff2f", has: (e) => e.burnT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 70; s.pct = 0.07; } },
           { name: "FLASH FRY!", color: "#ffb02e", has: (e) => e.burnT > 0 && e.stunT > 0, fx: (e, s) => { s.pay = 4; s.pct = 0.06; } },
           { name: "CRYO ROT!", color: "#7df9ff", has: (e) => e.toxT > 0 && e.slowT > 0, fx: (e, s) => { s.setback = 60; s.pct = 0.04; } },
+          { name: "OVERLOAD!", color: "#ffffff", has: (e) => e.stunT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 100; s.pct = 0.1; s.stunAll = 1; } },
+          { name: "ICE CRACK!", color: "#aee7ff", has: (e) => e.slowT > 0 && e.stunT > 0, fx: (e, s) => { s.pct = 0.06; } },
         ];
+        const COMBO_COINS = 2;
+        const COMBO_HELP = {
+          "THUNDERSTORM!": "💧+⚡+🌪️ Wet + Electric + Wind",
+          "INFERNO!": "🔥+🌪️+☠️ Burning + Wind + Poison",
+          "BIG ZAP!": "💧+⚡ Wet + Electric",
+          "FIRESTORM!": "🔥+🌪️ Burning + Wind",
+          "TIDAL WAVE!": "💧+🌪️ Wet + Wind",
+          "SUPERCONDUCTOR!": "🧊+⚡ Cold + Electric",
+          "BLIZZARD!": "🧊+🌪️ Cold + Wind",
+          "STINK CLOUD!": "☠️+🌪️ Poison + Wind",
+          "PLASMA!": "🔥+⚡ Burning + Electric",
+          "TOXIC SHOCK!": "☠️+⚡ Poison + Electric",
+          "ACID RAIN!": "💧+☠️ Wet + Poison",
+          "SLEEPING GAS!": "☠️+🥶 Poison + Frozen",
+          "DIZZY SPIN!": "🥶+🌪️ Frozen + Wind",
+          "STEAM!": "🔥+🧊 Burning + Cold",
+          "TOXIC BLAZE!": "🔥+☠️ Burning + Poison",
+          "FLASH FRY!": "🔥+🥶 Burning + Frozen",
+          "CRYO ROT!": "☠️+🧊 Poison + Cold",
+          "OVERLOAD!": "🥶+⚡ Frozen + Electric",
+          "ICE CRACK!": "🧊+🥶 Cold + Frozen",
+        };
         function reactions(e) {
           if (e.dead || e.reactCd > G.t) return;
           const r = REACTIONS.find((x) => x.has(e));
@@ -1826,11 +2144,33 @@
           e.reactCd = G.t + 2.5;
           const s = {};
           r.fx(e, s);
+          // TWEAK ME: coins you win for every combo (triple combos give 5 times more!)
+          const bonus = Math.round(COMBO_COINS * (r.big ? 5 : 1) * moneyMult());
+          payAll(bonus);
+          ST.combos = ST.combos || {};
+          if (!ST.combos[r.name]) {
+            G.fx.push({ k: "big", s: "📖 NEW COMBO: " + r.name, life: 2, max: 2 });
+            ST.combos[r.name] = 0;
+            saveStats();
+          }
+          ST.combos[r.name]++;
+          questTick("combos");
+          if (r.big) {
+            G.shake = Math.max(G.shake, 0.5);
+            G.fx.push({ k: "big", s: r.name, life: 1, max: 1 });
+            G.fx.push({ k: "ring", x: e.x, y: e.y, r: 220, c: "255,240,120", life: 0.6, max: 0.6 });
+            snd(120, 0.4, "sawtooth", 0.06, 0.3);
+          }
           const boss = ET[e.type].boss;
           const dmg = Math.max(e.max * s.pct * (boss ? 0.4 : 1), 6 * G.hpMul);
           G.fx.push({ k: "ring", x: e.x, y: e.y, r: s.splash || 40, c: "255,255,255", life: 0.4, max: 0.4 });
-          G.fx.push({ k: "txt", x: e.x, y: e.y - 18, s: r.name, life: 0.9, max: 0.9 });
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 18, s: r.name + " +$" + bonus, life: 0.9, max: 0.9 });
           if (s.splash) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) hit(o, dmg * 0.5);
+          if (s.spread) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) ignite(o, e.burnD || 4, 3); // fire spreads!
+          if (s.pushAll) for (const o of G.en) if (o !== e && !o.dead && !power(o, "noslow") && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) { o.d = Math.max(0, o.d - s.setback * 0.6); [o.x, o.y] = posAt(o.d); }
+          if (s.stunAll) for (const o of G.en) if (!o.dead && !ET[o.type].boss && !power(o, "noslow") && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) o.stunT = Math.max(o.stunT || 0, s.stunAll);
+          if (s.chillAll) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) chill(o, 0.4);
+          if (s.poisonAll) for (const o of G.en) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= s.splash) poison(o, e.toxD || 3, e.weak || 1.2, 3);
           if (s.pay) payAll(s.pay * moneyMult());
           if (s.setback && !power(e, "noslow")) {
             e.d = Math.max(0, e.d - s.setback);
@@ -1861,7 +2201,7 @@
         const tier5Of = (t) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
         const maxLvl = (t) =>
           tier5Of(t) ? 5 :
-          t.type === "bakery" || t.type === "annihilator" || t.type === "wheatfarm" || t.type === "antarctica" ||
+          t.type === "bakery" || t.type === "annihilator" || t.type === "wheatfarm" || t.type === "antarctica" || t.type === "godthunder" ||
           (ULTIMATE[t.type] && (!t.path || ULTIMATE[t.type][t.path]))
             ? 4
             : MAXL;
@@ -1877,12 +2217,12 @@
           (!!tier5Of(t) && t.lvl === 4 && G.tw.some((o) => o !== t && o.type === t.type && o.lvl > 4 && o.path === t.path));
         // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
         const SPEED_UP = {
-          forklauncher: ["Quick fling", "Far fling", "Fork rain"],
-          vortex: ["Fast spin", "Wide aim", "Twin spin"],
-          frostmag: ["Quick frost", "Wide frost", "Frost frenzy"],
-          stormmag: ["Quick spark", "Long spark", "Spark storm"],
-          megamag: ["Quick pulse", "Huge field", "Pulse storm"],
-          piggy: ["Quick snout", "Wide snout", "Coin frenzy"],
+          forklauncher: ["Quick fling", "Far fling", "Fork rain", "Fork Storm"],
+          vortex: ["Fast spin", "Wide aim", "Twin spin", "Vortex Barrage"],
+          frostmag: ["Quick frost", "Wide frost", "Frost frenzy", "Flash Freeze"],
+          stormmag: ["Quick spark", "Long spark", "Spark storm", "Spark Hurricane"],
+          megamag: ["Quick pulse", "Huge field", "Pulse storm", "Pulse Hurricane"],
+          piggy: ["Quick snout", "Wide snout", "Coin frenzy", "Piggy Bank Heist"],
           lasertower: ["Auto laser", "Blinding laser", "Super ricochet", "Laser frenzy"],
           sink: ["Quick puddles", "Long hose", "Twin streams", "Flood Machine"],
           blender: ["Turbo spin", "Wide jug", "Fruit tornado", "Cyclone Blender"],
@@ -1891,23 +2231,23 @@
           toaster: ["Spring loaded", "High launch", "Rapid toast", "Toast Tornado"],
           freezer: ["Cold breeze", "Wide freezer", "Frost fan", "Hailstorm"],
           micro: ["Air Fry", "Heavy Duty", "Deep Fry", "Restaurant Chain"],
-          gatling: ["Fast spin", "Long barrels", "Bullet blur"],
-          megatoast: ["Quick pop", "Sky launch", "Toast frenzy"],
-          blizzard: ["Gusty wind", "Far snow", "Whirlwind"],
-          thunder: ["Quick charge", "Storm reach", "Lightning speed"],
-          bomber: ["Short fuse", "Long toss", "Bomb rain"],
-          laser: ["Fast beam", "Long lens", "Light speed"],
-          iceshooter: ["Slippery barrel", "Long shot", "Ice stream"],
-          plasma: ["Fast coil", "Wide field", "Warp zap"],
-          icecube: ["Quick chill", "Cube catapult", "Cube storm"],
-          fire: ["Fast flame", "Fire throw", "Wildfire"],
-          hydrolaser: ["Quick drip", "Long stream", "Flash flood"],
-          frosthose: ["Cold drip", "Wide spray", "Ice rain"],
-          steamoven: ["Quick toast", "Long toss", "Toast shower"],
-          lasershaker: ["Quick zap", "Far zap", "Laser storm"],
-          prismoven: ["Quick flash", "Wide prism", "Beam blur"],
-          lasertoaster: ["Quick toast", "Long toss", "Toast rave"],
-          frostlaser: ["Quick chill", "Long chill", "Deep freeze"],
+          gatling: ["Fast spin", "Long barrels", "Bullet blur", "Bullet Storm"],
+          megatoast: ["Quick pop", "Sky launch", "Toast frenzy", "Toast Blizzard"],
+          blizzard: ["Gusty wind", "Far snow", "Whirlwind", "Polar Vortex"],
+          thunder: ["Quick charge", "Storm reach", "Lightning speed", "Lightning Overload"],
+          bomber: ["Short fuse", "Long toss", "Bomb rain", "Carpet Bombs"],
+          laser: ["Fast beam", "Long lens", "Light speed", "Grinder Gatling"],
+          iceshooter: ["Slippery barrel", "Long shot", "Ice stream", "Ice Machine Gun"],
+          plasma: ["Fast coil", "Wide field", "Warp zap", "Plasma Storm"],
+          icecube: ["Quick chill", "Cube catapult", "Cube storm", "Cube Machine"],
+          fire: ["Fast flame", "Fire throw", "Wildfire", "Flame Fountain"],
+          hydrolaser: ["Quick drip", "Long stream", "Flash flood", "Aqua Storm"],
+          frosthose: ["Cold drip", "Wide spray", "Ice rain", "Sleet Storm"],
+          steamoven: ["Quick toast", "Long toss", "Toast shower", "Sauna Storm"],
+          lasershaker: ["Quick zap", "Far zap", "Laser storm", "Laser Hail"],
+          prismoven: ["Quick flash", "Wide prism", "Beam blur", "Rainbow Blaster"],
+          lasertoaster: ["Quick toast", "Long toss", "Toast rave", "Strobe Storm"],
+          frostlaser: ["Quick chill", "Long chill", "Deep freeze", "Aurora Beam"],
         };
         const pathsOf = (type) =>
           type === "bakery"
@@ -1916,6 +2256,8 @@
               ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up }, chop: { name: "🔪 Shredder path", button: "🔪 Shredder", up: ["Razor blades", "Frenzy spin", "Total shredder"] } }
               : type === "annihilator"
               ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up }, gamma: { name: "☣️ Meltdown path", button: "☣️ Meltdown", up: ["Radioactive rounds", "Long-range reactor", "Gamma rounds", "Critical meltdown"] } }
+              : type === "godthunder"
+              ? { storm: { name: "⚡ Storm path", button: "⚡ God of Thunder", up: TT.godthunder.up } }
               : type === "antarctica"
               ? { ice: { name: "🐧 Antarctica path", button: "🐧 Antarctica", up: TT.antarctica.up } }
               : type === "wheatfarm"
@@ -1950,7 +2292,7 @@
             rate: 0.5,
             dmg: 5,
             desc: "Flings forks that pin gummies in place",
-            up: ["Long forks", "Steel forks", "Pitchfork"],
+            up: ["Long forks", "Steel forks", "Pitchfork", "Giant Pitchfork"],
           },
           vortex: {
             name: "Vortex Toaster",
@@ -1962,7 +2304,7 @@
             rate: 1.8,
             dmg: 8,
             desc: "Magnet toast sucks a crowd into a clump",
-            up: ["Stronger pull", "Heavy toast", "Black hole"],
+            up: ["Stronger pull", "Heavy toast", "Black hole", "Supermassive"],
           },
           frostmag: {
             name: "Frost Magnet",
@@ -1974,7 +2316,7 @@
             rate: 1,
             dmg: 3,
             desc: "Yanks, chills and freezes gummies solid",
-            up: ["Cold forks", "Deep chill", "Absolute zero"],
+            up: ["Cold forks", "Deep chill", "Absolute zero", "Permafrost"],
           },
           stormmag: {
             name: "Lightning Magnet",
@@ -1986,7 +2328,7 @@
             rate: 1,
             dmg: 6,
             desc: "Lightning jumps along, hitting harder each jump",
-            up: ["High voltage", "Magnet coil", "Super charge"],
+            up: ["High voltage", "Magnet coil", "Super charge", "Mega Storm"],
           },
           megamag: {
             name: "Mega Magnet",
@@ -1998,7 +2340,7 @@
             rate: 1.4,
             dmg: 6,
             desc: "Pulls EVERY gummy in range backwards",
-            up: ["Bigger poles", "Iron grip", "Planet pull"],
+            up: ["Bigger poles", "Iron grip", "Planet pull", "Black Hole Magnet"],
           },
           piggy: {
             name: "Piggy Magnet",
@@ -2010,7 +2352,7 @@
             rate: 0.9,
             dmg: 3,
             desc: "Grabs big coins and saves up cookies",
-            up: ["Fat piggy", "Gold piggy", "Treasure hog"],
+            up: ["Fat piggy", "Gold piggy", "Treasure hog", "Golden Hog"],
           },
           iceshooter: {
             name: "Ice Shooter",
@@ -2021,7 +2363,7 @@
             range: 150,
             rate: 0.4,
             dmg: 3,
-            up: ["Colder cubes", "Rapid ice", "Blizzard blaster"],
+            up: ["Colder cubes", "Rapid ice", "Blizzard blaster", "Absolute Zero"],
           },
           plasma: {
             name: "Plasma Zapper",
@@ -2032,7 +2374,7 @@
             range: 150,
             rate: 1.1,
             dmg: 7,
-            up: ["Hot plasma", "Double coil", "Star core"],
+            up: ["Hot plasma", "Double coil", "Star core", "Star Furnace"],
           },
           icecube: {
             name: "Mega Cube Launcher",
@@ -2043,7 +2385,7 @@
             range: 165,
             rate: 2,
             dmg: 6,
-            up: ["Bigger cubes", "Faster freezer", "Iceberg"],
+            up: ["Bigger cubes", "Faster freezer", "Iceberg", "Glacier Drop"],
           },
           fire: {
             name: "Fire Oven",
@@ -2054,7 +2396,7 @@
             range: 165,
             rate: 1.4,
             dmg: 5,
-            up: ["Hotter", "Chili oil", "Inferno"],
+            up: ["Hotter", "Chili oil", "Inferno", "Volcano Oven"],
           },
           gatling: {
             name: "Gatling Shaker",
@@ -2065,7 +2407,7 @@
             range: 155,
             rate: 0.18,
             dmg: 2,
-            up: ["More barrels", "Oiled gears", "Pepper storm"],
+            up: ["More barrels", "Oiled gears", "Pepper storm", "Cannon Barrage"],
           },
           megatoast: {
             name: "Mega Toaster",
@@ -2076,7 +2418,7 @@
             range: 190,
             rate: 1,
             dmg: 7,
-            up: ["Family loaf", "Extra crispy", "Bakery blast"],
+            up: ["Family loaf", "Extra crispy", "Bakery blast", "Bread Apocalypse"],
           },
           blizzard: {
             name: "Blizzard Machine",
@@ -2087,7 +2429,7 @@
             range: 135,
             rate: 0.7,
             dmg: 2,
-            up: ["Snowstorm", "Hailstones", "Ice age"],
+            up: ["Snowstorm", "Hailstones", "Ice age", "Whiteout"],
           },
           thunder: {
             name: "Thunder Oven",
@@ -2098,7 +2440,7 @@
             range: 165,
             rate: 0.85,
             dmg: 8,
-            up: ["Storm cloud", "Double bolt", "Mighty thunder"],
+            up: ["Storm cloud", "Double bolt", "Mighty thunder", "Thor's Oven"],
           },
           bomber: {
             name: "Pepper Bomber",
@@ -2109,7 +2451,7 @@
             range: 175,
             rate: 1.3,
             dmg: 8,
-            up: ["Bigger bombs", "Quick fuse", "Kaboom"],
+            up: ["Bigger bombs", "Quick fuse", "Kaboom", "Mega Kaboom"],
           },
           laser: {
             name: "Laser Grinder",
@@ -2120,7 +2462,7 @@
             range: 180,
             rate: 0.6,
             dmg: 5,
-            up: ["Sharper beam", "Fast charge", "Mega laser"],
+            up: ["Sharper beam", "Fast charge", "Mega laser", "Death Grinder"],
           },
           // TWEAK ME: Hydro Laser = Hose Tower + Laser Pointer. Its beam soaks gummies, and soaked gummies take extra damage.
           hydrolaser: {
@@ -2133,7 +2475,7 @@
             rate: 0.12,
             dmg: 1,
             desc: "A laser that soaks gummies. Soaked gummies take extra damage!",
-            up: ["Twin streams", "Soaking beam", "Tsunami laser"],
+            up: ["Twin streams", "Soaking beam", "Tsunami laser", "Tsunami Cannon"],
           },
           // TWEAK ME: Frost Hose = Hose Tower + Ice Tray. Every pulse soaks gummies and then freezes them solid, and leaves slowing puddles.
           frosthose: {
@@ -2146,7 +2488,7 @@
             rate: 1.6,
             dmg: 3,
             desc: "Soaks gummies, then freezes them solid. Leaves icy puddles!",
-            up: ["Deep freeze", "Glacier puddles", "Frozen flood"],
+            up: ["Deep freeze", "Glacier puddles", "Frozen flood", "Frozen Tsunami"],
           },
           // TWEAK ME: Steam Oven = Hose Tower + Toast Popper. Wet toast soaks gummies. A soaked gummy that is on fire goes POOF in a steam blast.
           steamoven: {
@@ -2159,7 +2501,7 @@
             rate: 1.2,
             dmg: 6,
             desc: "Soggy toast soaks gummies. Soaked gummies that are burning blow up in steam!",
-            up: ["Hot steam", "Soaking splash", "Steam storm"],
+            up: ["Hot steam", "Soaking splash", "Steam storm", "Steam Explosion"],
           },
           // TWEAK ME: Laser Shaker = Laser Pointer + Pepper Shaker. Long range, fast pepper-lasers that pierce. Stay on one gummy and the shots heat up!
           lasershaker: {
@@ -2172,7 +2514,7 @@
             rate: 0.9,
             dmg: 5,
             desc: "Long-range laser peppers that pierce and heat up on one target",
-            up: ["Red hot lens", "Double barrel", "Death ray"],
+            up: ["Red hot lens", "Double barrel", "Death ray", "Sun Ray"],
           },
           // TWEAK ME: Prism Oven = Laser Pointer + Microwave. A laser through a prism splits into lots of beams. The front gummy gets the strongest beam.
           prismoven: {
@@ -2185,7 +2527,7 @@
             rate: 0.8,
             dmg: 3,
             desc: "Splits a laser into many beams. The front gummy gets the strongest one!",
-            up: ["More beams", "Hot prism", "Rainbow storm"],
+            up: ["More beams", "Hot prism", "Rainbow storm", "Supernova Prism"],
           },
           // TWEAK ME: Frost Laser = Laser Pointer + Ice Tray. An icy beam that slows gummies and sometimes freezes them solid. Frozen gummies SHATTER for extra damage!
           frostlaser: {
@@ -2198,7 +2540,7 @@
             rate: 0.12,
             dmg: 1,
             desc: "A freezing beam. Frozen gummies shatter for extra damage!",
-            up: ["Cold snap", "Twin beams", "Absolute zero"],
+            up: ["Cold snap", "Twin beams", "Absolute zero", "Frostbite Ray"],
           },
           // TWEAK ME: Laser Toaster = Laser Pointer + Toast Popper. The toast crashes down and lasers shoot out of the crash in every direction.
           lasertoaster: {
@@ -2211,7 +2553,107 @@
             rate: 1.1,
             dmg: 6,
             desc: "Toast crashes down and lasers shoot out of the crash!",
-            up: ["More rays", "Hot rays", "Disco toast"],
+            up: ["More rays", "Hot rays", "Disco toast", "Disco Inferno"],
+          },
+          // TWEAK ME: Bakery fusions. income = coins baked every 3 seconds.
+          factory: {
+            name: "Cookie Factory",
+            base: "bakery",
+            mix: ["bakery", "bakery"],
+            orb: "#ffc928",
+            cost: 1800,
+            range: 0,
+            rate: 3,
+            dmg: 0,
+            income: 105,
+            up: ["Conveyor belt", "Night shift", "Cookie empire"],
+          },
+          coincannon: {
+            name: "Coin Cannon",
+            base: "pepper",
+            mix: ["bakery", "pepper"],
+            orb: "#ffd23f",
+            cost: 1800,
+            range: 150,
+            rate: 0.45,
+            dmg: 3,
+            income: 42,
+            up: ["Shiny coins", "Coin spray", "Jackpot"],
+          },
+          donut: {
+            name: "Donut Launcher",
+            base: "toaster",
+            mix: ["bakery", "toaster"],
+            orb: "#ff8cc6",
+            cost: 1800,
+            range: 170,
+            rate: 1.3,
+            dmg: 6,
+            income: 42,
+            up: ["Sprinkles", "Double glaze", "Giant donut"],
+          },
+          icecream: {
+            name: "Ice Cream Truck",
+            base: "freezer",
+            mix: ["bakery", "freezer"],
+            orb: "#ffb3d9",
+            cost: 1800,
+            range: 120,
+            rate: 1,
+            dmg: 2,
+            income: 48,
+            up: ["Extra scoop", "Waffle cone", "Sundae supreme"],
+          },
+          goldzap: {
+            name: "Golden Zapper",
+            base: "micro",
+            mix: ["bakery", "micro"],
+            orb: "#ffe45c",
+            cost: 1800,
+            range: 145,
+            rate: 1.2,
+            dmg: 5,
+            income: 42,
+            up: ["Gold coil", "Treasure spark", "Midas touch"],
+          },
+          cakemixer: {
+            name: "Cake Mixer",
+            base: "blender",
+            mix: ["bakery", "blender"],
+            orb: "#ffb3d9",
+            cost: 1800,
+            range: 80,
+            rate: 0.2,
+            dmg: 1,
+            income: 36,
+            desc: "Chops gummies and bakes coins",
+            up: ["Whisk speed", "Big bowl", "Wedding cake"],
+          },
+          sugarlaser: {
+            name: "Sugar Laser",
+            base: "lasertower",
+            mix: ["bakery", "lasertower"],
+            orb: "#ff8cc6",
+            cost: 1800,
+            range: 140,
+            rate: 0.18,
+            dmg: 0.7,
+            income: 36,
+            desc: "A sweet beam that bakes coins",
+            up: ["Sprinkle beam", "Caramel beam", "Rainbow beam"],
+          },
+          syrupfountain: {
+            name: "Syrup Fountain",
+            base: "sink",
+            mix: ["bakery", "sink"],
+            orb: "#c98a44",
+            cost: 1800,
+            range: 130,
+            rate: 1,
+            dmg: 11,
+            income: 42,
+            desc: "Sticky syrup that bakes coins",
+            up: ["Thick syrup", "Chocolate river", "Syrup flood"],
           },
         });
         // TWEAK ME: the Radioactive Annihilator. Made by fusing two tier 4 Pepper Shakers.
@@ -2249,6 +2691,25 @@
         const ICE_FUSE = 70000; // price to fuse
         const ICE_UP = [12000, 20000, 35000, 70000]; // upgrade prices
         const isBigFreezer = (t) => t.type === "freezer" && t.lvl > 3;
+
+        // TWEAK ME: GOD OF THUNDER. Made by fusing two tier 4 Microwaves. Four upgrades:
+        //   1 Thunderstorm: lightning falls from the sky. 2 Tornado: the Milk Flood button becomes a tornado (bosses back to the start, regular gummies wiped out).
+        //   3 Stormbreaker: a slash that calls down three bolts, 5% stronger every round. 4 Lightning God: the tornado halves boss health, recharges faster, and bolts reach the whole map.
+        TT.godthunder = {
+          name: "God of Thunder",
+          base: "micro",
+          mix: ["micro", "micro"],
+          orb: "#ffe14d",
+          cost: 600,
+          range: 200,
+          rate: 1.2,
+          dmg: 60,
+          desc: "Two tier 4 Microwaves become a storm god with lightning and tornadoes",
+          up: ["Thunderstorm", "Tornado", "Stormbreaker", "Lightning God"],
+        };
+        const GOD_FUSE = 90000; // price to fuse
+        const GOD_UP = [25000, 40000, 60000, 100000]; // upgrade prices
+        const isBigMicro = (t) => t.type === "micro" && t.lvl > 3;
 
         // TWEAK ME: the Wheat Farm. Made by fusing two tier 4 Toast Poppers. It grows wheat towers that fight for a short time.
         TT.wheatfarm = {
@@ -2295,14 +2756,14 @@
         };
         SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
         const odysseyOk = (t) =>
-          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm", "antarctica"].includes(t.type);
+          isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
         const canOdyssey = (a, b) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
         const odysseyPrice = (t) => cheaper(ODYSSEY_COST, t.x, t.y);
         // TWEAK ME: ODYSSEY RECIPES (like Plants vs Zombies Fusion!). Every fusion has an element.
         // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
         const ODY_ELEMENT = {
           fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
-          frostmag: "ice", frosthose: "ice", frostlaser: "ice", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
+          frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "spam", donut: "fire", icecream: "ice", goldzap: "zap", cakemixer: "spam", sugarlaser: "zap", syrupfountain: "ice", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
           stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", prismoven: "zap", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
         const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
@@ -2653,7 +3114,7 @@
           );
         const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
         const isBigPepper = (t) => t.type === "pepper" && t.lvl > 3;
-        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : isBigToaster(t) ? "wheatfarm" : isBigFreezer(t) ? "antarctica" : mixOf(t.type, type));
+        const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : isBigToaster(t) ? "wheatfarm" : isBigFreezer(t) ? "antarctica" : isBigMicro(t) ? "godthunder" : mixOf(t.type, type));
         // The closest other Blender, which also goes into a Blend-o-Tron.
         const thirdBlender = (a, b) =>
           G.tw
@@ -2667,6 +3128,7 @@
           ((isBigPepper(a) && isBigPepper(b)) ||
           (isBigToaster(a) && isBigToaster(b)) ||
           (isBigFreezer(a) && isBigFreezer(b)) ||
+          (isBigMicro(a) && isBigMicro(b)) ||
             (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
         const canFuseAny = (a, b) => canFuse(a, b) || canOdyssey(a, b);
         const fusePrice = (a, b) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
@@ -2683,6 +3145,14 @@
             s.range = b.range * (1 + 0.22 * L);
             s.rate = b.rate * Math.pow(0.68, L);
             s.dmg = b.dmg * Math.pow(1.27, L);
+          }
+          if (isRegular(t.type)) {
+            s.dmg *= REGULAR_NERF;
+            if (s.rate) s.rate *= REGULAR_SLOW;
+          }
+          if (isFusion(t.type)) {
+            s.dmg *= FUSE_BUFF;
+            if (s.rate) s.rate *= FUSE_SPEED;
           }
           if (t.type === "pepper") {
             s.pierce = 1 + L;
@@ -3112,6 +3582,20 @@
             s.rayDmg = 0.8;
             if (L >= 2) s.burn = s.dmg * 0.5; // hot rays
           }
+          // TWEAK ME: God of Thunder. range grows each level and covers the whole map at level 4. bolts = sky bolts per attack.
+          if (t.type === "godthunder") {
+            s.range = [200, 240, 260, 280, 1200][L];
+            s.bolts = L >= 1 && L < 3 ? L + 1 : 0;
+            if (L >= 2) {
+              s.tornado = true;
+              s.tornadoWait = L >= 4 ? MILK_WAIT * 0.5 : MILK_WAIT; // seconds before the next tornado
+              s.bossHalf = L >= 4; // the tornado halves boss health
+            }
+            if (L >= 3) {
+              s.slash = true; // slash that calls three bolts
+              s.stormUp = 1.05; // 5% stronger every round
+            }
+          }
           // TWEAK ME: Antarctica. Each upgrade turns something on:
           //   1 snowman (sdmg = snowball damage). 2 iceAge = how much slower EVERY gummy is, and hail. 3 Budd (a stronger snowman) and the avalanche.
           //   4 the iceberg (it replaces the hail and the avalanche).
@@ -3165,6 +3649,11 @@
               s.cookies = p.amount[L - 1];
             } else s.income = p ? p.amount[L - 1] : b.income;
           }
+          if (b.income && t.type !== "bakery") s.income = Math.round(b.income * Math.pow(1.55, L)); // bakery fusions earn more with every upgrade
+          if (t.type === "icecream") s.slow = [0.5, 0.4, 0.3, 0.22][L];
+          if (t.type === "coincannon") s.pierce = 2 + L;
+          if (t.type === "donut") s.splash = 70 * (1 + 0.2 * L);
+          if (t.type === "goldzap") s.chains = 3 + 2 * L;
           if (t.type === "gatling") s.pierce = 2 + L;
           if (t.type === "megatoast") s.splash = 85 * (1 + 0.2 * L);
           if (t.type === "blizzard") s.slow = [0.4, 0.32, 0.24, 0.16][L];
@@ -3186,6 +3675,57 @@
           if (t.type === "fire") {
             s.splash = 70 * (1 + 0.2 * L);
             s.burn = s.dmg;
+          }
+          // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
+          if (L >= 4 && t.path === "power") {
+            if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
+            if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
+            if (t.type === "gatling") { s.dmg *= 3; s.pierce = 14; }
+            if (t.type === "hydrolaser") { s.dmg *= 3; s.beams = 4; s.wetBonus = 3; s.slow = 0.35; s.bounces = 4; s.pierce = 30; s.range = b.range * 1.6; }
+            if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
+            if (t.type === "thunder") { s.dmg *= 3; s.chains = 20; }
+            if (t.type === "prismoven") { s.dmg *= 3; s.chains = 99; s.prism = 8; s.slow = 0.6; s.burn = s.dmg * 0.5; }
+            if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
+            if (t.type === "plasma") { s.dmg *= 3; s.chains = 14; s.slow = 0.3; }
+            if (t.type === "blizzard") { s.dmg *= 3; s.slow = 0.08; }
+            if (t.type === "frosthose") { s.dmg *= 3; s.slow = 0.15; s.puddleR = 80; s.puddleLife = 9; s.puddleDps = s.dmg * 0.4; s.range = b.range * 1.7; }
+            if (t.type === "frostlaser") { s.dmg *= 3; s.beams = 3; s.slow = 0.25; s.stunChance = 0.2; s.shatter = 4.5; s.range = b.range * 1.5; }
+            if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
+            if (t.type === "icecube") { s.dmg *= 3; s.splash = 200; s.stun = 3; }
+            if (t.type === "fire") { s.dmg *= 3; s.splash = 190; s.burn = s.dmg * 0.4; }
+            if (t.type === "megatoast") { s.dmg *= 3; s.splash = 220; s.burn = s.dmg * 0.3; }
+            if (t.type === "steamoven") { s.dmg *= 3; s.splash = 200; s.steam = 6; s.burn = s.dmg * 0.5; }
+            if (t.type === "lasertoaster") { s.dmg *= 3; s.rays = 10; s.rayLen = 260; s.splash = 150; s.burn = s.dmg * 0.4; }
+            if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
+            if (t.type === "iceshooter") { s.dmg *= 3; s.slow = 0.1; s.pierce = 14; }
+            if (t.type === "bomber") { s.dmg *= 3; s.splash = 230; s.burn = s.dmg * 0.3; }
+            if (t.type === "laser") { s.dmg *= 3; s.pierce = 40; }
+            if (t.type === "lasershaker") { s.dmg *= 3; s.heat = 10; s.pierce = 40; s.burn = s.dmg * 0.5; s.range = b.range * 1.5; s.shots = 2; }
+          }
+          if (L >= 4 && t.path === "speed") {
+            if (t.type === "megamag") { s.rate = Math.max(0.08, s.rate * 0.35); s.steal = 10; s.yank = 50; }
+            if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
+            if (t.type === "gatling") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 8; }
+            if (t.type === "hydrolaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 6; s.wetBonus = 2.2; s.slow = 0.4; s.bounces = 3; s.pierce = 20; s.range = b.range * 1.6; }
+            if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
+            if (t.type === "thunder") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; }
+            if (t.type === "prismoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 99; s.prism = 5; s.slow = 0.6; }
+            if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
+            if (t.type === "plasma") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; s.slow = 0.4; }
+            if (t.type === "blizzard") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.12; }
+            if (t.type === "frosthose") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.2; s.puddleR = 60; s.puddleLife = 7; }
+            if (t.type === "frostlaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 5; s.slow = 0.3; s.stunChance = 0.15; s.shatter = 3.5; s.range = b.range * 1.5; }
+            if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
+            if (t.type === "icecube") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.stun = 1.5; }
+            if (t.type === "fire") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 120; s.burn = s.dmg; }
+            if (t.type === "megatoast") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 140; s.range *= 1.2; }
+            if (t.type === "steamoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.steam = 5; s.puddleDps = s.dmg * 0.5; }
+            if (t.type === "lasertoaster") { s.rate = Math.max(0.08, s.rate * 0.35); s.rays = 8; s.rayLen = 200; }
+            if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
+            if (t.type === "iceshooter") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 9; s.slow = 0.2; }
+            if (t.type === "bomber") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 150; s.range *= 1.2; }
+            if (t.type === "laser") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 20; }
+            if (t.type === "lasershaker") { s.rate = Math.max(0.08, s.rate * 0.4); s.shots = 4; s.heat = 6; s.pierce = 30; s.range = b.range * 1.5; }
           }
           if (L >= 5 && tier5Of(t)) tier5Of(t).stats(s);
           for (const { syn } of synergiesOf(t)) {
@@ -3219,7 +3759,7 @@
         const HARD_GROWTH = 0.18; // extra toughness every wave after wave 4
         const LATE_GROWTH = 0.01; // BTD6 style round scaling: after wave 20 toughness climbs faster and faster
         const SUPER_GROWTH = 0.35; // Super mode: extra toughness every wave after wave 30
-        const HARD_SPEED = 1.2; // gummy speed
+        const HARD_SPEED = 0.9; // gummy speed
         const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
         // TWEAK ME: fusion prices. Stronger fusions cost more.
         const PRICES = {
@@ -3230,6 +3770,14 @@
           stormmag: 950,
           megamag: 1100,
           piggy: 750,
+          factory: 1800,
+          coincannon: 1800,
+          donut: 1800,
+          icecream: 1800,
+          goldzap: 1800,
+          cakemixer: 1800,
+          sugarlaser: 1800,
+          syrupfountain: 1800,
           gatling: 450,
           iceshooter: 500,
           blizzard: 550,
@@ -3248,7 +3796,18 @@
           frostlaser: 850,
           lasertoaster: 800,
         };
-        const priceOf = (a, b) => PRICES[mixOf(a, b)];
+        // TWEAK ME: prices and power. 1.5 means 50% more, 0.75 means 25% cheaper.
+        const FUSE_PRICE = 1.5; // what it costs to make a fusion
+        const FUSE_UP_PRICE = 1.5; // what it costs to upgrade a fusion
+        const NORMAL_UP_PRICE = 0.75; // normal gadget upgrades (the first three)
+        const FUSE_BUFF = 1.3; // fusions hit this much harder...
+        const FUSE_SPEED = 0.85; // ...and shoot this much faster (smaller = faster)
+        const TIER4_PRICE = 0.6; // tier 4 upgrades cost this much of their old price
+        const REGULAR_NERF = 0.85; // regular gadgets hit this much as hard...
+        const REGULAR_SLOW = 1.1; // ...and shoot this much slower (bigger = slower)
+        const isRegular = (type) => !TT[type].mix && type !== "bakery";
+        const isFusion = (type) => !!TT[type].mix && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(type);
+        const priceOf = (a, b) => Math.round(PRICES[mixOf(a, b)] * FUSE_PRICE);
         const cheapest = (t) =>
           Math.min(
             ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
@@ -3269,13 +3828,15 @@
         const moneyMult = () =>
           (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
-        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
+        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : isBigMicro(t) ? GOD_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
         const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
-        const upCost = (t) =>
+        const upCostBase = (t) =>
           cheaperT(
             t.type,
             t.type === "annihilator"
               ? NUKE_UP[Math.min(t.lvl, 3)]
+              : t.type === "godthunder"
+                ? GOD_UP[Math.min(t.lvl, 3)]
               : t.type === "antarctica"
                 ? ICE_UP[Math.min(t.lvl, 3)]
               : t.type === "wheatfarm"
@@ -3290,6 +3851,8 @@
             t.x,
             t.y,
           );
+        const upCost = (t) =>
+          Math.round(upCostBase(t) * (t.lvl === 3 ? TIER4_PRICE : 1) * (isFusion(t.type) ? FUSE_UP_PRICE : t.lvl < 3 && !tier5Of(t) && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder", "bakery"].includes(t.type) ? NORMAL_UP_PRICE : 1));
         let best = 0;
         try {
           best = +localStorage.getItem("pantry-best") || 0;
@@ -3390,8 +3953,33 @@
           snd(420 + Math.random() * 420, 0.07, "triangle", 0.07, 0.45);
         }
         // ---------- waves
+        // TWEAK ME: Boss Rush waves. Every wave is only bosses. They get more and more, and new kinds join later.
+        const RUSH_WIN = 20; // the wave you must clear to win Boss Rush
+        const RUSH_START = 0.3; // wave 1 bosses have this much of their toughness (0.3 = 30%) ...
+        const RUSH_RAMP = 0.07; // ... and every wave adds this much, until they are at full strength
+        const rushEase = () => (modeKey === "bossrush" ? Math.min(1, RUSH_START + RUSH_RAMP * (G.wave - 1)) : 1);
+        const winWave = () => (modeKey === "bossrush" ? RUSH_WIN : 30);
+        function bossRushWave(n) {
+          const q = [],
+            kinds = ["boss", "queen", "wizard", "dragon"];
+          let t = 0;
+          const add = (type, c, g) => {
+            for (let i = 0; i < Math.round(c); i++) {
+              q.push({ type, at: t });
+              t += g;
+            }
+            t += 1.5;
+          };
+          add(kinds[(n - 1) % 4], 1 + Math.floor((n - 1) / 4), 3);
+          if (n >= 6) add(kinds[(n + 1) % 4], Math.floor(n / 6), 3.5);
+          if (n >= 11) add("hydra", Math.floor((n - 8) / 3), 4);
+          if (n >= 16) add("titan", Math.floor((n - 12) / 4), 5);
+          if (n % 5 === 0) add("bandit", 1, 2);
+          return q;
+        }
         // TWEAK ME: what shows up in each wave. n is the wave number.
         function makeWave(n) {
+          if (modeKey === "bossrush") return bossRushWave(n);
           const q = [];
           let t = 0;
           // TWEAK ME: late waves squeeze together. gap = seconds between gummies, it keeps shrinking every wave.
@@ -3420,10 +4008,12 @@
           if (n >= 15) add("jaw", Math.floor(n * 0.4), gap * 0.7); // tough armoured crowds instead of lonely reds
           // monster gummies for the late game
           if (n >= 16) add("iron", Math.floor((n - 14) * 0.5 * boost), Math.min(0.9, gap * 2));
-          if (n >= 18) add("flash", Math.floor((n - 16) * 0.8 * boost), Math.min(0.35, gap));
+          // (the Flash gummy was taken out: it was too fast to beat. Put the line back to bring it back!)
+          // if (n >= 18) add("flash", Math.floor((n - 16) * 0.8 * boost), Math.min(0.35, gap));
           if (n >= 21) add("mama", Math.floor((n - 19) * 0.35 * boost), Math.min(1.4, gap * 3));
           if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35 * boost), Math.min(1.4, gap * 3));
           if (n === 50 && isSuper()) add("omega", 1, 3);
+          if (n >= 7 && n % 7 === 0) add("bandit", 1 + Math.floor(n / 28), 2); // TWEAK ME: how often bandits come
           if (n % 10 === 0) add(BOSSES[(n / 10 - 1) % BOSSES.length], n / 10, 3);
           if (modeKey === "super" || modeKey === "sandbox") {
             if (n >= 20) add("phantom", Math.floor((n - 18) * 0.5), 1.2);
@@ -3537,10 +4127,27 @@
             later(450, () => (noise(0.7, 0.2, 500), snd(55, 0.7, "sine", 0.3, 0.5)));
           }
         }
+        // the Gummy Bandit grabs a gadget. It stops working until the bandit is popped (or the wave ends).
+        function stealGadget(e) {
+          const free = G.tw.filter((t) => !t.stolen && !t.parts);
+          if (!free.length) return;
+          const t = free[Math.floor(Math.random() * free.length)];
+          t.stolen = e.id;
+          e.lootId = t.id;
+          G.fx.push({ k: "big", s: "🎭 Bandit stole your " + TT[t.type].name + "!", life: 2, max: 2 });
+          snd(200, 0.3, "sawtooth", 0.07, 0.6);
+        }
         function mk(type, d) {
+          if (type !== "dummy") {
+            ST.seen = ST.seen || {};
+            if (!ST.seen[type]) {
+              ST.seen[type] = 1;
+              saveStats();
+            }
+          }
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
+            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * rushEase() * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -3562,7 +4169,9 @@
         const MILK_BOSS_PUSH = 120; // bosses are heavy, so they move less
         function milkFlood() {
           if (NET.role === "guest") return netSend({ t: "cmd", c: "milk" });
-          if (G.over || G.paused || !G.running || G.milk > 0 || !G.en.length) return;
+          if (G.over || G.paused || (!G.running && modeKey !== "sandbox") || G.milk > 0 || !G.en.length) return;
+          const god = G.tw.find((o) => o.type === "godthunder" && o.lvl >= 2);
+          if (god) return tornado(st(god));
           G.milk = modeKey === "sandbox" ? 3 : MILK_WAIT * (1 - perk("milk"));
           for (const e of G.en) {
             const heavy = ET[e.type].boss;
@@ -3570,6 +4179,7 @@
             [e.x, e.y] = posAt(e.d);
             if (!heavy) e.stunT = Math.max(e.stunT || 0, 0.6);
           }
+          questTick("milks");
           G.fx.push({ k: "milk", life: 1.6, max: 1.6 });
           G.fx.push({ k: "big", s: "MILK FLOOD!", life: 1.2, max: 1.2 });
           G.shake = 0.5;
@@ -3606,12 +4216,12 @@
           }
         }
         // what is coming in the next wave
-        const NAMES = { red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra" };
+        const NAMES = { dummy: "Test Gummy (1 million health)", red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra", bandit: "Gummy Bandit" };
         let peeked = 0;
         function drawPeek() {
           const n = G.wave + 1;
-          if (n === peeked) return;
-          peeked = n;
+          if (n + modeKey === peeked) return; // the mode matters too: Boss Rush has different waves
+          peeked = n + modeKey;
           const count = {};
           for (const q of makeWave(n)) count[q.type] = (count[q.type] || 0) + 1;
           $("peek").innerHTML =
@@ -3620,10 +4230,29 @@
               .map(([type, c]) => {
                 const T = ET[type],
                   name = T.boss || NAMES[type] || type,
-                  size = T.boss ? 18 : 12;
-                return `<span title="${name}" style="display: inline-flex; align-items: center; gap: 3px"><i style="width: ${size}px; height: ${size}px; border-radius: 50%; background: ${T.col}; border: 1px solid rgba(0,0,0,.4)"></i>${T.boss ? "👑 " + name + " " : ""}x${c}</span>`;
+                  size = T.boss ? 32 : 26;
+                return `<span title="${name}" style="display: inline-flex; align-items: center; gap: 3px"><canvas class="pk" data-t="${type}" width="40" height="40" style="width: ${size}px; height: ${size}px; border-radius: 50%; background: ${T.col}"></canvas>${T.boss ? "👑 " + name + " " : ""}x${c}</span>`;
               })
               .join("");
+          // little gummy faces: draw each gummy on the board for a moment, copy it, then put the board back
+          for (const c of $("peek").querySelectorAll("canvas.pk")) {
+            try {
+              const r = ET[c.dataset.t].r,
+                half = r + 12,
+                px = Math.round((half + 4) * S),
+                size = Math.round(half * 2 * S),
+                keep = cx.getImageData(px - size / 2, px - size / 2, size, size);
+              cx.save();
+              cx.setTransform(S, 0, 0, S, 0, 0);
+              drawGummy({ type: c.dataset.t, x: half + 4, y: half + 4, id: 1, dx: 1, hp: 1, max: 1, flash: 0 });
+              cx.restore();
+              const g = c.getContext("2d");
+              g.clearRect(0, 0, 40, 40);
+              g.drawImage(cv, px - size / 2, px - size / 2, size, size, 0, 0, 40, 40);
+              cx.putImageData(keep, px - size / 2, px - size / 2);
+              c.style.background = "none";
+            } catch (err) {}
+          }
         }
         function startWave() {
           if (NET.role === "guest") return G.running || G.over ? 0 : netSend({ t: "cmd", c: "wave" });
@@ -3639,6 +4268,7 @@
         }
         function endWave() {
           G.running = false;
+          for (const t of G.tw) t.stolen = 0; // any gadget a bandit ran off with comes home
           for (const t of G.tw) {
             const s = st(t);
             if (!s.roundCoins) continue;
@@ -3665,6 +4295,8 @@
               localStorage.setItem("pantry-best", best);
             } catch (e) {}
           }
+          questTick("waves");
+          questMax("reach", G.wave);
           saveStats();
           checkUnlocks();
           if (G.wave === 50 && isSuper() && !G.wonSuper) {
@@ -3686,11 +4318,11 @@
   show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + bankNote(prize) + " Want to keep going?", "Keep going");
             return;
           }
-          if (G.wave === 30 && !G.won) {
+          if (G.wave === winWave() && !G.won) {
             G.won = true;
             const prize = payWin("clear");
             show(
-              "Wave 30 cleared",
+              "Wave " + winWave() + " cleared",
               "The cookie jar is safe." + bankNote(prize) + " Waves keep getting nastier from here. Keep going?",
               "Keep going",
             );
@@ -3718,15 +4350,48 @@
           $("msg").classList.add("main");
           $("brand").hidden = $("maps").hidden = false;
           $("modes").hidden = $("modeabout").hidden = false;
+          mapPage = pageOfMap(mapKey);
           drawMapButtons();
           drawModeButtons();
           refreshContinue();
         }
+        // The map slider: one page for each difficulty.
+        const MAP_PAGES = [["Easy", "😊 Easy"], ["Normal", "🍪 Normal"], ["Hard", "🔥 Hard"], ["Insane", "💀 Insane"], ["Special", "✨ Special"]];
+        const mapDiff = (m) => (m.level || "Normal").split(":")[0];
+        const pageOfMap = (key) => Math.max(0, MAP_PAGES.findIndex(([d]) => d === mapDiff(MAPS[key])));
+        let mapPage = 0;
         function drawMapButtons() {
           const box = $("maps"),
             chosen = mapKey;
           box.innerHTML = "";
+          const pager = document.createElement("div");
+          pager.className = "pager";
+          const go = (n) => {
+            mapPage = (mapPage + n + MAP_PAGES.length) % MAP_PAGES.length;
+            drawMapButtons();
+          };
+          const count = Object.values(MAPS).filter((m) => mapDiff(m) === MAP_PAGES[mapPage][0]).length;
+          pager.innerHTML = '<button type="button" data-pg="-1" aria-label="Previous page">◀</button><b>' + MAP_PAGES[mapPage][1] + " · " + count + ' maps</b><button type="button" data-pg="1" aria-label="Next page">▶</button><div class="dots">' + MAP_PAGES.map((p, i) => '<button type="button" class="dot" data-dot="' + i + '" aria-label="' + p[1] + '"' + (i === mapPage ? ' aria-current="true"' : "") + "></button>").join("") + "</div>";
+          pager.addEventListener("click", (e) => {
+            const t = e.target.closest("button");
+            if (!t) return;
+            if (t.dataset.pg) go(Number(t.dataset.pg));
+            else if (t.dataset.dot) {
+              mapPage = Number(t.dataset.dot);
+              drawMapButtons();
+            }
+          });
+          let sx = null;
+          box.ontouchstart = (e) => (sx = e.touches[0].clientX);
+          box.ontouchend = (e) => {
+            if (sx === null) return;
+            const dx = e.changedTouches[0].clientX - sx;
+            sx = null;
+            if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+          };
+          box.appendChild(pager);
           for (const [key, m] of Object.entries(MAPS)) {
+            if (mapDiff(m) !== MAP_PAGES[mapPage][0]) continue;
             const open = mapOpen(key),
               fresh = open && m.unlock && !ST.played[key],
               b = document.createElement("button");
@@ -4117,6 +4782,12 @@
         function kill(e) {
           if (e.dead) return;
           e.dead = true;
+          const loot = e.lootId && G.tw.find((o) => o.id === e.lootId);
+          if (loot) {
+            loot.stolen = 0;
+            G.fx.push({ k: "txt", x: loot.x, y: loot.y - 30, s: "Got it back!", life: 1.4, max: 1.4 });
+            snd(880, 0.2, "triangle", 0.06, 1.5);
+          }
           for (const w of G.tw) {
             if (w.type !== "megablender" || w.lvl < 2 || w.path === "chop") continue;
             if (Math.hypot(e.x - w.x, e.y - w.y) > st(w).range) continue;
@@ -4126,6 +4797,10 @@
           const T = ET[e.type];
           if (modeKey !== "sandbox") {
             ST.kills++;
+            questTick("kills");
+            questTick("kill_" + e.type);
+            if (T.boss) questTick("boss");
+            if (T.bandit) questTick("bandit");
             if (T.boss) ST.bossKills++;
           }
           if (G.fx.filter((f) => f.k === "splat").length < 60)
@@ -4827,6 +5502,64 @@
             }
           }
         }
+        // God of Thunder: a bolt from the sky onto one gummy, with a little splash
+        function skyBolt(e, dmg, splash) {
+          G.fx.push({ k: "zap", c: "#fff7a8", x1: e.x + (Math.random() - 0.5) * 40, y1: -10, x2: e.x, y2: e.y, life: 0.22, max: 0.22 });
+          G.fx.push({ k: "ring", x: e.x, y: e.y, r: splash, c: "255,240,120", life: 0.3, max: 0.3 });
+          for (const o of G.en) if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= splash + ET[o.type].r) hit(o, o === e ? dmg : dmg * 0.5);
+        }
+        function godThunder(t, s, dt) {
+          if (s.stormUp && t.sw == null) t.sw = G.wave;
+          if (t.cd > 0) return;
+          const list = G.en
+            .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
+            .sort((a, b) => b.d - a.d);
+          if (!list.length) return;
+          t.cd = s.rate;
+          t.flash = 0.2;
+          const first = list[0];
+          if (s.slash) {
+            // Stormbreaker: a slash, then three bolts. 5% stronger every round.
+            const mult = Math.pow(s.stormUp, Math.max(0, G.wave - t.sw)),
+              a = Math.atan2(first.y - t.y, first.x - t.x);
+            for (let i = 0; i < 5; i++) {
+              const an = a - 0.8 + i * 0.4;
+              G.fx.push({ k: "zap", c: "#ffffff", x1: t.x, y1: t.y - 12, x2: t.x + Math.cos(an) * 55, y2: t.y - 12 + Math.sin(an) * 55, life: 0.18, max: 0.18 });
+            }
+            const rest = list.slice(1).sort((p, q) => Math.hypot(p.x - first.x, p.y - first.y) - Math.hypot(q.x - first.x, q.y - first.y));
+            for (const e of [first, ...rest.slice(0, 2)]) skyBolt(e, s.dmg * mult, 45);
+          } else if (s.bolts) {
+            for (const e of list.slice(0, s.bolts)) skyBolt(e, s.dmg, 50);
+          } else {
+            G.fx.push({ k: "zap", c: "#fff7a8", x1: t.x, y1: t.y - 12, x2: first.x, y2: first.y, life: 0.15, max: 0.15 });
+            hit(first, s.dmg);
+          }
+          snd(300 + Math.random() * 200, 0.08, "sawtooth", 0.04, 0.5);
+        }
+        // The Tornado replaces the Milk Flood. Bosses go back to the start, regular gummies are wiped out.
+        function tornado(s) {
+          G.milk = modeKey === "sandbox" ? 3 : s.tornadoWait * (1 - perk("milk"));
+          for (const e of [...G.en]) {
+            if (e.dead) continue;
+            if (bossy(e)) {
+              if (s.bossHalf) e.hp /= 2;
+              e.d = 0;
+              [e.x, e.y] = posAt(0);
+              e.stunT = Math.max(e.stunT || 0, 0.6);
+            } else {
+              e.shieldT = 0;
+              hit(e, 1e15);
+            }
+          }
+          for (let d = 20; d < PLEN; d += 60) {
+            const [x, y] = posAt(d);
+            G.fx.push({ k: "ring", x, y, r: 46, c: "200,215,255", life: 0.8, max: 0.8 });
+            G.fx.push({ k: "zap", c: "#fff7a8", x1: x + (Math.random() - 0.5) * 40, y1: -10, x2: x, y2: y, life: 0.3, max: 0.3 });
+          }
+          G.fx.push({ k: "big", s: "🌪️ TORNADO!", life: 1.4, max: 1.4 });
+          G.shake = 0.8;
+          snd(110, 0.8, "sawtooth", 0.1, 3);
+        }
         // Everything Antarctica drops from the sky, and the snow it leaves behind.
         function antarcticaTick(dt) {
           for (const t of G.tw) if (t.hailT > 0) t.hailT -= dt;
@@ -5055,6 +5788,7 @@
             e.stunT = 0.8;
             e.stunCd = 3;
           }
+          if (!s.slow && !s.wet) e.shockT = 0.6; // electric laser: shocked gummies can combo!
           ignite(e, s.burn);
           hit(e, dmg);
         }
@@ -5183,6 +5917,7 @@
             while (G.queue.length && G.queue[0].at <= G.spawnT) {
               const type = G.queue.shift().type;
               G.en.push(mk(type, 0));
+              if (ET[type].bandit) stealGadget(G.en[G.en.length - 1]);
               if (ET[type].boss) {
                 G.fx.push({ k: "big", s: ET[type].boss + "!", life: 1.8, max: 1.8 });
                 roar(type === "omega" ? 2 : 1);
@@ -5213,6 +5948,8 @@
             }
             if (e.stunCd > 0) e.stunCd -= dt;
             if (e.wetT > 0) e.wetT -= dt;
+            if (e.shockT > 0) e.shockT -= dt;
+            if (e.windT > 0) e.windT -= dt;
             if (e.freezeCd > 0) e.freezeCd -= dt;
             if (e.stunT > 0) {
               e.stunT -= dt;
@@ -5334,7 +6071,7 @@
           for (const o of G.tw) if (o.parts) odyTick(o, dt);
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
             if (G.pc) G.turn = t.owner || 0; // coins a gadget earns go to ITS owner
-            if (t.hush) continue;
+            if (t.hush || t.stolen) continue;
             const s = st(t);
             applyCombos(t, s);
             AIM = t.target || "first";
@@ -5380,6 +6117,10 @@
             if (s.hailEvery) hailstorm(t, s, dt);
             if (s.nukeEvery) nuke(t, s, dt);
             if (t.type === "antarctica") antarctica(t, s, dt);
+            if (t.type === "godthunder") {
+              godThunder(t, s, dt);
+              continue;
+            }
             if (t.type === "sink") {
               hose(t, s, dt);
               continue;
@@ -5599,6 +6340,7 @@
                 });
                 if (s.slow) chill(e, s.slow);
                 if (s.fry) e.fried = true;
+                e.shockT = 0.8; // electric!
                 ignite(e, s.burn);
                 hit(e, n === 0 && s.prism ? s.dmg * s.prism : s.dmg);
               }
@@ -5634,6 +6376,7 @@
               t.cd = s.rate;
               t.whirl = G.t + 0.35; // blades spin fast for a moment
               for (const e of list) {
+                e.windT = 0.8; // windy!
                 if (s.slow) chill(e, s.slow);
                 if (s.yank && !power(e, "noslow") && !(e.yankCd > G.t)) {
                   e.yankCd = G.t + 3;
@@ -6907,6 +7650,12 @@
           blackhole: [["planet", 3, 4.2], ["asteroid", 3, 4], ["wormhole", 1, 2]],
           island: [["palm", 4, 3.8], ["chest", 1, 4], ["crab", 1, 4]],
         };
+        // new maps borrow the decorations and giant things of the map in their "looks"
+        for (const [k, m] of Object.entries(MAPS)) {
+          if (!m.looks) continue;
+          MAP_DECOR[k] = MAP_DECOR[m.looks];
+          MAP_BIG[k] = MAP_BIG[m.looks];
+        }
         // how wide each picture is, before it is made giant
         const DECOR_SIZE = { wormhole: 30, ringedPlanet: 24, cloud: 16, palm: 22, umbrella: 16, plate: 15, lavaPool: 14, cheeseWedge: 12, ufo: 15, bubble: 10, rock: 11, pine: 12, tombstone: 9, trophy: 11, chest: 11, fork: 16, candyCane: 12, lollipop: 14, balloon: 12, cupcake: 14, cattail: 12, stalagmite: 10 };
         // the little decorations: 0 = none, 1 = all of them, 2 = double
@@ -7455,6 +8204,15 @@
               box("#2f2d33", jx - 11 * size, jy - 23 * size, 22 * size, 6 * size, 2);
             }
             dot("#ff4fd8", 0, 13, 4 + Math.sin(time * 7));
+          } else if (type === "godthunder") {
+            // a dark storm cloud with a lightning bolt
+            box("#3b3f5c", -24, 10, 48, 8, 4);
+            dot("#4a4f73", -12, 0, 13);
+            dot("#5b6190", 6, -5, 15);
+            dot("#4a4f73", 17, 4, 10);
+            spike("#ffe14d", -6, 6, 12, 6, 0, 28);
+            spike("#fff7a8", 2, 12, 14, 12, 4, 30);
+            for (let i = 0; i < 2; i++) dot("#ffffff", Math.cos(time * 3 + i * 3) * 20, -8 + Math.sin(time * 3 + i * 3) * 5, 2);
           } else if (type === "antarctica") {
             // an igloo on an iceberg with a little flag
             spike("#9fdcff", -28, 18, -10, -2, 8, 18);
@@ -7693,6 +8451,86 @@
             box("#9fe8ff", 22, -8, 6, 8, 2);
             c.restore();
             dot(hot ? "#ffffff" : "#6fd8ff", 0, -4, 4);
+          } else if (type === "factory") {
+            box("#8a8f98", -25, -6, 50, 25, 3);
+            for (const a of [-22, -8]) {
+              box("#b8322b", a, -28, 9, 24, 2);
+              dot("#eee", a + 5, -33 - ((time * 9 + a) % 8), 5);
+            }
+            dot("#c98a44", 12, -8, 12);
+            for (const a of [8, 15, 11])
+              dot("#4a2c17", a, -16 + ((a * 3) % 13), 2);
+            box("#2b211b", -20, 7, 40, 7, 3);
+            for (let i = 0; i < 4; i++)
+              dot("#ffc928", -18 + ((time * 15 + i * 10) % 36), 10, 3);
+          } else if (type === "coincannon") {
+            dot("#6b4020", -12, 11, 8);
+            dot("#6b4020", 12, 11, 8);
+            c.save();
+            c.rotate(ang);
+            box("#c79300", -10, -10, 40, 20, 8);
+            box("#ffd23f", 25, -13, 8, 26, 3);
+            c.restore();
+            dot("#ffd23f", 0, 0, 10);
+            box("#8a5a00", -2, -6, 4, 12, 1);
+          } else if (type === "donut") {
+            box("#8a4b8f", -22, 0, 44, 18, 7);
+            dot("#d9a05b", 0, -8, 20);
+            dot("#ff8cc6", 0, -9, 16);
+            dot("#8a4b8f", 0, -8, 6);
+            for (let i = 0; i < 8; i++)
+              box(
+                ["#fff", "#5bd16d", "#fff23d", "#4db8ff"][i % 4],
+                Math.cos(i * 0.8) * 11 - 2,
+                -10 + Math.sin(i * 0.8) * 11,
+                5,
+                2,
+                1,
+              );
+          } else if (type === "icecream") {
+            box("#fff", -25, -8, 50, 24, 6);
+            box("#ff8cc6", -25, 3, 50, 6, 1);
+            box("#4db8ff", 9, -4, 12, 8, 2);
+            dot("#2b211b", -14, 17, 6);
+            dot("#2b211b", 14, 17, 6);
+            spike("#d9a05b", -15, -18, -7, -4, 1, -18);
+            dot("#ffb3d9", -7, -22, 9);
+            dot("#e2453c", -7, -31, 3.5);
+          } else if (type === "goldzap") {
+            box("#c79300", -23, -15, 46, 33, 7);
+            box("#2b211b", -17, -9, 25, 20, 4);
+            dot("#ffe45c", -5, 1, 6 + Math.sin(time * 9) * 2);
+            for (const a of [-7, 1, 9]) dot("#fff1a8", 16, a, 3);
+            for (let i = 0; i < 3; i++) {
+              const a = time * 2 + i * 2.1;
+              dot("#ffd23f", Math.cos(a) * 18, -24 + Math.sin(a) * 5, 4.5);
+            }
+          } else if (type === "cakemixer") {
+            box("#f2d3a0", -20, -2, 40, 20, 5);
+            box("#ff8cc6", -20, -2, 40, 7, 3);
+            box("#fff", -14, -12, 28, 12, 5);
+            dot("#e2453c", 0, -15, 4);
+            c.save();
+            c.rotate(time * 9);
+            box("#cfd8e3", -16, -2, 32, 4, 2);
+            c.restore();
+            dot("#8a8f98", 0, 0, 4);
+          } else if (type === "sugarlaser") {
+            box("#f2d3a0", -16, -2, 32, 20, 4);
+            spike("#ff8cc6", -19, -2, 0, -14, 19, -2);
+            c.save();
+            c.rotate(ang);
+            box("#ff4f9a", -4, -8, 30, 10, 5);
+            box("#fff", 24, -7, 6, 8, 2);
+            c.restore();
+            dot(hot ? "#ffffff" : "#ffd23f", 0, -3, 5);
+            for (let i = 0; i < 4; i++) dot(["#fff", "#5bd16d", "#4db8ff", "#ffd23f"][i], -10 + i * 7, 10, 2);
+          } else if (type === "syrupfountain") {
+            box("#8a4b2a", -22, 6, 44, 12, 5);
+            box("#c98a44", -14, -6, 28, 12, 4);
+            box("#8a4b2a", -8, -18, 16, 12, 4);
+            dot("#6b3a1b", 0, -22, 6);
+            for (let i = 0; i < 3; i++) dot("#6b3a1b", -7 + i * 7, -10 + ((time * 14 + i * 6) % 18), 2.5);
           } else if (type === "lasertoaster") {
             // a toaster with a red laser lens and little rays on top
             box("#cfd8e3", -17, -6, 34, 24, 6);
@@ -8399,6 +9237,20 @@
             },
           ],
         };
+        ART.godthunder = {
+          storm: [
+            () => both((s) => D("#ffe14d", s * 28, 14 + wave(5 + s, 2), 5)),
+            () => orbit(4, 34, 18, -26, 3, (x, y) => D("#bfd8ff", x, y, 4)),
+            () => {
+              B("#ffe14d", -26, -30, 52, 5);
+              orbit(6, 38, 26, -2, 4, (x, y) => D("#ffffff", x, y, 4));
+            },
+            () => {
+              O("#ffe14d", 0, 0, 46 + wave(7, 3), 3);
+              orbit(8, 48, 34, 0, 6, (x, y, i) => D(["#ffffff", "#ffe14d"][i % 2], x, y, 5));
+            },
+          ],
+        };
         ART.antarctica = {
           ice: [
             () => both((s) => D("#ffffff", s * 28, 14 + wave(5 + s, 2), 5)),
@@ -8445,6 +9297,14 @@
         ART.prismoven = ART.micro;
         ART.frostlaser = ART.lasertower;
         ART.lasertoaster = ART.toaster;
+        ART.factory = ART.bakery;
+        ART.coincannon = ART.pepper;
+        ART.donut = ART.toaster;
+        ART.icecream = ART.freezer;
+        ART.goldzap = ART.micro;
+        ART.cakemixer = ART.blender;
+        ART.sugarlaser = ART.lasertower;
+        ART.syrupfountain = ART.sink;
         function drawParts(t, c = cx) {
           if (!t.path) return;
           pc = c;
@@ -8895,6 +9755,20 @@
                 r * 0.62,
                 4 + Math.sin(G.t * 4 + i * 2) * 1.5,
               );
+          }
+          if (e.type === "bandit") {
+            // a robber's mask, and the gadget it stole in its arms
+            cx.fillStyle = "#231a16";
+            cx.fillRect(-r * 0.9, -r * 0.4, r * 1.8, r * 0.5);
+            dot("#fff", -r * 0.34, -r * 0.15, r * 0.14);
+            dot("#fff", r * 0.34, -r * 0.15, r * 0.14);
+            const loot = e.lootId && G.tw.find((o) => o.id === e.lootId);
+            if (loot) {
+              cx.save();
+              cx.scale(0.55, 0.55);
+              drawTower(cx, loot.type, loot.lvl, 0, 0, -(r + 24) / 0.55, false);
+              cx.restore();
+            }
           }
           if (e.type === "wizard") {
             // pointy starry hat and a white beard
@@ -11398,6 +12272,15 @@
             drawParts(t);
             drawDetail(t);
             cx.restore();
+            if (t.stolen) {
+              cx.fillStyle = "rgba(40,25,60,.6)";
+              cx.beginPath();
+              cx.arc(t.x, t.y, 26, 0, 7);
+              cx.fill();
+              cx.font = "22px sans-serif";
+              cx.textAlign = "center";
+              cx.fillText("🎭", t.x, t.y + 8);
+            }
             if (t.sm) drawSnowman(t);
             // combo links: a glowing line joins gadgets that are buddies
             if (comboOk(t))
@@ -11755,8 +12638,8 @@
           $("superbtn").setAttribute("aria-pressed", String(!!G.superOn));
           drawPeek();
           const wait = Math.ceil(G.milk || 0);
-          $("milk").disabled = wait > 0 || !G.running || G.over;
-          $("milk").textContent = wait > 0 ? "🥛 Refilling... " + wait : "🥛 Milk Flood (M)";
+          $("milk").disabled = wait > 0 || (!G.running && modeKey !== "sandbox") || G.over;
+          $("milk").textContent = wait > 0 ? "🥛 Refilling... " + wait : G.tw.some((o) => o.type === "godthunder" && o.lvl >= 2) ? "🌪️ Tornado (M)" : "🥛 Milk Flood (M)";
           $("spd").textContent = "⏩ " + G.speed + "x";
           $("spd").title = "Game speed";
           $("auto").setAttribute("aria-pressed", String(G.auto));
@@ -11833,7 +12716,7 @@
             '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
         }
         const partners = (t) =>
-          isBigPepper(t) ? ["pepper"] : isBigToaster(t) ? ["toaster"] : isBigFreezer(t) ? ["freezer"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
+          isBigPepper(t) ? ["pepper"] : isBigToaster(t) ? ["toaster"] : isBigFreezer(t) ? ["freezer"] : isBigMicro(t) ? ["micro"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
         const needsPath = (t) => !t.path;
         const pips = (t) =>
           "●".repeat(Math.min(t.lvl, maxLvl(t))) + "○".repeat(Math.max(0, maxLvl(t) - t.lvl));
@@ -11946,6 +12829,10 @@
           "fork power 3": "Mega pull: drags gummies backwards!",
           "fork power 4": "Metal Maelstrom: flings metal everywhere and stuns gummies",
           "fork speed 4": "Magnet Scam: 1.5x cash from everything, 3x from this magnet",
+          "godthunder storm 1": "Thunderstorm: lightning falls from the sky on 2 gummies at a time",
+          "godthunder storm 2": "Tornado: the Milk Flood button becomes a tornado that sends bosses back to the start and wipes out regular gummies",
+          "godthunder storm 3": "Stormbreaker: a slash calls down 3 lightning bolts, and it gets 5% stronger every round",
+          "godthunder storm 4": "Lightning God: the tornado halves boss health and recharges faster, and lightning smites gummies from anywhere on the map",
           "antarctica ice 1": "Below zero: a snowman fights for you, throwing snowballs",
           "antarctica ice 2": "Hailstorm: every gummy 35% slower, and hail rains on the map: splash damage on gummies, buffs on gadgets",
           "antarctica ice 3": "Budd the snowman fights for you, and every 30s an avalanche shoves everything back, stuns, and leaves a snow layer",
@@ -12067,15 +12954,15 @@
                     const have = G.tw.some(
                       (o) => o.type === k && canFuse(t, o),
                     );
-                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) || isBigFreezer(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+                    return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) || isBigFreezer(t) || isBigMicro(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
                   })
                   .join("") +
                 `</ul><button data-act="fuse" ${G.tw.some((o) => canFuse(t, o) && G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
           // written below the regular fusions: the tier 4 fusion and the Odyssey recipes
           let more = "";
-          const big = t.type === "pepper" ? "annihilator" : t.type === "toaster" ? "wheatfarm" : t.type === "freezer" ? "antarctica" : null;
+          const big = t.type === "pepper" ? "annihilator" : t.type === "toaster" ? "wheatfarm" : t.type === "freezer" ? "antarctica" : t.type === "micro" ? "godthunder" : null;
           if (big && !t.fused && !t.parts)
-            more += "<p><b>⭐ Tier 4 fusion</b><br>Two tier 4 " + T.name + "s make <b>" + TT[big].name + "</b> for $" + cheaper(big === "annihilator" ? NUKE_FUSE : big === "antarctica" ? ICE_FUSE : WHEAT_FUSE, t.x, t.y, t.type) + "<br><small>" + TT[big].desc + "</small></p>";
+            more += "<p><b>⭐ Tier 4 fusion</b><br>Two tier 4 " + T.name + "s make <b>" + TT[big].name + "</b> for $" + cheaper(big === "annihilator" ? NUKE_FUSE : big === "antarctica" ? ICE_FUSE : big === "godthunder" ? GOD_FUSE : WHEAT_FUSE, t.x, t.y, t.type) + "<br><small>" + TT[big].desc + "</small></p>";
           if (!t.parts) {
             const el = ODY_ELEMENT[t.type];
             if (el) {
@@ -12143,6 +13030,7 @@
           G.coins -= c;
           t.spent += c;
           t.lvl++;
+          questTick("upgrades");
           snd(660, 0.15, "triangle", 0.06, 1.5);
           buzz(25);
           celebrate(t, 30, [PLATE[t.lvl - 1], "#fff"], "LEVEL UP!");
@@ -12233,6 +13121,21 @@
           const answer = prompt("Which wave do you want next?", G.wave + 1);
           if (answer && answer.trim()) setNextWave(Number(answer));
         });
+        // Sandbox only: spawn any gummy or boss right now. You do not need to start a wave.
+        for (const k of Object.keys(ET)) {
+          const o = document.createElement("option");
+          o.value = k;
+          o.textContent = (ET[k].boss ? "👑 " : "") + (NAMES[k] || ET[k].boss || k);
+          $("spawnsel").append(o);
+        }
+        function spawnGummy(n) {
+          if (modeKey !== "sandbox" || G.over || G.paused) return;
+          const type = $("spawnsel").value;
+          for (let i = 0; i < n; i++) G.en.push(mk(type, i * 14));
+          if (ET[type].boss) G.fx.push({ k: "big", s: ET[type].boss + "!", life: 1.8, max: 1.8 });
+        }
+        $("spawnbtn").addEventListener("click", () => spawnGummy(1));
+        $("spawn10").addEventListener("click", () => spawnGummy(10));
         $("superbtn").addEventListener("click", () => {
           if (modeKey === "sandbox") G.superOn = !G.superOn;
           lastKey = "";
@@ -12359,6 +13262,58 @@
           $("mp").innerHTML = $("mp").dataset.how ? "Stop the gummies before they eat every cookie!" : INTRO;
           $("mp").dataset.how = $("mp").dataset.how ? "" : "1";
         });
+        $("hbook").addEventListener("click", () => {
+          if ($("mp").dataset.book) {
+            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
+            $("mp").dataset.book = "";
+            return;
+          }
+          $("mp").dataset.how = "";
+          $("mp").dataset.pedia = "";
+          $("mp").dataset.quests = "";
+          $("mp").dataset.book = "1";
+          const got = ST.combos || {};
+          const names = Object.keys(COMBO_HELP);
+          $("mp").innerHTML = "<b>📖 Combo book: " + names.filter((n) => got[n]).length + " of " + names.length + " found</b><div style=\"max-height:200px;overflow:auto;text-align:left;font-size:15px;margin-top:6px\">" + names.map((n) => (got[n] ? "✅ <b>" + n + "</b> " + COMBO_HELP[n] + " (x" + got[n] + ")" : "❓ ??? (not found yet)")).join("<br>") + "</div>";
+        });
+        // The Gummy pedia: every gummy, filled in the first time you meet it.
+        $("hpedia").addEventListener("click", () => {
+          if ($("mp").dataset.pedia && $("mp").innerHTML.startsWith("<b>🍬")) {
+            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
+            $("mp").dataset.pedia = "";
+            return;
+          }
+          $("mp").dataset.how = "";
+          $("mp").dataset.book = "";
+          $("mp").dataset.quests = "";
+          $("mp").dataset.pedia = "1";
+          const seen = ST.seen || {};
+          const types = Object.keys(ET).filter((k) => k !== "dummy");
+          const speed = (s) => (s < 45 ? "slow" : s < 100 ? "medium" : s < 160 ? "fast" : "super fast");
+          const row = (k) => {
+            const T = ET[k];
+            if (!seen[k]) return "❓ ??? (not met yet)";
+            const bits = [T.boss ? "👑 boss" : "", speed(T.spd), "toughness " + T.hp, "pays $" + T.bounty, "eats " + T.leak + " 🍪", T.armor ? "armored" : "", T.noslow ? "can't be slowed" : "", T.bandit ? "steals a gadget" : "", T.split ? "splits into " + (NAMES[T.split] || T.split) : ""].filter(Boolean);
+            return '<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + T.col + ';border:1px solid rgba(0,0,0,.4)"></i> <b>' + (T.boss || NAMES[k] || k) + "</b>: " + bits.join(", ");
+          };
+          $("mp").innerHTML = "<b>🍬 Gummy pedia: " + types.filter((k) => seen[k]).length + " of " + types.length + " met</b><div style=\"max-height:200px;overflow:auto;text-align:left;font-size:15px;margin-top:6px\">" + types.map(row).join("<br>") + "</div>";
+        });
+        $("hquests").addEventListener("click", () => {
+          if ($("mp").dataset.quests && $("mp").innerHTML.startsWith("<b>📅")) {
+            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
+            $("mp").dataset.quests = "";
+            return;
+          }
+          $("mp").dataset.how = "";
+          $("mp").dataset.book = "";
+          $("mp").dataset.pedia = "";
+          $("mp").dataset.quests = "1";
+          const dq = dailyQuests();
+          $("mp").innerHTML =
+            "<b>📅 Today's quests: " + dq.ids.filter((id) => dq.done[id]).length + " of " + dq.ids.length + " done</b><div style=\"text-align:left;font-size:16px;margin-top:6px\">" +
+            dq.ids.map((id) => (dq.done[id] ? "✅ <b>" + questText(id) + "</b> (won $" + QUESTS[id].pay + ")" : "⬜ <b>" + questText(id) + "</b>: " + Math.min(dq.prog[id] || 0, QUESTS[id].goal) + " of " + QUESTS[id].goal + ", wins $" + QUESTS[id].pay)).join("<br>") +
+            "</div><small>New quests tomorrow! They count in every mode except Sandbox.</small>";
+        });
         $("pickback").addEventListener("click", () => mainMenu());
         $("cont").addEventListener("click", () => {
           const sv = loadSave();
@@ -12423,6 +13378,7 @@
           }
             const price = fusePrice(a, near);
             G.coins -= price;
+            questTick("fuses");
             if (!canFuse(a, near)) {
               // Odyssey: both halves keep fighting side by side
               if (modeKey !== "sandbox") {
@@ -12469,6 +13425,12 @@
               a.lvl = 0;
               a.path = undefined; // pick Farming or Tractors
               a.wcd = a.tcd = a.swp = undefined;
+            }
+            if (a.type === "godthunder") {
+              // starts fresh on its own upgrade path
+              a.lvl = 0;
+              a.path = undefined;
+              a.sw = undefined;
             }
             if (a.type === "antarctica") {
               // starts fresh on its own upgrade path
@@ -12530,6 +13492,8 @@
             spent: cost,
             owner: G.turn || 0,
           });
+          questTick("place");
+          questTick("place_" + type);
           snd(520, 0.1, "triangle", 0.06, 1.4);
           buzz(15);
           G.place = keep && G.coins >= T.cost ? G.place : null;
