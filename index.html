@@ -340,6 +340,7 @@
                   <button id="hhow">❓ How to play</button>
                   <button id="hbook">📖 Combo book</button>
                   <button id="hpedia">🍬 Gummy pedia</button>
+                  <button id="hquests">📅 Daily quests</button>
                 </div>
                 <div class="maps" id="maps" hidden></div>
                 <div class="maps modes" id="modes" hidden></div>
@@ -749,6 +750,7 @@
           }
           .msg.main.home .homebtns #hhow,
           .msg.main.home .homebtns #hpedia,
+          .msg.main.home .homebtns #hquests,
           .msg.main.home .homebtns #hbook {
             font-size: 20px;
             padding: 14px;
@@ -1150,6 +1152,49 @@
           if (level.startsWith("Easy")) x *= 0.8;
           if (level.startsWith("Hard")) x *= 1.3;
           return Math.max(0.6, x);
+        }
+        // 📅 DAILY QUESTS. Three new quests every day. Finish one to win money for the cookie bank.
+        // TWEAK ME: the quest list. text = what to do ({n} becomes the goal), goal = how many, pay = bank money for finishing.
+        const QUESTS = {
+          kills: { text: "Pop {n} gummies", goal: 200, pay: 60 },
+          waves: { text: "Beat {n} waves", goal: 8, pay: 60 },
+          combos: { text: "Make {n} element combos", goal: 10, pay: 80 },
+          fuses: { text: "Fuse {n} gadgets", goal: 2, pay: 80 },
+          place: { text: "Place {n} gadgets", goal: 15, pay: 40 },
+          bandit: { text: "Pop {n} Gummy Bandit", goal: 1, pay: 100 },
+          boss: { text: "Pop {n} boss", goal: 1, pay: 120 },
+        };
+        const QUESTS_PER_DAY = 3; // TWEAK ME: how many quests each day
+        const questText = (id) => QUESTS[id].text.replace("{n}", QUESTS[id].goal);
+        // today's quests. A new day brings new quests (the same ones for everybody on that day).
+        function dailyQuests() {
+          const d = new Date(),
+            day = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+          if (!ST.daily || ST.daily.day !== day) {
+            let sd = 7;
+            for (const ch of day) sd = (sd * 31 + ch.charCodeAt(0)) % 233280;
+            const pool = Object.keys(QUESTS),
+              ids = [];
+            while (ids.length < QUESTS_PER_DAY && pool.length) {
+              sd = (sd * 9301 + 49297) % 233280;
+              ids.push(pool.splice(Math.floor((sd / 233280) * pool.length), 1)[0]);
+            }
+            ST.daily = { day, ids, prog: {}, done: {} };
+            saveStats();
+          }
+          return ST.daily;
+        }
+        function questTick(id, n = 1) {
+          if (modeKey === "sandbox" || NET.role === "guest") return;
+          const dq = dailyQuests();
+          if (!dq.ids.includes(id) || dq.done[id]) return;
+          dq.prog[id] = (dq.prog[id] || 0) + n;
+          if (dq.prog[id] < QUESTS[id].goal) return;
+          dq.done[id] = 1;
+          ST.bank = (ST.bank || 0) + QUESTS[id].pay;
+          saveStats();
+          G.fx.push({ k: "big", s: "📅 QUEST DONE! +$" + QUESTS[id].pay + " for the bank", life: 2.2, max: 2.2 });
+          snd(880, 0.3, "triangle", 0.07, 1.5);
         }
         // pay for a win and say how much. Returns the coins won (0 in Sandbox).
         function payWin(kind) {
@@ -2091,6 +2136,7 @@
             saveStats();
           }
           ST.combos[r.name]++;
+          questTick("combos");
           if (r.big) {
             G.shake = Math.max(G.shake, 0.5);
             G.fx.push({ k: "big", s: r.name, life: 1, max: 1 });
@@ -4205,6 +4251,7 @@
               localStorage.setItem("pantry-best", best);
             } catch (e) {}
           }
+          questTick("waves");
           saveStats();
           checkUnlocks();
           if (G.wave === 50 && isSuper() && !G.wonSuper) {
@@ -4705,6 +4752,9 @@
           const T = ET[e.type];
           if (modeKey !== "sandbox") {
             ST.kills++;
+            questTick("kills");
+            if (T.boss) questTick("boss");
+            if (T.bandit) questTick("bandit");
             if (T.boss) ST.bossKills++;
           }
           if (G.fx.filter((f) => f.k === "splat").length < 60)
@@ -13173,6 +13223,7 @@
           }
           $("mp").dataset.how = "";
           $("mp").dataset.pedia = "";
+          $("mp").dataset.quests = "";
           $("mp").dataset.book = "1";
           const got = ST.combos || {};
           const names = Object.keys(COMBO_HELP);
@@ -13180,13 +13231,14 @@
         });
         // The Gummy pedia: every gummy, filled in the first time you meet it.
         $("hpedia").addEventListener("click", () => {
-          if ($("mp").dataset.pedia) {
+          if ($("mp").dataset.pedia && $("mp").innerHTML.startsWith("<b>🍬")) {
             $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
             $("mp").dataset.pedia = "";
             return;
           }
           $("mp").dataset.how = "";
           $("mp").dataset.book = "";
+          $("mp").dataset.quests = "";
           $("mp").dataset.pedia = "1";
           const seen = ST.seen || {};
           const types = Object.keys(ET).filter((k) => k !== "dummy");
@@ -13198,6 +13250,22 @@
             return '<i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:' + T.col + ';border:1px solid rgba(0,0,0,.4)"></i> <b>' + (T.boss || NAMES[k] || k) + "</b>: " + bits.join(", ");
           };
           $("mp").innerHTML = "<b>🍬 Gummy pedia: " + types.filter((k) => seen[k]).length + " of " + types.length + " met</b><div style=\"max-height:200px;overflow:auto;text-align:left;font-size:15px;margin-top:6px\">" + types.map(row).join("<br>") + "</div>";
+        });
+        $("hquests").addEventListener("click", () => {
+          if ($("mp").dataset.quests && $("mp").innerHTML.startsWith("<b>📅")) {
+            $("mp").innerHTML = "Stop the gummies before they eat every cookie!";
+            $("mp").dataset.quests = "";
+            return;
+          }
+          $("mp").dataset.how = "";
+          $("mp").dataset.book = "";
+          $("mp").dataset.pedia = "";
+          $("mp").dataset.quests = "1";
+          const dq = dailyQuests();
+          $("mp").innerHTML =
+            "<b>📅 Today's quests: " + dq.ids.filter((id) => dq.done[id]).length + " of " + dq.ids.length + " done</b><div style=\"text-align:left;font-size:16px;margin-top:6px\">" +
+            dq.ids.map((id) => (dq.done[id] ? "✅ <b>" + questText(id) + "</b> (won $" + QUESTS[id].pay + ")" : "⬜ <b>" + questText(id) + "</b>: " + Math.min(dq.prog[id] || 0, QUESTS[id].goal) + " of " + QUESTS[id].goal + ", wins $" + QUESTS[id].pay)).join("<br>") +
+            "</div><small>New quests tomorrow! They count in every mode except Sandbox.</small>";
         });
         $("pickback").addEventListener("click", () => mainMenu());
         $("cont").addEventListener("click", () => {
@@ -13263,6 +13331,7 @@
           }
             const price = fusePrice(a, near);
             G.coins -= price;
+            questTick("fuses");
             if (!canFuse(a, near)) {
               // Odyssey: both halves keep fighting side by side
               if (modeKey !== "sandbox") {
@@ -13376,6 +13445,7 @@
             spent: cost,
             owner: G.turn || 0,
           });
+          questTick("place");
           snd(520, 0.1, "triangle", 0.06, 1.4);
           buzz(15);
           G.place = keep && G.coins >= T.cost ? G.place : null;
