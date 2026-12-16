@@ -2830,6 +2830,22 @@
               { name: "Pepper Nova", desc: () => "Hits twice as hard, and every 2 seconds bursts a ring of 16 peppercorns in every direction", fn: (s) => { s.dmg *= 2; s.pierce = 6; s.range *= 1.2; s.nova = 2; } },
             ],
           },
+          iceshooter: {
+            // POWER path: the Hot 'n Cold path. Snow turns into lava, fire peppercorns pelt from the sides, and the Kingdom attacks everywhere.
+            power: [
+              { name: "Snow to Fire", desc: () => "Shots leave snow that slows gummies. After 3 seconds the snow turns into burning lava!", fn: (s) => { s.snow = { r: 42, time: 3, slow: 0.5, dps: s.dmg * 2, lavaLife: 4 }; } },
+              { name: "Colder Cannon", desc: () => "Hits 60% harder, and the snow lasts twice as long (6 seconds) before it turns to lava", fn: (s) => { s.dmg *= 1.6; s.snow = { ...s.snow, time: 6, slow: 0.4, dps: s.dmg * 2 }; } },
+              { name: "Pelting Peppercorns", desc: () => "Two extra shooters, one on each side, pelt gummies with fire peppercorns", fn: (s) => { s.sideRate = 0.4; s.sideDmg = s.dmg * 0.5; s.sideFire = true; s.burn = s.dmg * 0.6; } },
+              { name: "Hot 'n Cold Kingdom", desc: () => "Hits 2.5 times harder, the lava lasts twice as long, and every 1.2 seconds it launches fire and ice peppercorns at EVERY gummy on the map", fn: (s) => { s.dmg *= 2.5; s.snow = { ...s.snow, dps: s.dmg * 2, lavaLife: 8 }; s.sideDmg = s.dmg * 0.4; s.burn = s.dmg * 0.4; s.kingdom = 1.2; } },
+            ],
+            // SPEED path: the Blizzard path. Colder corns, a fan of shots, shattering slowed gummies, and a blizzard from the sky.
+            speed: [
+              { name: "Snow Cone Rounds", desc: () => "Colder peppercorns slow gummies more and pierce 3 more gummies", fn: (s) => { s.slow = 0.3; s.pierce = 5; s.dmg *= 1.2; } },
+              { name: "Frozen Fan", desc: () => "Shoots three peppercorns in a fan", fn: (s) => { s.fan = true; s.rate *= 0.8; } },
+              { name: "Cold Snap", desc: () => "Gummies that are slowed take double damage from peppercorns", fn: (s) => { s.chillBonus = 2; } },
+              { name: "Blizzard Barrage", desc: () => "Hits twice as hard, reaches further, and every 1.5 seconds a blizzard of ice shards rains down on 10 gummies anywhere on the map", fn: (s) => { s.dmg *= 2; s.range *= 1.3; s.blizzard = 1.5; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -2840,6 +2856,7 @@
           s.rate = b.rate * FUSE_SPEED;
           s.dmg = b.dmg * FUSE_BUFF;
           if (t.type === "gatling") s.pierce = 2;
+          if (t.type === "iceshooter") ((s.pierce = 2), (s.slow = 0.45));
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
         }
@@ -3844,10 +3861,6 @@
           if (t.type === "thunder") s.chains = 5 + 2 * L;
           if (t.type === "bomber") s.splash = 100 * (1 + 0.15 * L);
           if (t.type === "laser") s.pierce = 6 + 2 * L;
-          if (t.type === "iceshooter") {
-            s.pierce = 2 + L;
-            s.slow = 0.45 - 0.07 * L;
-          }
           if (t.type === "plasma") {
             s.chains = 4 + 2 * L;
             s.slow = 0.5;
@@ -3880,7 +3893,6 @@
             if (t.type === "steamoven") { s.dmg *= 3; s.splash = 200; s.steam = 6; s.burn = s.dmg * 0.5; }
             if (t.type === "lasertoaster") { s.dmg *= 3; s.rays = 10; s.rayLen = 260; s.splash = 150; s.burn = s.dmg * 0.4; }
             if (t.type === "forklauncher") { s.dmg *= 3; s.pin = 2.5; s.pulls = 12; s.steal = 10; }
-            if (t.type === "iceshooter") { s.dmg *= 3; s.slow = 0.1; s.pierce = 14; }
             if (t.type === "bomber") { s.dmg *= 3; s.splash = 230; s.burn = s.dmg * 0.3; }
             if (t.type === "laser") { s.dmg *= 3; s.pierce = 40; }
             if (t.type === "lasershaker") { s.dmg *= 3; s.heat = 10; s.pierce = 40; s.burn = s.dmg * 0.5; s.range = b.range * 1.5; s.shots = 2; }
@@ -3904,7 +3916,6 @@
             if (t.type === "steamoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.steam = 5; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "lasertoaster") { s.rate = Math.max(0.08, s.rate * 0.35); s.rays = 8; s.rayLen = 200; }
             if (t.type === "forklauncher") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 8; s.pin = 1.2; }
-            if (t.type === "iceshooter") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 9; s.slow = 0.2; }
             if (t.type === "bomber") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 150; s.range *= 1.2; }
             if (t.type === "laser") { s.rate = Math.max(0.08, s.rate * 0.35); s.pierce = 20; }
             if (t.type === "lasershaker") { s.rate = Math.max(0.08, s.rate * 0.4); s.shots = 4; s.heat = 6; s.pierce = 30; s.range = b.range * 1.5; }
@@ -5306,6 +5317,12 @@
             for (const e of list) addPuddle(e.x, e.y, s);
           }
         }
+        // Snow to Fire: a patch of snow slows gummies, and when its time is up it turns into lava
+        function addSnow(x, y, sn) {
+          if (G.pud.some((p) => p.snow && Math.hypot(p.x - x, p.y - y) < p.r * 0.6)) return;
+          if (G.pud.length > 90) G.pud.shift();
+          G.pud.push({ x, y, r: sn.r, life: sn.time, max: sn.time, snow: sn, slow: sn.slow, dps: 0, acc: 0 });
+        }
         function puddleTick(dt) {
           for (const p of G.pud) {
             p.life -= dt;
@@ -5313,15 +5330,34 @@
             const tick = p.acc >= 0.25;
             for (const e of G.en) {
               if (e.dead || Math.hypot(e.x - p.x, e.y - p.y) > p.r + ET[e.type].r) continue;
-              wet(e, p.slow);
+              if (p.snow) chill(e, p.slow);
+              else wet(e, p.slow);
               if (p.dps && tick) hit(e, p.dps * p.acc);
             }
             if (tick) p.acc = 0;
+            if (p.snow && p.life <= 0) puddle(p.x, p.y, p.snow.dps, p.snow.lavaLife); // the snow melts into lava
           }
           G.pud = G.pud.filter((p) => p.life > 0);
         }
         function drawPuddles() {
           for (const p of G.pud) {
+            if (p.snow) {
+              // white snow that glows orange as it gets ready to turn into lava
+              const m = Math.max(0, (1 - p.life / p.max - 0.6) / 0.4);
+              cx.globalAlpha = 0.75;
+              cx.fillStyle = "rgb(" + Math.round(232 + 23 * m) + "," + Math.round(248 - 94 * m) + "," + Math.round(255 - 195 * m) + ")";
+              cx.beginPath();
+              cx.ellipse(p.x, p.y, p.r, p.r * 0.62, 0, 0, 7);
+              cx.fill();
+              cx.globalAlpha = 0.9;
+              cx.fillStyle = "#fff";
+              for (let i = 0; i < 4; i++) {
+                cx.beginPath();
+                cx.arc(p.x + Math.cos(i * 1.9 + p.x) * p.r * 0.5, p.y + Math.sin(i * 2.3 + p.y) * p.r * 0.3, 2.5, 0, 7);
+                cx.fill();
+              }
+              continue;
+            }
             const a = Math.min(1, p.life / 1.2);
             cx.globalAlpha = 0.55 * a;
             cx.fillStyle = "#2c86d8";
@@ -6346,11 +6382,39 @@
                     tg: e,
                     ang: Math.atan2(e.y - t.y, e.x - t.x - dx),
                     pierce: 2,
-                    burn: s.hot ? s.burn : 0,
+                    burn: s.hot || s.sideFire ? s.burn : 0,
+                    tint: s.sideFire ? "#ff6a1f" : undefined,
                     dmg: s.sideDmg,
                     hits: new Set(),
                     life: 1,
                   });
+              }
+            }
+            // Hot 'n Cold Kingdom and Blizzard Barrage: volleys that reach gummies anywhere on the map
+            if ((s.kingdom || s.blizzard) && G.en.length) {
+              t.vcd = (t.vcd || 0) - dt;
+              if (t.vcd <= 0) {
+                t.vcd = s.kingdom || s.blizzard;
+                const alive = G.en.filter((o) => !o.dead);
+                if (s.kingdom) {
+                  // fire and ice peppercorns, one each way, at the gummies closest to the cookie jar
+                  alive
+                    .sort((a, b) => b.d - a.d)
+                    .slice(0, 14)
+                    .forEach((o, i) => {
+                      const fire = i % 2 === 0;
+                      G.pr.push({ k: "pel", kind: t.type, tint: fire ? "#ff6a1f" : "#7fe3ff", burn: fire ? s.burn : 0, slow: fire ? 0 : 0.3, x: t.x, y: t.y, tg: o, ang: Math.atan2(o.y - t.y, o.x - t.x), pierce: 3, dmg: s.dmg * 0.7, hits: new Set(), life: 2.4 });
+                    });
+                } else {
+                  // ice shards rain from the sky onto random gummies
+                  for (let i = 0; i < Math.min(10, alive.length); i++) {
+                    const o = alive[Math.floor(Math.random() * alive.length)],
+                      x = o.x + (Math.random() - 0.5) * 70,
+                      y = o.y - 340;
+                    G.pr.push({ k: "pel", kind: t.type, tint: "#bfe9ff", slow: 0.25, x, y, tg: o, ang: Math.atan2(o.y - y, o.x - x), pierce: 4, dmg: s.dmg * 0.8, hits: new Set(), life: 1 });
+                  }
+                }
+                G.fx.push({ k: "ring", x: t.x, y: t.y, r: 90, c: s.kingdom ? "255,140,60" : "150,220,255", life: 0.4, max: 0.4 });
               }
             }
             if (baseOf(t.type) === "bakery" || t.cd > 0) continue;
@@ -6370,6 +6434,7 @@
                   boost = Math.min(s.heat, 1 + t.hot * 1.5);
                 }
                 for (const side of s.shots === 2 ? [-7, 7] : [0])
+                  for (const da of s.fan ? [-0.22, 0, 0.22] : [0])
                   G.pr.push({
                     k: "pel",
                     col: s.color,
@@ -6378,6 +6443,8 @@
                     weak: s.weak,
                     slow: s.slow,
                     burn: s.burn,
+                    snow: s.snow,
+                    chillBonus: s.chillBonus,
                     stun: s.stun,
                     chance: s.stunChance,
                     push: s.push,
@@ -6385,8 +6452,8 @@
                     corn: s.apocalypse,
                     x: t.x + Math.cos(t.ang) * 20 - Math.sin(t.ang) * side,
                     y: t.y + Math.sin(t.ang) * 20 + Math.cos(t.ang) * side,
-                    tg: e,
-                    ang: t.ang,
+                    tg: da ? null : e,
+                    ang: t.ang + da,
                     pierce: s.pierce,
                     dmg: s.dmg * boost,
                     hits: new Set(),
@@ -6712,8 +6779,9 @@
                     e.burnT = Math.max(1.5, e.burnT || 0);
                     e.burnD = Math.max(p.burn, e.burnD || 0);
                   }
+                  if (p.snow) addSnow(e.x, e.y, p.snow); // snow that will turn into lava
                   G.cornKill = p.corn; // a gummy popped by this shot can make a free Pepper Shaker
-                  hit(e, p.dmg);
+                  hit(e, p.dmg * (p.chillBonus && e.slowT > 0 ? p.chillBonus : 1));
                   G.cornKill = false;
                   if (--p.pierce <= 0) {
                     p.dead = true;
@@ -12631,7 +12699,7 @@
               cx.fillRect(7, -6, 3, 12);
               cx.restore();
             } else if (p.k === "pel") {
-              cx.fillStyle = p.kind === "annihilator" ? "#3fae12" : p.homing ? "#1677d9" : "#2b2320";
+              cx.fillStyle = p.tint || (p.kind === "annihilator" ? "#3fae12" : p.homing ? "#1677d9" : "#2b2320");
               cx.beginPath();
               cx.arc(p.x, p.y, 3.5, 0, 7);
               cx.fill();
