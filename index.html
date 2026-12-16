@@ -3022,6 +3022,22 @@
               { name: "Aurora Beam", desc: () => "12 spinning aurora beams in every direction, hitting 50% harder, slowing gummies to a crawl and freezing them more often", fn: (s) => { s.directions = 12; s.dmg *= 1.5; s.slow = 0.3; s.stunChance = 0.1; s.color2 = "#ffffff"; } },
             ],
           },
+          hydrolaser: {
+            // POWER path: Tsunami. An undertow, a beam that bends through soaked gummies, puddles everywhere, and a giant wave.
+            power: [
+              { name: "Undertow", desc: () => "Two beams that hit 30% harder, and every hit drags the gummy backwards a little", fn: (s) => { s.beams = 2; s.dmg *= 1.3; s.pull = 3; s.slow = 0.65; } },
+              { name: "Refraction", desc: () => "Hits 30% harder, and when a beam hits a soaked gummy it bends and jumps to the closest other gummy", fn: (s) => { s.dmg *= 1.3; s.refract = true; } },
+              { name: "Flood Zone", desc: () => "Hits 40% harder, soaked gummies take 80% more damage from the beam, and every hit leaves a puddle for 4 seconds that keeps gummies soaked and slow", fn: (s) => { s.dmg *= 1.4; s.wetBonus = 1.8; s.flood = { puddleR: 35, puddleLife: 4, slow: 0.6, puddleDps: 0 }; } },
+              { name: "Tsunami Cannon", desc: () => "Hits 2.5 times harder with 3 beams, and every 12 seconds a TSUNAMI sweeps the whole track: it soaks every gummy, hits them, and pushes them back", fn: (s) => { s.dmg *= 2.5; s.beams = 3; s.tsunami = 12; } },
+            ],
+            // SPEED path: Aqua Storm. Three streams, water that spreads, a water cutter that bounces, and a spinning storm.
+            speed: [
+              { name: "Triple Stream", desc: () => "Three beams at once, 20% more damage", fn: (s) => { s.beams = 3; s.dmg *= 1.2; s.slow = 0.65; } },
+              { name: "Drench", desc: () => "Soaked gummies soak the gummies next to them (this works for every gadget you own)", fn: (s) => { s.wetSpread = 80; } },
+              { name: "Water Cutter", desc: () => "Beams bounce off the walls twice, pierce 20 gummies, hit 2.5 times harder, and reach 40% further. Soaked gummies take 2.2 times damage", fn: (s) => { s.bounces = 2; s.pierce = 20; s.dmg *= 2.5; s.wetBonus = 2.2; s.range *= 1.4; } },
+              { name: "Aqua Storm", desc: () => "10 spinning water beams in every direction, bouncing off the walls, hitting 2.5 times harder. Soaked gummies take 2.6 times damage", fn: (s) => { s.directions = 10; s.bounces = 2; s.dmg *= 2.5; s.wetBonus = 2.6; s.color2 = "#bfe9ff"; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3042,6 +3058,7 @@
           if (t.type === "lasertoaster") ((s.splash = 60), (s.rays = 2), (s.rayLen = 120), (s.rayDmg = 0.3));
           if (t.type === "lasershaker") ((s.color = "#ff2b4e"), (s.heat = 2), (s.pierce = 4));
           if (t.type === "prismoven") ((s.chains = 3), (s.prism = 3));
+          if (t.type === "hydrolaser") ((s.heat = 2), (s.color = "#35b8ff"), (s.beams = 1), (s.wet = true), (s.wetBonus = 1.3), (s.slow = 0.75));
           if (t.type === "frostlaser") ((s.heat = 2), (s.color = "#9fe8ff"), (s.beams = 1), (s.slow = 0.7), (s.stunChance = 0.02), (s.shatter = 1.5));
           if (t.type === "steamoven") ((s.soak = true), (s.splash = 70), (s.burn = s.dmg * 0.5), (s.steam = 2), (s.slow = 0.7), (s.puddleR = 28), (s.puddleLife = 4));
           const steps = CUSTOM_UP[t.type][t.path];
@@ -3911,19 +3928,6 @@
             }
           }
           // TWEAK ME: Hydro Laser. wetBonus = how much more damage a soaked gummy takes. slow = how slow the water makes them.
-          if (t.type === "hydrolaser") {
-            s.heat = 2;
-            s.color = "#35b8ff";
-            s.beams = [1, 2, 2, 3][L];
-            s.wet = true;
-            s.wetBonus = [1.3, 1.4, 1.6, 1.8][L];
-            s.slow = [0.75, 0.65, 0.55, 0.45][L];
-            if (L >= 3) {
-              s.bounces = 3; // tsunami laser bounces off walls
-              s.pierce = 20;
-              s.range = b.range * 1.6;
-            }
-          }
           // TWEAK ME: Frost Hose. slow = how slow the icy water makes gummies. Puddles are made under every gummy it freezes.
           if (t.type === "frosthose") {
             s.soak = true;
@@ -4016,7 +4020,6 @@
           if (L >= 4 && t.path === "power") {
             if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
             if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
-            if (t.type === "hydrolaser") { s.dmg *= 3; s.beams = 4; s.wetBonus = 3; s.slow = 0.35; s.bounces = 4; s.pierce = 30; s.range = b.range * 1.6; }
             if (t.type === "stormmag") { s.dmg *= 3; s.pulls = 20; s.puddleLife = 9; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.dmg *= 3; s.chains = 20; }
             if (t.type === "frostmag") { s.dmg *= 3; s.pulls = 20; s.slow = 0.1; s.pin = 2.5; s.steal = 10; }
@@ -4028,7 +4031,6 @@
           if (L >= 4 && t.path === "speed") {
             if (t.type === "megamag") { s.rate = Math.max(0.08, s.rate * 0.35); s.steal = 10; s.yank = 50; }
             if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
-            if (t.type === "hydrolaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 6; s.wetBonus = 2.2; s.slow = 0.4; s.bounces = 3; s.pierce = 20; s.range = b.range * 1.6; }
             if (t.type === "stormmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.puddleLife = 7; s.puddleDps = s.dmg * 0.5; }
             if (t.type === "thunder") { s.rate = Math.max(0.08, s.rate * 0.35); s.chains = 12; }
             if (t.type === "frostmag") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 24; s.slow = 0.2; s.pin = 1.2; }
@@ -6365,11 +6367,35 @@
         const LASER_NERF = 0.7;
         function laserHit(e, s, dmg) {
           dmg *= LASER_NERF;
+          let soaked = false;
           if (s.wet) {
-            const soaked = e.wetT > 0;
+            soaked = e.wetT > 0;
             wet(e, s.slow);
             if (soaked) dmg *= s.wetBonus;
           } else if (s.slow) chill(e, s.slow);
+          if (s.pull && !power(e, "noslow")) {
+            // Undertow: the beam drags the gummy backwards
+            e.d = Math.max(0, e.d - s.pull * (ET[e.type].boss ? 0.4 : 1));
+            [e.x, e.y] = posAt(e.d);
+          }
+          if (s.flood) addPuddle(e.x, e.y, s.flood);
+          if (s.refract && soaked) {
+            // Refraction: a soaked gummy bends the beam on to the closest other gummy
+            let best = null,
+              bd = 160;
+            for (const o of G.en) {
+              const d = Math.hypot(o.x - e.x, o.y - e.y);
+              if (!o.dead && o !== e && d < bd) {
+                bd = d;
+                best = o;
+              }
+            }
+            if (best) {
+              G.fx.push({ k: "zap", c: "#35b8ff", x1: e.x, y1: e.y, x2: best.x, y2: best.y, life: 0.1, max: 0.1 });
+              wet(best, s.slow);
+              hit(best, dmg * 0.7);
+            }
+          }
           if (s.shatter && e.stunT > 0) dmg *= s.shatter; // frozen gummies shatter
           if (s.stunChance && !power(e, "noslow") && !(e.stunCd > 0) && Math.random() < s.stunChance) {
             e.stunT = 0.8;
@@ -6566,6 +6592,14 @@
               kill(e);
               continue;
             }
+            if (G.wetSpread && e.wetT > 0) {
+              // Drench: soaked gummies soak the gummies next to them
+              e.wsCd = (e.wsCd || 0) - dt;
+              if (e.wsCd <= 0) {
+                e.wsCd = 0.5;
+                for (const o of G.en) if (!o.dead && o !== e && !(o.wetT > 0) && Math.hypot(o.x - e.x, o.y - e.y) <= G.wetSpread + ET[o.type].r) wet(o, e.slowF || 0.7);
+              }
+            }
             if (G.coldSpread && e.slowT > 0) {
               // Cold Spread: slowed gummies slow the gummies next to them
               e.csCd = (e.csCd || 0) - dt;
@@ -6727,6 +6761,7 @@
           G.wetAmp = Math.max(0, ...stats.map(([, s]) => s.wetAmp || 0));
           G.boil = Math.max(0, ...stats.map(([, s]) => s.boil || 0));
           G.coldSpread = Math.max(0, ...stats.map(([, s]) => s.coldSpread || 0));
+          G.wetSpread = Math.max(0, ...stats.map(([, s]) => s.wetSpread || 0));
           G.shatterPt = Math.max(0, ...stats.map(([, s]) => s.shatterPt || 0));
           G.chainFreeze = stats.some(([, s]) => s.chainFreeze);
           G.backdraft = Math.max(0, ...stats.map(([, s]) => s.backdraft || 0));
@@ -6815,6 +6850,26 @@
                     hits: new Set(),
                     life: 1,
                   });
+              }
+            }
+            // Tsunami Cannon: a giant wave sweeps the whole track
+            if (s.tsunami && G.running && G.en.length) {
+              t.tscd = (t.tscd === undefined ? s.tsunami * 0.5 : t.tscd) - dt;
+              if (t.tscd <= 0) {
+                t.tscd = s.tsunami;
+                G.fx.push({ k: "big", s: "🌊 TSUNAMI!", life: 1.1, max: 1.1 });
+                G.fx.push({ k: "ring", x: t.x, y: t.y, r: 800, c: "53,184,255", life: 0.8, max: 0.8 });
+                G.shake = Math.max(G.shake, 0.4);
+                snd(90, 0.7, "sine", 0.12, 0.3);
+                for (const o of G.en.slice()) {
+                  if (o.dead) continue;
+                  wet(o, s.slow);
+                  hit(o, s.dmg * 4);
+                  if (!o.dead && !power(o, "noslow")) {
+                    o.d = Math.max(0, o.d - 250 * (ET[o.type].boss ? 0.4 : 1));
+                    [o.x, o.y] = posAt(o.d);
+                  }
+                }
               }
             }
             // Frostbite Ray: the gummy the beam is on stays frozen solid
