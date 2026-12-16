@@ -3150,6 +3150,22 @@
               { name: "Spark Hurricane", desc: () => "Sparks 40% faster and hits 2.5 times harder, grabbing 20 gummies, and every jump hits 40% harder than the one before", fn: (s) => { s.rate *= 0.6; s.dmg *= 2.5; s.pulls = 20; s.jump = 0.4; } },
             ],
           },
+          megamag: {
+            // POWER path: Planet Pull. Bigger poles, an iron grip, a magnetic drag that never stops, and a rewind of time.
+            power: [
+              { name: "Bigger Poles", desc: () => "Hits 50% harder, reaches 40% further, and yanks gummies back twice as far", fn: (s) => { s.dmg *= 1.5; s.range *= 1.4; s.yank = 60; } },
+              { name: "Iron Grip", desc: () => "Hits 80% harder, and every pulse pins every gummy in reach for a moment", fn: (s) => { s.dmg *= 1.8; s.pin = 0.6; } },
+              { name: "Magnetic Drag", desc: () => "The magnet never lets go: every gummy in reach is dragged backwards all the time, even between pulses", fn: (s) => { s.drag = 35; } },
+              { name: "Time Rewind", desc: () => "Hits 6 times harder, and every 10 seconds time REWINDS: every gummy on the whole map jumps back to where it was 3 seconds ago (bosses only partly)", fn: (s) => { s.dmg *= 6; s.rewind = 10; } },
+            ],
+            // SPEED path: Pulse Hurricane. A quick pulse, a huge field, magnetized gummies that clump together, and a hurricane of pulses.
+            speed: [
+              { name: "Quick Pulse", desc: () => "Pulses 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Huge Field", desc: () => "Hits 20% harder and reaches 60% further", fn: (s) => { s.dmg *= 1.2; s.range *= 1.6; } },
+              { name: "Magnetized", desc: () => "Gummies the magnet hits become magnetic for 4 seconds, and drift towards each other into one big clump", fn: (s) => { s.magnetize = true; } },
+              { name: "Pulse Hurricane", desc: () => "Pulses twice as fast and hits 3 times harder, and the bigger the clump the harder it crushes: every gummy in reach adds 10% damage to every hit", fn: (s) => { s.rate *= 0.5; s.dmg *= 3; s.crush = 0.1; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -3174,6 +3190,7 @@
           if (t.type === "thunder") s.chains = 5;
           if (t.type === "vortex") ((s.pulls = 1), (s.steal = 4), (s.vortex = 90));
           if (t.type === "forklauncher") ((s.pulls = 4), (s.steal = 4), (s.pin = 0.7));
+          if (t.type === "megamag") ((s.pulls = Infinity), (s.steal = 6), (s.yank = 30));
           if (t.type === "stormmag") ((s.pulls = 7), (s.steal = 4), (s.jump = 0.3));
           if (t.type === "frostmag") ((s.pulls = 8), (s.steal = 3), (s.slow = 0.35), (s.pin = 0.5));
           if (t.type === "frosthose") ((s.soak = true), (s.slow = 0.55), (s.puddleR = 30), (s.puddleLife = 4));
@@ -3842,11 +3859,6 @@
             }
           }
           // TWEAK ME: the Fork Magnet fusions. Each one has its own special trick.
-          if (t.type === "megamag") {
-            s.pulls = Infinity;
-            s.steal = 6 + 2 * L;
-            s.yank = 30 + 8 * L;
-          }
           if (t.type === "piggy") {
             s.pulls = 4 + L;
             s.steal = 12 + 4 * L;
@@ -4103,11 +4115,9 @@
           if (CUSTOM_UP[t.type]) customStats(t, s, b, L); // these fusions have their own upgrades
           // TWEAK ME: tier 4 for the Pepper Shaker fusions. Power = huge hits, Speed = a blur of shots.
           if (L >= 4 && t.path === "power") {
-            if (t.type === "megamag") { s.dmg *= 3; s.steal = 14; s.yank = 80; }
             if (t.type === "piggy") { s.dmg *= 3; s.pulls = 12; s.steal = 30; s.cookieEvery = 6; }
           }
           if (L >= 4 && t.path === "speed") {
-            if (t.type === "megamag") { s.rate = Math.max(0.08, s.rate * 0.35); s.steal = 10; s.yank = 50; }
             if (t.type === "piggy") { s.rate = Math.max(0.08, s.rate * 0.35); s.pulls = 16; s.steal = 20; s.cookieEvery = 10; }
           }
           if (L >= 5 && tier5Of(t)) tier5Of(t).stats(s);
@@ -6815,6 +6825,15 @@
           }
           // Ice Age slows every gummy on the whole map.
           const iceAge = Math.max(0, ...G.tw.map((t) => st(t).iceAge || 0));
+          // Magnetized gummies drift towards the middle of all the magnetized gummies
+          let magSum = 0,
+            magN = 0;
+          for (const e of G.en)
+            if (!e.dead && e.magT > 0) {
+              magSum += e.d;
+              magN++;
+            }
+          G.magMean = magN > 1 ? magSum / magN : undefined;
           for (const e of G.en) {
             if (e.dead) continue;
             const T = ET[e.type];
@@ -6898,6 +6917,22 @@
                 G.fx.push({ k: "zap", c: "#bfe9ff", x1: e.x, y1: e.y, x2: best.x, y2: best.y, life: 0.3, max: 0.3 });
               }
             } else if (e.cfCd > 0) e.cfCd -= dt;
+            if (e.magT > 0) {
+              e.magT -= dt;
+              if (G.magMean !== undefined && !power(e, "noslow")) {
+                e.d += (G.magMean - e.d) * Math.min(1, 0.8 * dt);
+                [e.x, e.y] = posAt(e.d);
+              }
+            }
+            if (G.rewind) {
+              // Time Rewind: remember where every gummy was
+              e.histT = (e.histT || 0) - dt;
+              if (e.histT <= 0) {
+                e.histT = 0.25;
+                (e.hist = e.hist || []).push(e.d);
+                if (e.hist.length > 12) e.hist.shift();
+              }
+            }
             if (e.zapT > 0 && !(e.shieldT > 0)) {
               e.zapT -= dt;
               e.hp -= e.zapD * dt; // Electrocute
@@ -7051,6 +7086,7 @@
           G.conduct = Math.max(0, ...stats.map(([, s]) => s.conduct || 0));
           G.forkLoot = stats.some(([, s]) => s.forkLoot);
           G.iceLink = Math.max(0, ...stats.map(([, s]) => s.iceLink || 0));
+          G.rewind = Math.max(0, ...stats.map(([, s]) => s.rewind || 0));
           G.shatterFreeze = Math.max(0, ...stats.map(([, s]) => s.shatterFreeze || 0));
           G.shatterPt = Math.max(0, ...stats.map(([, s]) => s.shatterPt || 0));
           G.chainFreeze = stats.some(([, s]) => s.chainFreeze);
@@ -7140,6 +7176,31 @@
                     hits: new Set(),
                     life: 1,
                   });
+              }
+            }
+            // Magnetic Drag: the magnet keeps dragging every gummy in reach backwards
+            if (s.drag && G.running)
+              for (const e of G.en)
+                if (!e.dead && !power(e, "noslow") && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r) {
+                  e.d = Math.max(0, e.d - s.drag * dt * (ET[e.type].boss ? 0.4 : 1));
+                  [e.x, e.y] = posAt(e.d);
+                }
+            // Time Rewind: every gummy on the map jumps back to where it was a few seconds ago
+            if (s.rewind && G.running && G.en.length) {
+              t.rwcd = (t.rwcd === undefined ? s.rewind * 0.5 : t.rwcd) - dt;
+              if (t.rwcd <= 0) {
+                t.rwcd = s.rewind;
+                G.fx.push({ k: "big", s: "⏪ TIME REWIND!", life: 1, max: 1 });
+                G.fx.push({ k: "ring", x: t.x, y: t.y, r: 800, c: "255,47,94", life: 0.7, max: 0.7 });
+                for (const e of G.en) {
+                  if (e.dead || !e.hist || !e.hist.length) continue;
+                  const back = e.d - e.hist[0];
+                  if (back > 0) {
+                    e.d -= back * (ET[e.type].boss ? 0.4 : 1);
+                    [e.x, e.y] = posAt(e.d);
+                  }
+                  e.hist = [];
+                }
               }
             }
             // Supermassive: a black hole on the front gummy
@@ -7917,6 +7978,7 @@
                 jumps = 0;
               for (const e of list) {
                 const wasPinned = e.stunT > 0; // Skewer: already pinned from an earlier fling
+                if (s.magnetize) e.magT = 4; // Magnetized
                 e.stripped = true; // armor yanked off
                 // each gummy can only be robbed once
                 if (!e.robbed) {
