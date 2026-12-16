@@ -2878,6 +2878,22 @@
               { name: "Carpet Bombs", desc: () => "Hits 50% harder and throws 30% faster, and every 5 seconds a bombing run drops 14 bombs along the track in front of the gummies closest to the cookie jar", fn: (s) => { s.dmg *= 1.5; s.rate *= 0.7; s.carpet = 5; } },
             ],
           },
+          icecube: {
+            // POWER path: Cold Storage. Big cubes, a shock when gummies thaw, frozen gummies take extra damage from EVERYTHING, and a falling glacier.
+            power: [
+              { name: "Big Cubes", desc: () => "Hits 20% harder, cubes are 40% bigger, and gummies stay frozen for 1.6 seconds", fn: (s) => { s.dmg *= 1.2; s.splash *= 1.4; s.stun = 1.6; } },
+              { name: "Thermal Shock", desc: () => "Hits 20% harder, and a gummy takes a big hit (6 times the cube's damage) the moment it thaws out", fn: (s) => { s.dmg *= 1.2; s.thaw = 6; } },
+              { name: "Freezer Burn", desc: () => "Throws 20% faster, and frozen gummies take 50% more damage from EVERY gadget you own", fn: (s) => { s.rate *= 0.8; s.amp = 0.5; } },
+              { name: "Glacier Drop", desc: () => "Hits 2.5 times harder and throws 30% faster, and every 8 seconds a giant glacier crushes the biggest crowd of gummies and freezes everything near it for 3 seconds", fn: (s) => { s.dmg *= 2.5; s.rate *= 0.7; s.glacier = 8; } },
+            ],
+            // SPEED path: Cube Machine. Quick throws, bouncing cubes, a slippery ice rink, and a machine gun of cubes.
+            speed: [
+              { name: "Quick Freeze", desc: () => "Throws cubes 40% faster", fn: (s) => { s.rate *= 0.6; } },
+              { name: "Bouncing Cubes", desc: () => "After landing, every cube bounces on to the nearest other gummy and freezes it too", fn: (s) => { s.bounceCube = true; s.dmg *= 1.2; } },
+              { name: "Slip 'n Slide", desc: () => "Cubes leave a slippery ice rink for 5 seconds. Gummies on it slow down and slide backwards", fn: (s) => { s.rink = { r: 55, time: 5, back: 35, slow: 0.4 }; } },
+              { name: "Cube Machine", desc: () => "Throws cubes twice as fast, three at once", fn: (s) => { s.rate *= 0.5; s.catapults = 3; } },
+            ],
+          },
         };
         for (const [k, paths] of Object.entries(CUSTOM_UP)) {
           TT[k].up = paths.power.map((u) => u.name);
@@ -2891,6 +2907,7 @@
           if (t.type === "iceshooter") ((s.pierce = 2), (s.slow = 0.45));
           if (t.type === "blizzard") s.slow = 0.4;
           if (t.type === "bomber") s.splash = 100;
+          if (t.type === "icecube") ((s.splash = 75), (s.stun = 1.2));
           const steps = CUSTOM_UP[t.type][t.path];
           if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
         }
@@ -3897,10 +3914,6 @@
             s.chains = 4 + 2 * L;
             s.slow = 0.5;
           }
-          if (t.type === "icecube") {
-            s.splash = 75 * (1 + 0.15 * L);
-            s.stun = 1.2 + 0.2 * L;
-          }
           if (t.type === "fire") {
             s.splash = 70 * (1 + 0.2 * L);
             s.burn = s.dmg;
@@ -3918,7 +3931,6 @@
             if (t.type === "frosthose") { s.dmg *= 3; s.slow = 0.15; s.puddleR = 80; s.puddleLife = 9; s.puddleDps = s.dmg * 0.4; s.range = b.range * 1.7; }
             if (t.type === "frostlaser") { s.dmg *= 3; s.beams = 3; s.slow = 0.25; s.stunChance = 0.2; s.shatter = 4.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.dmg *= 3; s.vortex = 230; s.steal = 12; }
-            if (t.type === "icecube") { s.dmg *= 3; s.splash = 200; s.stun = 3; }
             if (t.type === "fire") { s.dmg *= 3; s.splash = 190; s.burn = s.dmg * 0.4; }
             if (t.type === "megatoast") { s.dmg *= 3; s.splash = 220; s.burn = s.dmg * 0.3; }
             if (t.type === "steamoven") { s.dmg *= 3; s.splash = 200; s.steam = 6; s.burn = s.dmg * 0.5; }
@@ -3939,7 +3951,6 @@
             if (t.type === "frosthose") { s.rate = Math.max(0.08, s.rate * 0.35); s.slow = 0.2; s.puddleR = 60; s.puddleLife = 7; }
             if (t.type === "frostlaser") { s.rate = Math.max(0.08, s.rate * 0.35); s.beams = 5; s.slow = 0.3; s.stunChance = 0.15; s.shatter = 3.5; s.range = b.range * 1.5; }
             if (t.type === "vortex") { s.rate = Math.max(0.08, s.rate * 0.4); s.pulls = 3; s.vortex = 170; }
-            if (t.type === "icecube") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.stun = 1.5; }
             if (t.type === "fire") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 120; s.burn = s.dmg; }
             if (t.type === "megatoast") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 140; s.range *= 1.2; }
             if (t.type === "steamoven") { s.rate = Math.max(0.08, s.rate * 0.35); s.splash = 130; s.steam = 5; s.puddleDps = s.dmg * 0.5; }
@@ -4979,6 +4990,7 @@
           if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
           if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
           if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
+          if (G.amp && e.stunT > 0) dmg *= 1 + G.amp; // Freezer Burn: frozen gummies take extra damage from everything
           e.hp -= dmg;
           e.flash = 0.08;
           if (e.hp <= 0) kill(e);
@@ -5371,6 +5383,41 @@
             }
           if (s.echo) after(0.45, () => blast(p.tx, p.ty, p.splash * 1.3, p.dmg * 0.8));
         }
+        // Ice Cube Launcher: a bouncing cube, and a slippery ice rink where gummies slide backwards
+        function addRink(x, y, rk) {
+          const old = G.pud.find((p) => p.ice && Math.hypot(p.x - x, p.y - y) < p.r * 0.6);
+          if (old) {
+            old.life = old.max = rk.time;
+            old.back = Math.max(old.back || 0, rk.back);
+            return;
+          }
+          if (G.pud.length > 90) G.pud.shift();
+          G.pud.push({ x, y, r: rk.r, life: rk.time, max: rk.time, ice: true, slow: rk.slow, back: rk.back, dps: 0, acc: 0 });
+        }
+        function cubeLand(p, s) {
+          if (s.rink) addRink(p.tx, p.ty, s.rink);
+          if (s.bounceCube) {
+            let best = null,
+              bd = 230;
+            for (const e of G.en) {
+              const d = Math.hypot(e.x - p.tx, e.y - p.ty);
+              if (!e.dead && d > p.splash && d < bd) {
+                bd = d;
+                best = e;
+              }
+            }
+            if (best)
+              after(0.3, () => {
+                if (best.dead) return;
+                G.fx.push({ k: "ring", x: best.x, y: best.y, r: 45, c: "150,215,255", life: 0.3, max: 0.3 });
+                if (p.stun && !power(best, "noslow") && !(best.stunCd > 0)) {
+                  best.stunT = p.stun;
+                  best.stunCd = p.stun + 2;
+                }
+                hit(best, p.dmg * 0.7);
+              });
+          }
+        }
         function addSnow(x, y, sn) {
           if (G.pud.some((p) => p.snow && Math.hypot(p.x - x, p.y - y) < p.r * 0.6)) return;
           if (G.pud.length > 90) G.pud.shift();
@@ -5393,6 +5440,10 @@
             const tick = p.acc >= 0.25;
             for (const e of G.en) {
               if (e.dead || Math.hypot(e.x - p.x, e.y - p.y) > p.r + ET[e.type].r) continue;
+              if (p.back && !power(e, "noslow")) {
+                e.d = Math.max(0, e.d - p.back * dt); // sliding backwards on the ice rink
+                [e.x, e.y] = posAt(e.d);
+              }
               if (p.snow || p.ice) chill(e, p.slow);
               else wet(e, p.slow);
               if (p.dps && tick) hit(e, p.dps * p.acc);
@@ -6274,6 +6325,13 @@
             if (e.stunT > 0) {
               e.stunT -= dt;
               f = 0;
+              if (e.stunT <= 0 && e.thaw) {
+                // Thermal Shock: thawing out hurts
+                G.fx.push({ k: "txt", x: e.x, y: e.y - 22, s: "💥 THAW!", life: 0.7, max: 0.7 });
+                const th = e.thaw;
+                e.thaw = 0;
+                hit(e, th);
+              }
             }
             if (e.flash > 0) e.flash -= dt;
             reactions(e);
@@ -6388,6 +6446,7 @@
           const stats = G.tw.map((o) => [o, st(o)]),
             forges = stats.filter(([, s]) => s.forge),
             haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
+          G.amp = Math.max(0, ...stats.map(([, s]) => s.amp || 0));
           for (const o of G.tw) if (o.parts) odyTick(o, dt);
           for (const t of G.tw.flatMap((o) => (o.parts ? subsOf(o) : [o]))) {
             if (G.pc) G.turn = t.owner || 0; // coins a gadget earns go to ITS owner
@@ -6473,6 +6532,28 @@
                     hits: new Set(),
                     life: 1,
                   });
+              }
+            }
+            // Glacier Drop: a giant glacier lands on the biggest crowd of gummies
+            if (s.glacier && G.running && G.en.length) {
+              t.gcd = (t.gcd === undefined ? s.glacier * 0.5 : t.gcd) - dt;
+              if (t.gcd <= 0) {
+                t.gcd = s.glacier;
+                const alive = G.en.filter((o) => !o.dead);
+                let best = null,
+                  most = -1;
+                for (const o of alive) {
+                  let n = 0;
+                  for (const q of alive) if (Math.hypot(q.x - o.x, q.y - o.y) < 150) n++;
+                  if (n > most) {
+                    most = n;
+                    best = o;
+                  }
+                }
+                if (best) {
+                  G.pr.push({ k: "toast", kind: t.type, stun: 3, thaw: s.thaw, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx: best.x, ty: best.y, t: 0, dur: 0.9, dmg: s.dmg * 8, splash: 260, rot: 0 });
+                  G.fx.push({ k: "big", s: "🧊 GLACIER DROP!", life: 1, max: 1 });
+                }
               }
             }
             // Mega Kaboom and Carpet Bombs: bombs that fall on the gummies closest to the jar, from any distance
@@ -6627,8 +6708,11 @@
                         }
                       : s.cluster || s.echo
                         ? (p) => bombBlast(p, s)
-                        : undefined,
+                        : s.bounceCube || s.rink
+                          ? (p) => cubeLand(p, s)
+                          : undefined,
                   armorBust: s.armorBust,
+                  thaw: s.thaw,
                   lava: s.lava,
                   stun: s.stun,
                   chance: s.stunChance,
@@ -6991,6 +7075,7 @@
                     ) {
                       e.stunT = p.stun;
                       e.stunCd = p.stun + 2;
+                      if (p.thaw) e.thaw = Math.max(e.thaw || 0, p.dmg * p.thaw); // a big hit when it thaws
                     }
                     if (p.burn) {
                       e.burnT = 3;
