@@ -7,3 +7,4 @@ Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. 
 - [x] Wave preview with little gummy faces instead of dots
 - [x] Daily quests
 - [x] A boss rush game mode
+- [ ] make more elemant combos and more elemants like plasma money and more
