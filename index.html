@@ -1726,6 +1726,7 @@
           coop: { name: "🤝 Co-op", about: "Play online with a friend! One of you makes a code, the other types it in. One board, one cookie jar, your own coins each.", coins: 450, cookies: 80, hp: 1.5, speed: 1.05 },
           // TWEAK ME: Boss Rush. Nothing but bosses! Clear wave 20 to win.
           bossrush: { name: "👑 Boss Rush", about: "Nothing but bosses, wave after wave! Lots of coins to start, but every boss that escapes eats a LOT of cookies. Clear wave 20 to win.", coins: 1500, cookies: 100, hp: 1, speed: 1 },
+          bad: { name: "😈 Bad Modifiers", about: "FOUR TIMES the cash! But every 5 waves you have to pick a modifier that helps the gummies. The nastier it is, the more it pays.", coins: 1800, cookies: 50, hp: 1, speed: 1 },
           super: { name: "🌟 Super", about: "Tougher gummies, but you unlock tier 5 upgrades!", coins: 450, cookies: 50, hp: 1.6, speed: 1.1 },
         };
         let modeKey = "normal";
@@ -4721,7 +4722,8 @@
         const moneyMult = () =>
           (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)) * // Magnet Scam stacks with the Forge
-          (G.mb ? G.mb.coins : 1);
+          (G.mb ? G.mb.coins : 1) *
+          (modeKey === "bad" ? BAD_CASH : 1);
         const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : isBigMicro(t) ? GOD_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
         const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
         const upCostBase = (t) =>
@@ -4788,9 +4790,11 @@
             hpMul: 1,
             paused: false,
             mods: [],
-            mb: { dmg: 1, speed: 1, range: 1, coins: 1, walk: 1, boom: 0 },
+            bads: [],
+            mb: { dmg: 1, speed: 1, range: 1, coins: 1, walk: 1, boom: 0, hp: 1, leak: 1, thieves: 0, bandits: 0, twin: 0 },
           };
           if (modDlg.open) modDlg.close();
+          if (badDlg.open) badDlg.close();
           // Co-op: two coin purses. G.coins always means the purse of whoever's turn it is.
           if (coopOn) {
             G.pc = [G.coins, G.coins];
@@ -4978,11 +4982,16 @@
         const modSum = (k) => (G && G.mods ? G.mods.reduce((n, i) => n + (MODIFIERS[i]?.add[k] || 0), 0) : 0);
         function modRecalc() {
           G.mb = {
-            dmg: 1 + modSum("dmg"),
-            speed: 1 + modSum("speed"),
-            range: 1 + modSum("range"),
+            dmg: (1 + modSum("dmg")) * badCut("dmg"),
+            speed: (1 + modSum("speed")) * badCut("speed"),
+            range: (1 + modSum("range")) * badCut("range"),
+            hp: 1 + badSum("hp"),
+            leak: 1 + badSum("leak"),
+            thieves: badSum("thieves"),
+            bandits: badSum("bandits"),
+            twin: badSum("twin"),
             coins: 1 + modSum("coins"),
-            walk: (1 + modSum("faster")) * Math.max(0.5, 1 - modSum("slower")),
+            walk: (1 + modSum("faster") + badSum("walk")) * Math.max(0.5, 1 - modSum("slower")),
             boom: modSum("boom"),
             crit: Math.min(0.9, modSum("crit")),
             cookies: modSum("cookies"),
@@ -5062,13 +5071,103 @@
           if (!G.modDue || modDlg.open || G.running || G.paused || G.over || NET.role === "guest" || !$("msg").hidden || document.querySelector("dialog[open]")) return;
           openModShop();
         }
+        // TWEAK ME: BAD MODIFIERS mode. Every BAD_EVERY waves you must pick a card that helps the gummies.
+        const BAD_EVERY = 5;
+        const BAD_CASH = 4; // how many times the cash you earn in this mode
+        const BAD_PAY = [1000, 3000, 8000, 25000]; // what you get paid for picking a Common, Rare, Epic or Legendary (at wave 5, more later)
+        const BADS = [
+          // add new ones at the bottom, so saved games remember the right cards
+          { r: 0, name: "Jogging Shoes", desc: "Gummies walk 15% faster", add: { walk: 0.15 } },
+          { r: 0, name: "Second Breakfast", desc: "Gummies have 30% more health", add: { hp: 0.3 } },
+          { r: 0, name: "Big Appetite", desc: "Gummies that get through eat 50% more cookies", add: { leak: 0.5 } },
+          { r: 0, name: "Foggy Glasses", desc: "Your gadgets reach 10% less far", cut: { range: 0.1 } },
+          { r: 1, name: "Gym Membership", desc: "Gummies have 80% more health", add: { hp: 0.8 } },
+          { r: 1, name: "Roller Skates", desc: "Gummies walk 30% faster", add: { walk: 0.3 } },
+          { r: 1, name: "Thief Convention", desc: "4 extra Gummy Thieves come EVERY wave", add: { thieves: 4 } },
+          { r: 1, name: "Butterfingers", desc: "Your gadgets shoot 15% slower", cut: { speed: 0.15 } },
+          { r: 2, name: "Protein Shake", desc: "Gummies have 2.5 times the health", add: { hp: 1.5 } },
+          { r: 2, name: "Bandit Family", desc: "3 extra Gummy Bandits come EVERY wave to nick your gadgets", add: { bandits: 3 } },
+          { r: 2, name: "Blunt Forks", desc: "Your gadgets hit 35% less hard", cut: { dmg: 0.35 } },
+          { r: 3, name: "Evil Twin", desc: "Every boss brings an identical twin", add: { twin: 1 } },
+          { r: 3, name: "Gummy God", desc: "Gummies have 5 TIMES the health", add: { hp: 4 } },
+          { r: 3, name: "Rocket Boots", desc: "Gummies walk 70% faster", add: { walk: 0.7 } },
+        ];
+        const badSum = (k) => (G && G.bads ? G.bads.reduce((n, i) => n + (BADS[i]?.add?.[k] || 0), 0) : 0);
+        const badCut = (k) => (G && G.bads ? G.bads.reduce((n, i) => n * (1 - (BADS[i]?.cut?.[k] || 0)), 1) : 1);
+        function badRoll() {
+          const cards = [];
+          while (cards.length < 3) {
+            let x = Math.random() * 100,
+              r = 0;
+            while (r < 3 && x >= RARITIES[r].chance) x -= RARITIES[r++].chance;
+            const pool = BADS.map((m, i) => i).filter((i) => BADS[i].r === r && !cards.includes(i));
+            if (pool.length) cards.push(pool[Math.floor(Math.random() * pool.length)]);
+          }
+          return cards;
+        }
+        const badPay = (i) => Math.round(BAD_PAY[BADS[i].r] * Math.max(1, G.badDue / BAD_EVERY));
+        const badDlg = document.createElement("dialog");
+        badDlg.id = "badpick";
+        badDlg.style.cssText = "border:4px solid #7a0c0c;border-radius:20px;background:#2a1018;color:#fff;padding:16px;width:min(720px,94vw);max-height:92vh;text-align:center";
+        document.body.appendChild(badDlg);
+        let badWasPaused = false;
+        function openBadPick() {
+          if (!G.badCards) {
+            G.badCards = badRoll();
+            autosave(); // saved, so closing the game doesn't get you new cards
+          }
+          badWasPaused = G.paused;
+          G.paused = true;
+          const own = {};
+          for (const i of G.bads || []) own[i] = (own[i] || 0) + 1;
+          const have = Object.entries(own)
+            .map(([i, n]) => BADS[i].name + (n > 1 ? " x" + n : ""))
+            .join(" · ");
+          const cards = G.badCards
+            .map((i) => {
+              const m = BADS[i],
+                R = RARITIES[m.r];
+              return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;color:#2b211b;display:flex;flex-direction:column;gap:6px"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><b style="color:#1f7a2f">You get $${badPay(i)}</b><button data-bad="${i}" style="border:3px solid #2b211b;border-radius:12px;padding:10px;font:inherit;font-weight:700;color:#fff;background:#c8102e;cursor:pointer">Pick this 😈</button></div>`;
+            })
+            .join("");
+          badDlg.innerHTML = `<h2 style="margin:0 0 4px">😈 Choose your doom</h2><p style="margin:0 0 12px">You HAVE to pick one. It helps the gummies forever.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0 0"><small>${have ? "So far: " + have : "Nothing bad yet..."}</small></p>`;
+          badDlg.showModal();
+        }
+        badDlg.addEventListener("cancel", (e) => e.preventDefault());
+        badDlg.addEventListener("click", (e) => {
+          const b = e.target.closest("button[data-bad]");
+          if (!b || !G.badDue) return;
+          const i = +b.dataset.bad;
+          G.coins += badPay(i);
+          (G.bads = G.bads || []).push(i);
+          G.badDue = 0;
+          G.badCards = null;
+          modRecalc();
+          badDlg.close();
+          G.paused = badWasPaused;
+          snd(140, 0.6, "sawtooth", 0.08, 0.5);
+          if (G.auto && !G.running && !G.modDue) G.autoT = 1.2;
+          autosave();
+        });
+        function badTick() {
+          if (!G.badDue || badDlg.open || G.running || G.paused || G.over || NET.role === "guest" || !$("msg").hidden || document.querySelector("dialog[open]")) return;
+          openBadPick();
+        }
+        // the extra gummies that bad modifiers send
+        function badWave(q) {
+          const last = q.length ? q[q.length - 1].at : 0;
+          if (G.mb.twin) for (const j of q.filter((j) => ET[j.type].boss)) for (let k = 0; k < G.mb.twin; k++) q.push({ type: j.type, at: j.at + 1.5 * (k + 1) });
+          for (let k = 0; k < G.mb.thieves; k++) q.push({ type: "thief", at: (last * (k + 0.5)) / G.mb.thieves });
+          for (let k = 0; k < G.mb.bandits; k++) q.push({ type: "bandit", at: (last * (k + 0.5)) / G.mb.bandits });
+          return q.sort((a, b) => a.at - b.at);
+        }
         const SAVE_KEY = "cookie-crusade-save";
         function autosave() {
           if (!G || G.running || G.over || (!G.wave && !G.tw.length) || G.pc) return;
           try {
             localStorage.setItem(
               SAVE_KEY,
-              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, mods: G.mods, modDue: G.modDue, modShop: G.modShop, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
+              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, mods: G.mods, modDue: G.modDue, modShop: G.modShop, bads: G.bads, badDue: G.badDue, badCards: G.badCards, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
             );
           } catch (e) {}
         }
@@ -5205,7 +5304,7 @@
           }
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * rushEase() * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
+            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * rushEase() * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp * (G.mb ? G.mb.hp || 1 : 1);
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -5314,11 +5413,11 @@
         }
         function startWave() {
           if (NET.role === "guest") return G.running || G.over ? 0 : netSend({ t: "cmd", c: "wave" });
-          if (G.running || G.over || G.paused || G.modDue) return;
+          if (G.running || G.over || G.paused || G.modDue || G.badDue) return;
           G.wave++;
           if (modeKey !== "sandbox") ST.played[mapKey] = 1;
           G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + Math.pow(Math.max(0, G.wave - 20), 2) * LATE_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
-          G.queue = makeWave(G.wave);
+          G.queue = badWave(makeWave(G.wave));
           G.spawnT = 0;
           G.running = true;
           G.fx.push({ k: "big", s: "Wave " + G.wave, life: 1.4, max: 1.4 });
@@ -5327,6 +5426,7 @@
         function endWave() {
           G.running = false;
           if (G.wave % MOD_EVERY === 0) G.modDue = G.wave;
+          if (modeKey === "bad" && G.wave % BAD_EVERY === 0) G.badDue = G.wave;
           if (G.mb && G.mb.cookies && modeKey !== "one") G.lives += G.mb.cookies;
           for (const t of G.tw) t.stolen = 0; // any gadget a bandit ran off with comes home
           for (const t of G.tw) {
@@ -7733,7 +7833,7 @@
             if (e.d >= PLEN) {
               e.dead = true;
               if (e.sack) G.fx.push({ k: "txt", x: e.x - 60, y: e.y - 30, s: "😭 They got away with $" + e.sack, life: 1.8, max: 1.8 });
-              const lostNow = e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_LEAK : T.leak;
+              const lostNow = Math.round((e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_LEAK : T.leak) * (G.mb ? G.mb.leak || 1 : 1));
               G.lives -= lostNow;
               G.lost = (G.lost || 0) + lostNow;
               G.shake = 0.25;
@@ -15770,7 +15870,7 @@
           modeKey = sv.mode;
           loadMap(sv.map);
           reset();
-          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, mods: sv.mods || [], modDue: sv.modDue || 0, modShop: sv.modShop || null, tw: sv.tw });
+          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, mods: sv.mods || [], modDue: sv.modDue || 0, modShop: sv.modShop || null, bads: sv.bads || [], badDue: sv.badDue || 0, badCards: sv.badCards || null, tw: sv.tw });
           modRecalc();
           if (G.pc && Array.isArray(sv.pc)) {
             G.pc = sv.pc;
@@ -16162,6 +16262,7 @@
             NET.acc = 0;
             netSnap();
           }
+          badTick();
           modShopTick();
           render();
           ui();
