@@ -2178,6 +2178,23 @@
           // TRIPLE combos (three things at once) come first, so they win!
           { name: "THUNDERSTORM!", big: true, color: "#fff27a", has: (e) => e.wetT > 0 && e.shockT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 200; s.pct = 0.15; } },
           { name: "INFERNO!", big: true, color: "#ff3b1f", has: (e) => e.burnT > 0 && e.windT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 170; s.pct = 0.12; s.spread = 1; s.poisonAll = 1; } },
+          // plasma, coin and poison combos
+          { name: "GLASS!", color: "#e6b3ff", has: (e) => e.meltT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.06; s.stunAll = 1.5; } },
+          { name: "SHORT CIRCUIT!", color: "#d98cff", has: (e) => e.meltT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 130; s.pct = 0.09; } },
+          { name: "SLIME SLIDE!", color: "#b95cff", has: (e) => e.meltT > 0 && e.wetT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 120; s.pushAll = 1; } },
+          { name: "GOO TORNADO!", color: "#c22bff", has: (e) => e.meltT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 150; s.pct = 0.06; s.setback = 70; s.pushAll = 1; } },
+          { name: "MUTATION!", color: "#a6ff4d", has: (e) => e.meltT > 0 && e.sickT > 0, fx: (e, s) => { s.splash = 120; s.pct = 0.09; s.poisonAll = 1; } },
+          { name: "LIQUID GOLD!", color: "#ffb8f0", has: (e) => e.goldT > 0 && e.meltT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.07; s.pay = 12; } },
+          { name: "DIRTY MONEY!", color: "#c9d42a", has: (e) => e.goldT > 0 && e.sickT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.05; s.pay = 10; s.poisonAll = 1; } },
+          { name: "MONEY LAUNDERING!", color: "#8fe8ff", has: (e) => e.goldT > 0 && e.wetT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 70; s.pct = 0.03; s.pay = 20; } },
+          { name: "CHA-CHING!", color: "#ffe14a", has: (e) => e.goldT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.pay = 10; } },
+          { name: "MOLTEN GOLD!", color: "#ff9d1f", has: (e) => e.goldT > 0 && e.burnT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.08; s.pay = 8; } },
+          { name: "COLD CASH!", color: "#cdeeff", has: (e) => e.goldT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 60; s.pct = 0.04; s.pay = 10; s.stunAll = 1; } },
+          { name: "SUPER SNEEZE!", color: "#d6ff3d", has: (e) => e.sickT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 140; s.pct = 0.07; s.poisonAll = 1; } },
+          { name: "SNOT BOMB!", color: "#7ddc1f", has: (e) => e.sickT > 0 && e.wetT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 160; s.pct = 0.06; s.poisonAll = 1; } },
+          { name: "AIRBORNE!", color: "#b9f27a", has: (e) => e.sickT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 200; s.pct = 0.03; s.poisonAll = 1; } },
+          { name: "FEVER!", color: "#ff7a4d", has: (e) => e.sickT > 0 && e.burnT > 0, fx: (e, s) => { s.splash = 70; s.pct = 0.1; } },
+          { name: "MAN FLU!", color: "#9fe8c4", has: (e) => e.sickT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.04; s.stunAll = 2; } },
           { name: "BIG ZAP!", color: "#ffe94d", has: (e) => e.wetT > 0 && e.shockT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 130; s.pct = 0.09; } },
           { name: "FIRESTORM!", color: "#ff6a1f", has: (e) => e.burnT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.spread = 1; } },
           { name: "TIDAL WAVE!", color: "#3fa7ff", has: (e) => e.wetT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 90; s.pushAll = 1; } },
@@ -2200,6 +2217,22 @@
         const COMBO_HELP = {
           "THUNDERSTORM!": "💧+⚡+🌪️ Wet + Electric + Wind",
           "INFERNO!": "🔥+🌪️+☠️ Burning + Wind + Poison",
+          "GLASS!": "🟣+🧊 Melting + Cold",
+          "SHORT CIRCUIT!": "🟣+⚡ Melting + Electric",
+          "SLIME SLIDE!": "🟣+💧 Melting + Wet",
+          "GOO TORNADO!": "🟣+🌪️ Melting + Wind",
+          "MUTATION!": "🟣+🤢 Melting + Sick",
+          "LIQUID GOLD!": "💰+🟣 Coin + Melting",
+          "DIRTY MONEY!": "💰+🤢 Coin + Sick",
+          "MONEY LAUNDERING!": "💰+💧 Coin + Wet",
+          "CHA-CHING!": "💰+⚡ Coin + Electric",
+          "MOLTEN GOLD!": "💰+🔥 Coin + Burning",
+          "COLD CASH!": "💰+🧊 Coin + Cold",
+          "SUPER SNEEZE!": "🤢+⚡ Sick + Electric",
+          "SNOT BOMB!": "🤢+💧 Sick + Wet",
+          "AIRBORNE!": "🤢+🌪️ Sick + Wind",
+          "FEVER!": "🤢+🔥 Sick + Burning",
+          "MAN FLU!": "🤢+🧊 Sick + Cold",
           "BIG ZAP!": "💧+⚡ Wet + Electric",
           "FIRESTORM!": "🔥+🌪️ Burning + Wind",
           "TIDAL WAVE!": "💧+🌪️ Wet + Wind",
@@ -3822,6 +3855,7 @@
                 from = best;
               }
             }
+            if (n("coin")) for (const o of near) o.goldT = 3;
             if (n("poison"))
               for (const o of near) {
                 infect(o, dmg * 0.25 * n("poison"), 4);
@@ -7442,6 +7476,7 @@
             }
             if (e.flash > 0) e.flash -= dt;
             if (e.meltT > 0) e.meltT -= dt;
+            if (e.goldT > 0) e.goldT -= dt;
             sickTick(e, dt);
             if (e.hp <= 0 && e.sickT > 0) {
               kill(e);
