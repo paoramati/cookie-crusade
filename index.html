@@ -3334,10 +3334,10 @@
         // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
         const ODY_ELEMENT = {
           fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "coin",
-          frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "coin", donut: "fire", icecream: "ice", goldzap: "coin", cakemixer: "spam", sugarlaser: "zap", syrupfountain: "ice", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
-          stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", prismoven: "plasma", plasma: "plasma", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
+          frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "coin", donut: "fire", icecream: "ice", goldzap: "coin", cakemixer: "poison", sugarlaser: "zap", syrupfountain: "poison", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
+          stormmag: "zap", hydrolaser: "zap", steamoven: "poison", lasershaker: "zap", prismoven: "plasma", plasma: "plasma", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
-        const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞", plasma: "🟣", coin: "💰" };
+        const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞", plasma: "🟣", coin: "💰", poison: "☠️" };
         const ODY_RECIPES = {
           "fire fire": { name: "Sun Core", t5: "meteor", every: 9, desc: "A blazing sun that lobs exploding fireballs, plus meteors", own: "sun" },
           "ice ice": { name: "Permafrost", t5: "shatter", every: 12, desc: "The ice shatters, hurting every gummy" },
@@ -3367,6 +3367,14 @@
           "coin pull": { name: "Bank Robbery", t5: "pull", every: 8, desc: "Drags gummies back and picks their pockets", pullHurt: 0.05 },
           "coin spam": { name: "Money Muffins", t5: "toastrain", every: 4, desc: "Golden muffins rain down and pay coins" },
           "coin zap": { name: "Golden Thunder", t5: "orbital", every: 6, desc: "Random pickpocket hits, lightning and a space laser" },
+          "poison poison": { name: "Toxic Flood", t5: "flood", every: 12, desc: "Green slime floods the whole map: every gummy gets sick and walks backwards" },
+          "fire poison": { name: "Acid Burn", t5: "meteor", every: 7, desc: "Sick, dizzy gummies and exploding meteors" },
+          "ice poison": { name: "Frostbite Flu", t5: "shatter", every: 10, desc: "They catch a nasty cold, then the ice shatters them" },
+          "plasma poison": { name: "Mutant Goo", t5: "blast", every: 12, desc: "Melting, infecting, and a huge blast" },
+          "coin poison": { name: "Dirty Money", t5: "cook", every: 6, desc: "Random pickpocket hits that make gummies sick", cookN: 4, cookPay: 35 },
+          "poison pull": { name: "Swamp Thing", t5: "pull", every: 8, desc: "Drags sick gummies back into the swamp", pullHurt: 0.05 },
+          "poison spam": { name: "Food Poisoning", t5: "toastrain", every: 4, desc: "Dodgy toast rains down and everyone feels ill" },
+          "poison zap": { name: "Toxic Shock", t5: "orbital", every: 6, desc: "Infecting hits, lightning and a space laser" },
         };
         for (const r of Object.values(ODY_RECIPES)) r.own = r.own || "ody"; // every recipe fights with its own shot
         // TWEAK ME: Odyssey upgrades. A recipe listed here gets its own Power and Speed paths, with a tier 4 each.
@@ -3452,6 +3460,7 @@
           t5Tick(t, s, dt);
           if (t.dragon) dragonTick(t, dt);
           if (t.slots) slotsTick(t, dt);
+          if (t.flood) floodTick(t, dt);
           if (rc.own === "sun") sunShoot(t, dt);
           else if (rc.own) odyShoot(t, dt);
         }
@@ -3633,6 +3642,62 @@
           }
           cx.restore();
         }
+        // Poison: sick gummies lose health and pass it on. Dizzy gummies walk backwards for a bit.
+        function infect(e, dps, time) {
+          if (e.dead || !dps) return;
+          if (!(e.sickT > 0)) e.sickD = 0;
+          e.sickT = Math.max(time, e.sickT || 0);
+          e.sickD = Math.max(dps, e.sickD);
+        }
+        function confuse(e, time) {
+          if (e.dead || e.dizzyCd > G.t || power(e, "noslow")) return;
+          e.dizzyCd = G.t + 6; // then they get a break, so they can't be dizzy forever
+          e.dizzyT = ET[e.type].boss ? time * 0.4 : time;
+        }
+        function sickTick(e, dt) {
+          if (e.dizzyT > 0) e.dizzyT -= dt;
+          if (!(e.sickT > 0)) return;
+          e.sickT -= dt;
+          if (!(e.shieldT > 0)) e.hp -= e.sickD * dt;
+          if ((e.sneeze = (e.sneeze ?? 0.5) - dt) > 0) return;
+          e.sneeze = 0.5;
+          if (e.sickT < 0.6) return;
+          for (const o of G.en)
+            if (!o.dead && o !== e && !(o.sickT > 0) && Math.hypot(o.x - e.x, o.y - e.y) <= 70 + ET[o.type].r) {
+              infect(o, e.sickD, e.sickT); // they catch what is left of it, so it dies out in the end
+              G.fx.push({ k: "zap", c: "#9dff3d", x1: e.x, y1: e.y, x2: o.x, y2: o.y, life: 0.25, max: 0.25 });
+            }
+        }
+        function floodTick(t, dt) {
+          t.flood.time += dt;
+          if (t.flood.time > 3.5) {
+            t.flood = null;
+            return;
+          }
+          G.fx.push({ k: "flood", time: t.flood.time, life: 0.07, max: 0.07 });
+        }
+        function drawFlood(f) {
+          const rise = Math.min(1, f.time / 0.6, (3.5 - f.time) / 0.8),
+            top = H * (1 - rise);
+          cx.save();
+          cx.globalAlpha = 0.42;
+          cx.fillStyle = "#6fd000";
+          cx.beginPath();
+          cx.moveTo(0, H);
+          for (let x = 0; x <= W + 30; x += 30) cx.lineTo(x, top + Math.sin(x * 0.02 + G.t * 3) * 16);
+          cx.lineTo(W + 30, H);
+          cx.closePath();
+          cx.fill();
+          cx.globalAlpha = 0.65;
+          cx.fillStyle = "#d8ff8a";
+          for (let i = 0; i < 16; i++) {
+            const y = H - ((G.t * (50 + i * 7) + i * 97) % (H - top + 1));
+            cx.beginPath();
+            cx.arc((i * 173) % W, y, 6 + (i % 4) * 4, 0, 7);
+            cx.fill();
+          }
+          cx.restore();
+        }
         // Sun Core's own shot: a big fireball that explodes and leaves a fire puddle
         function sunShoot(t, dt) {
           const L = t.lvl,
@@ -3690,7 +3755,7 @@
           snd(200, 0.12, "sawtooth", 0.05, 1.5);
         }
         // every other recipe's own shot: a glowing orb that explodes, with one effect for each of its two elements (twice as strong if both are the same)
-        const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a", plasma: "#d14dff", coin: "#ffcf1f" };
+        const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a", plasma: "#d14dff", coin: "#ffcf1f", poison: "#7ddc1f" };
         function odyShoot(t, dt) {
           t.cd -= dt;
           if (t.cd > 0) return;
@@ -3757,6 +3822,11 @@
                 from = best;
               }
             }
+            if (n("poison"))
+              for (const o of near) {
+                infect(o, dmg * 0.25 * n("poison"), 4);
+                confuse(o, n("poison") > 1 ? 1.6 : 1);
+              }
             if (n("pull"))
               for (const o of near) {
                 const heavy = ET[o.type].boss;
@@ -3893,6 +3963,7 @@
           spam: ["#d9953f", "#fff0b0"],
           plasma: ["#c22bff", "#f3b8ff"],
           coin: ["#e8a800", "#fff3a0"],
+          poison: ["#4fae0b", "#d8ff8a"],
         };
         function odyBlade(el, an, r0, r1) {
           const c = Math.cos(an),
@@ -3949,6 +4020,19 @@
               i ? cx.lineTo(Math.cos(a) * r, -4 + Math.sin(a) * r) : cx.moveTo(Math.cos(a) * r, -4 + Math.sin(a) * r);
             }
             cx.stroke();
+          } else if (el === "poison") {
+            cx.beginPath();
+            cx.arc(0, -7, 12, 0, 7);
+            cx.fill();
+            cx.stroke();
+            cx.fillRect(-7, 1, 14, 8);
+            cx.strokeRect(-7, 1, 14, 8);
+            cx.fillStyle = "#2f7a00";
+            for (const ex of [-5, 5]) {
+              cx.beginPath();
+              cx.arc(ex, -8, 3.6, 0, 7);
+              cx.fill();
+            }
           } else if (el === "coin") {
             cx.fillStyle = "#ffcf1f";
             cx.beginPath();
@@ -5863,6 +5947,16 @@
             t.slots = { time: 0, win, mul, reels: win ? ["7", "7", "7"] : ["7", "7", any()], done: false };
             snd(520, 0.4, "square", 0.05, 2);
           }
+          if (s.t5 === "flood") {
+            t.flood = { time: 0 };
+            G.fx.push({ k: "big", s: "☠️ TOXIC FLOOD!", life: 1.2, max: 1.2 });
+            for (const o of live) {
+              infect(o, 14 * scale, 5);
+              if (!power(o, "noslow")) o.dizzyT = ET[o.type].boss ? 1 : 3;
+            }
+            G.shake = Math.max(G.shake, 0.5);
+            snd(80, 1, "sine", 0.12, 2);
+          }
           if (s.t5 === "orbital") {
             const e = [...live].sort((a, b) => b.hp - a.hp)[0];
             G.fx.push({ k: "ray", x1: e.x, y1: -40, x2: e.x, y2: e.y, width: 26, color: "#ff2b4e", life: 0.5, max: 0.5 });
@@ -7348,6 +7442,11 @@
             }
             if (e.flash > 0) e.flash -= dt;
             if (e.meltT > 0) e.meltT -= dt;
+            sickTick(e, dt);
+            if (e.hp <= 0 && e.sickT > 0) {
+              kill(e);
+              continue;
+            }
             reactions(e);
             if (e.toxT > 0) {
               e.toxT -= dt;
@@ -7409,7 +7508,8 @@
                 }
               }
             }
-            e.d += T.spd * gummySpeed() * f * (1 - iceAge) * (e.rage ? 1.5 : 1) * dt;
+            e.d += T.spd * gummySpeed() * f * (e.dizzyT > 0 ? -0.6 : 1) * (1 - iceAge) * (e.rage ? 1.5 : 1) * dt;
+            if (e.dizzyT > 0 && e.d < 0) e.d = 0;
             const [x, y] = posAt(e.d);
             if (Math.abs(x - e.x) > 0.01) e.dx = Math.sign(x - e.x);
             e.x = x;
@@ -11975,6 +12075,17 @@
             cx.fillRect(-r, -r, r * 2, r * 2);
             cx.strokeRect(-r, -r, r * 2, r * 2);
           }
+          if (e.sickT > 0) {
+            cx.fillStyle = "rgba(125,220,31,.5)";
+            cx.beginPath();
+            cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
+            cx.fill();
+          }
+          if (e.dizzyT > 0) {
+            cx.font = Math.round(r * 0.9) + "px sans-serif";
+            cx.textAlign = "center";
+            cx.fillText("💫", Math.cos(G.t * 6) * r * 0.6, -r * 1.1 + Math.sin(G.t * 6) * 3);
+          }
           if (e.meltT > 0) {
             cx.fillStyle = "rgba(194,43,255,.5)";
             cx.beginPath();
@@ -14624,6 +14735,8 @@
               cx.strokeText(f.s, f.x, f.y);
               cx.fillStyle = "#8a5a00";
               cx.fillText(f.s, f.x, f.y);
+            } else if (f.k === "flood") {
+              drawFlood(f);
             } else if (f.k === "slots") {
               drawSlots(f);
             } else if (f.k === "dragon") {

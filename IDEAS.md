@@ -10,3 +10,4 @@ Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. 
 - [ ] make more elemant combos and more elemants
 - [x] money elemant
 - [x] plasma elemant
+- [x] piosen elemant
