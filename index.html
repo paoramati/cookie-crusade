@@ -3335,9 +3335,9 @@
         const ODY_ELEMENT = {
           fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
           frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "spam", donut: "fire", icecream: "ice", goldzap: "zap", cakemixer: "spam", sugarlaser: "zap", syrupfountain: "ice", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
-          stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", prismoven: "zap", plasma: "zap", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
+          stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", prismoven: "plasma", plasma: "plasma", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
-        const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞" };
+        const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞", plasma: "🟣" };
         const ODY_RECIPES = {
           "fire fire": { name: "Sun Core", t5: "meteor", every: 9, desc: "A blazing sun that lobs exploding fireballs, plus meteors", own: "sun" },
           "ice ice": { name: "Permafrost", t5: "shatter", every: 12, desc: "The ice shatters, hurting every gummy" },
@@ -3354,6 +3354,12 @@
           "pull zap": { name: "Gravity Bolt", t5: "orbital", every: 6, desc: "Space lasers strike more often" },
           "spam zap": { name: "Toast Tesla", t5: "toastrain", every: 3.5, desc: "Lightning toast rains down super fast" },
           "pull spam": { name: "Snack Snatcher", t5: "cook", every: 6, desc: "Grabs the toughest gummies and cooks them", cookN: 5, cookPay: 40 },
+          "plasma plasma": { name: "Plasma Dragon", t5: "dragon", every: 10, desc: "A purple dragon flies down the path, melting every gummy it passes" },
+          "fire plasma": { name: "Molten Core", t5: "meteor", every: 7, desc: "Melting purple goo and exploding meteors" },
+          "ice plasma": { name: "Frostburn", t5: "shatter", every: 10, desc: "Melts them, freezes them, then shatters them" },
+          "plasma zap": { name: "Ion Storm", t5: "orbital", every: 6, desc: "Chains of plasma and lightning, plus a space laser" },
+          "plasma pull": { name: "Wormhole", t5: "pull", every: 8, desc: "Drags gummies back while they melt", pullHurt: 0.05 },
+          "plasma spam": { name: "Goo Buffet", t5: "cook", every: 5, desc: "Melts the toughest gummies and pays coins", cookN: 4, cookPay: 30 },
         };
         for (const r of Object.values(ODY_RECIPES)) r.own = r.own || "ody"; // every recipe fights with its own shot
         // TWEAK ME: Odyssey upgrades. A recipe listed here gets its own Power and Speed paths, with a tier 4 each.
@@ -3437,6 +3443,7 @@
             teslaTick(t, dt);
           }
           t5Tick(t, s, dt);
+          if (t.dragon) dragonTick(t, dt);
           if (rc.own === "sun") sunShoot(t, dt);
           else if (rc.own) odyShoot(t, dt);
         }
@@ -3483,6 +3490,92 @@
             }
           G.shake = Math.max(G.shake, 0.6);
           snd(200, 0.6, "sawtooth", 0.1, 4);
+        }
+        // Plasma Dragon: flies from the end of the path back to the start, melting each gummy it passes once
+        function dragonTick(t, dt) {
+          const g = t.dragon;
+          g.d -= (PLEN / 3.2) * dt;
+          if (g.d < -120) {
+            t.dragon = null;
+            return;
+          }
+          const [x, y] = posAt(Math.max(0, g.d));
+          for (const o of [...G.en]) {
+            if (o.dead || g.seen.has(o) || o.d < g.d - 40) continue;
+            g.seen.add(o);
+            o.meltT = 3;
+            G.fx.push({ k: "flash", x: o.x, y: o.y, r: 55, c: "#d14dff", life: 0.35, max: 0.35 });
+            ignite(o, 15 * G.hpMul, 3);
+            hit(o, o.max * Math.min(0.6, 0.25 * g.mul) * (ET[o.type].boss ? 0.4 : 1));
+          }
+          G.fx.push({ k: "dragon", x, y, d: Math.max(0, g.d), life: 0.07, max: 0.07 });
+        }
+        function drawDragon(f) {
+          cx.save();
+          cx.globalAlpha = 1;
+          cx.lineWidth = 3;
+          cx.strokeStyle = "#2b0738";
+          // body: a chain of scales following the path behind the head
+          for (let i = 9; i >= 1; i--) {
+            const [bx, by] = posAt(f.d + i * 19),
+              wob = Math.sin(G.t * 9 - i) * 7;
+            cx.fillStyle = i % 2 ? "#c22bff" : "#8a12c4";
+            cx.beginPath();
+            cx.arc(bx, by + wob, 22 - i * 1.6, 0, 7);
+            cx.fill();
+            cx.stroke();
+          }
+          const [nx, ny] = posAt(f.d + 25);
+          cx.translate(f.x, f.y);
+          cx.rotate(Math.atan2(f.y - ny, f.x - nx));
+          glow(10, 0, 90, "#d14dff", 0.6);
+          // wings
+          const flap = Math.sin(G.t * 10) * 0.35;
+          for (const side of [-1, 1]) {
+            cx.save();
+            cx.rotate(side * flap);
+            cx.fillStyle = "rgba(243,184,255,.85)";
+            cx.beginPath();
+            cx.moveTo(-10, side * 16);
+            cx.lineTo(-35, side * 90);
+            cx.quadraticCurveTo(-45, side * 55, -62, side * 66);
+            cx.quadraticCurveTo(-60, side * 35, -78, side * 36);
+            cx.lineTo(-38, side * 10);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+            cx.restore();
+          }
+          // plasma breath
+          for (let i = 0; i < 6; i++) {
+            const r = 9 + i * 4;
+            cx.fillStyle = i % 2 ? "rgba(209,77,255,.6)" : "rgba(243,184,255,.6)";
+            cx.beginPath();
+            cx.arc(48 + i * 17, Math.sin(G.t * 14 + i) * (4 + i * 2), r, 0, 7);
+            cx.fill();
+          }
+          // head, horns, eyes
+          cx.fillStyle = "#c22bff";
+          cx.beginPath();
+          cx.ellipse(8, 0, 38, 26, 0, 0, 7);
+          cx.fill();
+          cx.stroke();
+          for (const side of [-1, 1]) {
+            cx.fillStyle = "#f3b8ff";
+            cx.beginPath();
+            cx.moveTo(-10, side * 20);
+            cx.lineTo(-38, side * 42);
+            cx.lineTo(4, side * 24);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+            cx.fillStyle = "#ffe14a";
+            cx.beginPath();
+            cx.arc(20, side * 11, 6, 0, 7);
+            cx.fill();
+            cx.stroke();
+          }
+          cx.restore();
         }
         // Sun Core's own shot: a big fireball that explodes and leaves a fire puddle
         function sunShoot(t, dt) {
@@ -3541,7 +3634,7 @@
           snd(200, 0.12, "sawtooth", 0.05, 1.5);
         }
         // every other recipe's own shot: a glowing orb that explodes, with one effect for each of its two elements (twice as strong if both are the same)
-        const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a" };
+        const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a", plasma: "#d14dff" };
         function odyShoot(t, dt) {
           t.cd -= dt;
           if (t.cd > 0) return;
@@ -3581,6 +3674,31 @@
                   G.fx.push({ k: "zap", c: ODY_COL.zap, x1: from.x, y1: from.y, x2: o.x, y2: o.y, life: 0.25, max: 0.25 });
                   hit(o, dmg * 0.5);
                 });
+            }
+            if (n("plasma")) {
+              const melt = (o) => {
+                ignite(o, dmg * 0.3 * n("plasma"), 3);
+                o.meltT = 3;
+              };
+              near.forEach(melt);
+              // hop from gummy to closest gummy, melting each one
+              const done = new Set(near);
+              let from = near[0] || e;
+              for (let hop = 0; hop < 5 * n("plasma"); hop++) {
+                let best = null,
+                  bd = 190;
+                for (const o of G.en) {
+                  if (o.dead || done.has(o)) continue;
+                  const d = Math.hypot(o.x - from.x, o.y - from.y);
+                  if (d < bd) ((bd = d), (best = o));
+                }
+                if (!best) break;
+                done.add(best);
+                G.fx.push({ k: "zap", c: ODY_COL.plasma, x1: from.x, y1: from.y, x2: best.x, y2: best.y, life: 0.3, max: 0.3 });
+                melt(best);
+                hit(best, dmg * 0.4);
+                from = best;
+              }
             }
             if (n("pull"))
               for (const o of near) {
@@ -3713,6 +3831,7 @@
           zap: ["#ffd21f", "#c58bff"],
           pull: ["#8a4bd6", "#2a1050"],
           spam: ["#d9953f", "#fff0b0"],
+          plasma: ["#c22bff", "#f3b8ff"],
         };
         function odyBlade(el, an, r0, r1) {
           const c = Math.cos(an),
@@ -3768,6 +3887,17 @@
                 r = 1 + i * 0.27;
               i ? cx.lineTo(Math.cos(a) * r, -4 + Math.sin(a) * r) : cx.moveTo(Math.cos(a) * r, -4 + Math.sin(a) * r);
             }
+            cx.stroke();
+          } else if (el === "plasma") {
+            const drip = Math.sin(G.t * 3) * 2;
+            cx.beginPath();
+            cx.arc(0, -7, 10, Math.PI, 0);
+            cx.lineTo(10, 1);
+            cx.quadraticCurveTo(7, 10 + drip, 4, 2);
+            cx.quadraticCurveTo(0, 13 - drip, -4, 2);
+            cx.quadraticCurveTo(-7, 9 + drip, -10, 1);
+            cx.closePath();
+            cx.fill();
             cx.stroke();
           } else {
             for (let i = 2; i >= 0; i--) {
@@ -5647,6 +5777,12 @@
             G.fx.push({ k: "ring", x: t.x, y: t.y, r: 300, c: "180,107,255", life: 0.7, max: 0.7 });
             snd(70, 0.7, "sine", 0.12, 3);
           }
+          if (s.t5 === "dragon") {
+            t.dragon = { d: PLEN, mul, seen: new Set() };
+            G.fx.push({ k: "big", s: "🐉 PLASMA DRAGON!", life: 1, max: 1 });
+            G.shake = Math.max(G.shake, 0.5);
+            snd(90, 0.9, "sawtooth", 0.12, 3);
+          }
           if (s.t5 === "orbital") {
             const e = [...live].sort((a, b) => b.hp - a.hp)[0];
             G.fx.push({ k: "ray", x1: e.x, y1: -40, x2: e.x, y2: e.y, width: 26, color: "#ff2b4e", life: 0.5, max: 0.5 });
@@ -7131,6 +7267,7 @@
               }
             }
             if (e.flash > 0) e.flash -= dt;
+            if (e.meltT > 0) e.meltT -= dt;
             reactions(e);
             if (e.toxT > 0) {
               e.toxT -= dt;
@@ -11758,6 +11895,15 @@
             cx.fillRect(-r, -r, r * 2, r * 2);
             cx.strokeRect(-r, -r, r * 2, r * 2);
           }
+          if (e.meltT > 0) {
+            cx.fillStyle = "rgba(194,43,255,.5)";
+            cx.beginPath();
+            cx.ellipse(0, r * 0.85, r * 1.6, r * 0.5, 0, 0, 7);
+            cx.fill();
+            cx.beginPath();
+            cx.ellipse(0, 0, r, r * 0.92, 0, 0, 7);
+            cx.fill();
+          }
           if (e.slowT > 0) {
             cx.fillStyle = "rgba(170,225,255,.45)";
             cx.beginPath();
@@ -14398,6 +14544,8 @@
               cx.strokeText(f.s, f.x, f.y);
               cx.fillStyle = "#8a5a00";
               cx.fillText(f.s, f.x, f.y);
+            } else if (f.k === "dragon") {
+              drawDragon(f);
             } else if (f.k === "big") {
               cx.globalAlpha = Math.min(1, a * 2);
               cx.font = '52px "Lilita One", sans-serif';
