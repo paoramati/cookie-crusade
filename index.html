@@ -335,6 +335,7 @@
                 <div class="homebtns" id="home" hidden>
                   <p id="bank" class="bank"></p>
                   <button class="big" id="htree">🌳 Skill tree</button>
+                  <button class="big" id="hups">💪 Upgrades</button>
                   <button class="big" id="hplay">▶ Play</button>
                   <button class="big" id="hcoop">🤝 Online co-op</button>
                   <button id="hhow">❓ How to play</button>
@@ -4794,6 +4795,7 @@
             bads: [],
             mb: { dmg: 1, speed: 1, range: 1, coins: 1, walk: 1, boom: 0, hp: 1, leak: 1, thieves: 0, bandits: 0, twin: 0 },
           };
+          modRecalc();
           if (modDlg.open) modDlg.close();
           if (badDlg.open) badDlg.close();
           // Co-op: two coin purses. G.coins always means the purse of whoever's turn it is.
@@ -4997,11 +4999,15 @@
             crit: Math.min(0.9, modSum("crit")),
             cookies: modSum("cookies"),
           };
+          applyUps(G.mb);
         }
-        function modRoll() {
+        function modRoll(force) {
+          const L = upLvl("luck"),
+            odds = [RARITIES[0].chance - 3 * L, RARITIES[1].chance, RARITIES[2].chance + 2 * L, RARITIES[3].chance + L];
           let x = Math.random() * 100,
             r = 0;
-          while (r < 3 && x >= RARITIES[r].chance) x -= RARITIES[r++].chance;
+          while (r < 3 && x >= odds[r]) x -= odds[r++];
+          if (force !== undefined) r = force;
           const pool = MODIFIERS.map((m, i) => i).filter((i) => MODIFIERS[i].r === r);
           return { i: pool[Math.floor(Math.random() * pool.length)], sold: false };
         }
@@ -5031,7 +5037,7 @@
           modDlg.innerHTML = `<h2 style="margin:0 0 4px">🎁 Modifier Shop</h2><p style="margin:0 0 12px">Coins: <b>$${Math.floor(G.coins)}</b>. Whatever you buy, you keep forever.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0"><small>${have ? "You have: " + have : "You have no modifiers yet."}</small></p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-reroll style="${btn};opacity:${G.coins >= rerollPrice() ? 1 : 0.5}" ${G.coins >= rerollPrice() ? "" : "disabled"}>🎲 Reroll $${rerollPrice()}</button><button data-done style="${btn};background:#5fe36a">Done ▶</button></div>`;
         }
         function openModShop() {
-          if (!G.modShop) G.modShop = { rerolls: 0, cards: [modRoll(), modRoll(), modRoll()] };
+          if (!G.modShop) G.modShop = { rerolls: 0, cards: [modRoll(upSecret("luck") ? 3 : undefined), modRoll(), modRoll()] };
           modWasPaused = G.paused;
           G.paused = true;
           drawModShop();
@@ -5053,7 +5059,7 @@
             if (G.coins < rerollPrice()) return;
             G.coins -= rerollPrice();
             G.modShop.rerolls++;
-            G.modShop.cards = [modRoll(), modRoll(), modRoll()];
+            G.modShop.cards = [modRoll(upSecret("luck") ? 3 : undefined), modRoll(), modRoll()];
             snd(440, 0.2, "square", 0.05, 1.5);
           } else if (b.dataset.done !== undefined) {
             G.modDue = 0;
@@ -5206,6 +5212,73 @@
           snd(880, 0.6, "triangle", 0.09, 2);
           G.pot = 0;
           autosave();
+        });
+        // TWEAK ME: the UPGRADE MENU. Bought with cookie bank money, kept forever.
+        const UP_COSTS = [300, 600, 1000, 1600, 2500, 4000, 6000, 9000, 13000, 18000]; // price of levels 1 to 10
+        const UP_SECRET = 50000; // price of the secret level
+        const UPGRADES = {
+          dmg: { icon: "⚔️", name: "Damage", each: "Gadgets hit 10% harder per level", secret: "👊 One Punch Toaster", secretDesc: "Gadgets hit WAY harder: another +200%" },
+          speed: { icon: "⚡", name: "Speed", each: "Gadgets shoot 6% faster per level", secret: "⏰ Time Lord", secretDesc: "Gadgets shoot another 100% faster" },
+          coins: { icon: "💰", name: "Money", each: "Earn 10% more coins per level", secret: "🖨️ Money Printer", secretDesc: "Earn another 200% coins" },
+          luck: { icon: "🍀", name: "Luck", each: "Per level: +2% crits, +0.5% chance a gummy bursts into coins, and better modifier cards", secret: "😇 The Chosen One", secretDesc: "Every modifier shop has a GUARANTEED Legendary" },
+          range: { icon: "🎯", name: "Range", each: "Gadgets reach 5% further per level", secret: "🦅 Eagle Eye", secretDesc: "Every gadget can see the WHOLE MAP" },
+        };
+        const upLvl = (k) => Math.min(10, (ST.up && ST.up[k]) || 0);
+        const upSecret = (k) => ((ST.up && ST.up[k]) || 0) > 10;
+        function applyUps(mb) {
+          mb.dmg *= 1 + 0.1 * upLvl("dmg") + (upSecret("dmg") ? 2 : 0);
+          mb.speed *= 1 + 0.06 * upLvl("speed") + (upSecret("speed") ? 1 : 0);
+          mb.coins *= 1 + 0.1 * upLvl("coins") + (upSecret("coins") ? 2 : 0);
+          mb.range *= (1 + 0.05 * upLvl("range")) * (upSecret("range") ? 10 : 1);
+          mb.crit = Math.min(0.9, (mb.crit || 0) + 0.02 * upLvl("luck"));
+          mb.drop = 0.005 * upLvl("luck");
+        }
+        const upDlg = document.createElement("dialog");
+        upDlg.id = "upshop";
+        upDlg.style.cssText = "border:4px solid #2b211b;border-radius:20px;background:#fff8ea;color:#2b211b;padding:16px;width:min(560px,94vw);max-height:92vh;text-align:center";
+        document.body.appendChild(upDlg);
+        let upArm = null;
+        function drawUps() {
+          const bank = Math.floor(ST.bank || 0),
+            btn = "border:3px solid #2b211b;border-radius:12px;padding:8px 10px;font:inherit;font-weight:700;color:#2b211b;background:#ffd740;cursor:pointer;min-width:112px";
+          const rows = Object.entries(UPGRADES)
+            .map(([k, u]) => {
+              const l = upLvl(k),
+                done = upSecret(k),
+                cost = l < 10 ? UP_COSTS[l] : UP_SECRET,
+                can = !done && bank >= cost,
+                label = done ? "MAXED 👑" : upArm === k ? "Sure? $" + cost : (l < 10 ? "$" : "🤫 $") + cost,
+                text = l < 10 ? u.each : done ? u.secret + ": " + u.secretDesc : "❓ SECRET UPGRADE UNLOCKED. Buy it to find out what it is...";
+              return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${done ? "#e3a300" : "#2b211b"};border-radius:14px;padding:8px;margin-top:8px;background:${done ? "#fff3b0" : "#fff"}"><span style="font-size:1.8em">${u.icon}</span><span style="flex:1"><b>${u.name}</b> <small>level ${l}/10</small><br><span style="letter-spacing:2px;color:#2e9e5b">${"■".repeat(l)}<span style="color:#cfc6b8">${"■".repeat(10 - l)}</span></span><br><small>${text}</small></span><button data-up="${k}" style="${btn};opacity:${can ? 1 : 0.5}" ${can ? "" : "disabled"}>${label}</button></div>`;
+            })
+            .join("");
+          upDlg.innerHTML = `<h2 style="margin:0 0 4px">💪 Upgrades</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank. Upgrades last forever, in every game.</p>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
+        }
+        upDlg.addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b || b.disabled) return;
+          if (b.dataset.close !== undefined) return upDlg.close();
+          const k = b.dataset.up,
+            l = (ST.up && ST.up[k]) || 0,
+            cost = l < 10 ? UP_COSTS[l] : UP_SECRET;
+          if (!UPGRADES[k] || l > 10 || (ST.bank || 0) < cost) return;
+          if (l === 10 && upArm !== k) {
+            upArm = k; // the secret is pricey, so it takes two taps
+            return drawUps();
+          }
+          upArm = null;
+          ST.bank -= cost;
+          (ST.up = ST.up || {})[k] = l + 1;
+          saveStats();
+          modRecalc();
+          $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank);
+          snd(l === 10 ? 880 : 660, l === 10 ? 0.8 : 0.2, "triangle", 0.08, 2);
+          drawUps();
+        });
+        $("hups").addEventListener("click", () => {
+          upArm = null;
+          drawUps();
+          upDlg.showModal();
         });
         const SAVE_KEY = "cookie-crusade-save";
         function autosave() {
@@ -6114,6 +6187,11 @@
             G.fx.push({ k: "drop", star: true, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: "#fff6c2", r: 3.5, life: 0.35, max: 0.35 });
           }
           payAll(T.bounty * moneyMult() * (MAPS[mapKey].coins || 1));
+          if (G.mb && G.mb.drop && e.type !== "dummy" && Math.random() < G.mb.drop) {
+            const n = Math.round((100 + 10 * G.wave) * moneyMult());
+            payAll(n);
+            G.fx.push({ k: "txt", x: e.x, y: e.y - 30, s: "🍀 +$" + n, life: 1.1, max: 1.1 });
+          }
           for (let i = 0; i < 10; i++) {
             const a = Math.random() * 6.28,
               v = 40 + Math.random() * 120;

@@ -12,5 +12,5 @@ Ideas for Cookie Crusade that are waiting for their turn. Newest at the bottom. 
 - [x] plasma elemant
 - [x] piosen elemant
 - [x] make it so the more you go after round 40 the more money you get intill you press a cash out button
-- [ ] give a seprate upgrade menu where you can upgrade damage speed money luck and range
+- [x] give a seprate upgrade menu where you can upgrade damage speed money luck and range
 - [ ] make the skill tre contain unieque skills not in the upgrades
