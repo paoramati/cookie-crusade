@@ -4952,6 +4952,25 @@
           { r: 3, name: "Time Warp", desc: "All gadgets shoot twice as fast AND reach 25% further", add: { speed: 1, range: 0.25 } },
           { r: 3, name: "Deal With The Gummy Devil", desc: "CURSED: hit 8 times as hard, BUT gummies walk 50% faster", add: { dmg: 7, faster: 0.5 } },
           { r: 3, name: "Golden Kitchen", desc: "You earn 3 times the coins", add: { coins: 2 } },
+          // (add new ones at the bottom, so saved games remember the right cards)
+          { r: 0, name: "Lucky Spoon", desc: "Every hit has a 5% chance to be a CRIT that does 5 times the damage", add: { crit: 0.05 } },
+          { r: 0, name: "Spare Cookie", desc: "You get 3 cookies back at the end of every wave", add: { cookies: 3 } },
+          { r: 0, name: "Chewing Gum", desc: "WEIRD: there is gum on the path, so gummies walk 6% slower", add: { slower: 0.06 } },
+          { r: 0, name: "Too Much Sugar", desc: "CURSED: gadgets shoot 30% faster, BUT gummies walk 10% faster", add: { speed: 0.3, faster: 0.1 } },
+          { r: 1, name: "Four Leaf Waffle", desc: "Every hit has a 12% chance to be a CRIT that does 5 times the damage", add: { crit: 0.12 } },
+          { r: 1, name: "Cookie Farm", desc: "You get 10 cookies back at the end of every wave", add: { cookies: 10 } },
+          { r: 1, name: "Sniper Goggles", desc: "All gadgets reach 25% further and hit 15% harder", add: { range: 0.25, dmg: 0.15 } },
+          { r: 1, name: "Dodgy Loan", desc: "CURSED: earn twice the coins, BUT gummies walk 20% faster", add: { coins: 1, faster: 0.2 } },
+          { r: 2, name: "Loaded Dice", desc: "Every hit has a 25% chance to be a CRIT that does 5 times the damage", add: { crit: 0.25 } },
+          { r: 2, name: "Infinite Jar", desc: "You get 30 cookies back at the end of every wave", add: { cookies: 30 } },
+          { r: 2, name: "Quicksand", desc: "WEIRD: the path is quicksand, so gummies walk 25% slower", add: { slower: 0.25 } },
+          { r: 2, name: "Fireworks Factory", desc: "WEIRD: gummies explode 3 times as often as with Exploding Gummies", add: { boom: 3 } },
+          { r: 2, name: "Bank Manager", desc: "You earn twice the coins", add: { coins: 1 } },
+          { r: 3, name: "Main Character", desc: "Hit twice as hard, shoot 50% faster, reach 25% further, earn 50% more", add: { dmg: 1, speed: 0.5, range: 0.25, coins: 0.5 } },
+          { r: 3, name: "Plot Armour", desc: "You get 100 cookies back at the end of every wave", add: { cookies: 100 } },
+          { r: 3, name: "Everything Is A Crit", desc: "Every hit has a 60% chance to be a CRIT that does 5 times the damage", add: { crit: 0.6 } },
+          { r: 3, name: "Caffeine Overdose", desc: "CURSED: shoot 4 times as fast, BUT gummies walk 40% faster", add: { speed: 3, faster: 0.4 } },
+          { r: 3, name: "Nuclear Popcorn", desc: "WEIRD: nearly every second gummy you pop EXPLODES", add: { boom: 7 } },
         ];
         const modSum = (k) => (G && G.mods ? G.mods.reduce((n, i) => n + (MODIFIERS[i]?.add[k] || 0), 0) : 0);
         function modRecalc() {
@@ -4962,6 +4981,8 @@
             coins: 1 + modSum("coins"),
             walk: (1 + modSum("faster")) * Math.max(0.5, 1 - modSum("slower")),
             boom: modSum("boom"),
+            crit: Math.min(0.9, modSum("crit")),
+            cookies: modSum("cookies"),
           };
         }
         function modRoll() {
@@ -5280,6 +5301,7 @@
         function endWave() {
           G.running = false;
           if (G.wave % MOD_EVERY === 0) G.modDue = G.wave;
+          if (G.mb && G.mb.cookies && modeKey !== "one") G.lives += G.mb.cookies;
           for (const t of G.tw) t.stolen = 0; // any gadget a bandit ran off with comes home
           for (const t of G.tw) {
             const s = st(t);
@@ -5769,7 +5791,7 @@
         function hit(e, dmg) {
           if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
           if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
-          if (G.mb) dmg *= G.mb.dmg; // Modifier Shop
+          if (G.mb) dmg *= G.mb.dmg * (G.mb.crit && Math.random() < G.mb.crit ? 5 : 1); // Modifier Shop
           if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
           if (G.wetAmp && e.wetT > 0) dmg *= 1 + G.wetAmp; // Slippery When Wet
           if (G.amp && e.stunT > 0) dmg *= 1 + G.amp; // Freezer Burn: frozen gummies take extra damage from everything
