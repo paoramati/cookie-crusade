@@ -1726,6 +1726,7 @@
           coop: { name: "🤝 Co-op", about: "Play online with a friend! One of you makes a code, the other types it in. One board, one cookie jar, your own coins each.", coins: 450, cookies: 80, hp: 1.5, speed: 1.05 },
           // TWEAK ME: Boss Rush. Nothing but bosses! Clear wave 20 to win.
           bossrush: { name: "👑 Boss Rush", about: "Nothing but bosses, wave after wave! Lots of coins to start, but every boss that escapes eats a LOT of cookies. Clear wave 20 to win.", coins: 1500, cookies: 100, hp: 1, speed: 1 },
+          bad: { name: "😈 Bad Modifiers", about: "FOUR TIMES the cash! But every 5 waves you have to pick a modifier that helps the gummies. The nastier it is, the more it pays.", coins: 1800, cookies: 50, hp: 1, speed: 1 },
           super: { name: "🌟 Super", about: "Tougher gummies, but you unlock tier 5 upgrades!", coins: 450, cookies: 50, hp: 1.6, speed: 1.1 },
         };
         let modeKey = "normal";
@@ -1893,6 +1894,8 @@
           },
         // TWEAK ME: the Gummy Bandit. Every 7th wave one runs in and steals a gadget. Pop it to get the gadget back!
         bandit: { hp: 30, spd: 75, r: 14, col: "#7a4fb5", bounty: 40, leak: 3, bandit: 1 },
+        // TWEAK ME: the Gummy Thief. It steals your coins as it walks. Pop it to get them all back. If it reaches the jar, they are gone!
+        thief: { hp: 45, spd: 58, r: 14, col: "#2e9e5b", bounty: 30, leak: 2, thief: 1 },
         // TWEAK ME: INSANE gummies. They show up in Super mode and Sandbox from wave 20.
         phantom: { hp: 900, spd: 58, r: 17, col: "#9aa5ff", bounty: 150, leak: 15, insane: 1, every: 4, shield: 1.2 }, // goes ghost: nothing can hurt it
         glitch: { hp: 700, spd: 110, r: 13, col: "#1fff9c", bounty: 130, leak: 12, insane: 1, noslow: 1, every: 3, jump: 120 }, // teleports forward
@@ -3494,8 +3497,9 @@
           if (t.dragon) dragonTick(t, dt);
           if (t.slots) slotsTick(t, dt);
           if (t.flood) floodTick(t, dt);
-          if (rc.own === "sun") sunShoot(t, dt);
-          else if (rc.own) odyShoot(t, dt);
+          const shootDt = dt * (G.mb ? G.mb.speed : 1);
+          if (rc.own === "sun") sunShoot(t, shootDt);
+          else if (rc.own) odyShoot(t, shootDt);
         }
         // Permafrost's tier 4 powers: Ice Age and Avalanche
         function permafrostTick(t, dt) {
@@ -4621,6 +4625,7 @@
             if (s.dmg) s.dmg *= 1.3;
             if (s.rate) s.rate /= 1.3;
           }
+          if (s.range && G && G.mb) s.range *= G.mb.range; // Modifier Shop
           if (t.boostD) {
             s.dmg *= t.boostD;
             s.rate /= t.boostR;
@@ -4649,7 +4654,7 @@
         const LATE_GROWTH = 0.01; // BTD6 style round scaling: after wave 20 toughness climbs faster and faster
         const SUPER_GROWTH = 0.35; // Super mode: extra toughness every wave after wave 30
         const HARD_SPEED = 0.9; // gummy speed
-        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
+        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed * (G && G.mb ? G.mb.walk : 1);
         // TWEAK ME: fusion prices. Stronger fusions cost more.
         const PRICES = {
           megablender: 1500,
@@ -4716,7 +4721,9 @@
         // Extra money from the best Forge.
         const moneyMult = () =>
           (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
-          Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
+          Math.max(1, ...G.tw.map((t) => st(t).scam || 1)) * // Magnet Scam stacks with the Forge
+          (G.mb ? G.mb.coins : 1) *
+          (modeKey === "bad" ? BAD_CASH : 1);
         const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : isBigMicro(t) ? GOD_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
         const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
         const upCostBase = (t) =>
@@ -4782,7 +4789,12 @@
             autoT: 0,
             hpMul: 1,
             paused: false,
+            mods: [],
+            bads: [],
+            mb: { dmg: 1, speed: 1, range: 1, coins: 1, walk: 1, boom: 0, hp: 1, leak: 1, thieves: 0, bandits: 0, twin: 0 },
           };
+          if (modDlg.open) modDlg.close();
+          if (badDlg.open) badDlg.close();
           // Co-op: two coin purses. G.coins always means the purse of whoever's turn it is.
           if (coopOn) {
             G.pc = [G.coins, G.coins];
@@ -4904,6 +4916,7 @@
           if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35 * boost), Math.min(1.4, gap * 3));
           if (n === 50 && isSuper()) add("omega", 1, 3);
           if (n >= 7 && n % 7 === 0) add("bandit", 1 + Math.floor(n / 28), 2); // TWEAK ME: how often bandits come
+          if (n >= 6 && n % 3 === 0) add("thief", 1 + Math.floor(n / 15), 1.2); // TWEAK ME: how often thieves come
           if (n % 10 === 0) add(BOSSES[(n / 10 - 1) % BOSSES.length], n / 10, 3);
           if (modeKey === "super" || modeKey === "sandbox") {
             if (n >= 20) add("phantom", Math.floor((n - 18) * 0.5), 1.2);
@@ -4917,13 +4930,244 @@
         // TWEAK ME: the jar can only hold this many cookies (Sandbox has no limit).
         const MAX_COOKIES = 100;
         // Auto-save: your base is remembered between waves, so you can close the game and come back.
+        // TWEAK ME: the MODIFIER SHOP. It opens every MOD_EVERY waves. Modifiers last forever and stack up.
+        const MOD_EVERY = 10;
+        const MOD_REROLL = 300; // first reroll price (it doubles each time, and grows with the wave)
+        const RARITIES = [
+          // chance = how often it shows up (out of 100), price = what it costs at wave 10
+          { name: "Common", icon: "⚪", color: "#8d99a6", chance: 55, price: 500 },
+          { name: "Rare", icon: "🔵", color: "#2f7fe0", chance: 28, price: 1500 },
+          { name: "Epic", icon: "🟣", color: "#9b3fe0", chance: 13, price: 4500 },
+          { name: "Legendary", icon: "🟡", color: "#e3a300", chance: 4, price: 15000 },
+        ];
+        const MODIFIERS = [
+          // r = rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary). add = what it changes. 0.15 means 15%.
+          { r: 0, name: "Sharp Sprinkles", desc: "All gadgets hit 15% harder", add: { dmg: 0.15 } },
+          { r: 0, name: "Coffee Break", desc: "All gadgets shoot 10% faster", add: { speed: 0.1 } },
+          { r: 0, name: "Tall Chairs", desc: "All gadgets reach 8% further", add: { range: 0.08 } },
+          { r: 0, name: "Tip Jar", desc: "You earn 15% more coins", add: { coins: 0.15 } },
+          { r: 1, name: "Extra Spicy", desc: "All gadgets hit 40% harder", add: { dmg: 0.4 } },
+          { r: 1, name: "Energy Drink", desc: "All gadgets shoot 25% faster", add: { speed: 0.25 } },
+          { r: 1, name: "Binoculars", desc: "All gadgets reach 18% further", add: { range: 0.18 } },
+          { r: 1, name: "Good Business", desc: "You earn 40% more coins", add: { coins: 0.4 } },
+          { r: 1, name: "Sticky Floor", desc: "WEIRD: the floor is sticky, so gummies walk 12% slower", add: { slower: 0.12 } },
+          { r: 2, name: "Grandma's Secret", desc: "All gadgets hit twice as hard", add: { dmg: 1 } },
+          { r: 2, name: "Turbo Kitchen", desc: "All gadgets shoot 60% faster", add: { speed: 0.6 } },
+          { r: 2, name: "Glass Cannon", desc: "CURSED: all gadgets hit 3 times as hard, BUT gummies walk 25% faster", add: { dmg: 2, faster: 0.25 } },
+          { r: 2, name: "Exploding Gummies", desc: "WEIRD: every 15th gummy you pop explodes and hurts its friends", add: { boom: 1 } },
+          { r: 3, name: "Chef of Legend", desc: "All gadgets hit 4 times as hard", add: { dmg: 3 } },
+          { r: 3, name: "Time Warp", desc: "All gadgets shoot twice as fast AND reach 25% further", add: { speed: 1, range: 0.25 } },
+          { r: 3, name: "Deal With The Gummy Devil", desc: "CURSED: hit 8 times as hard, BUT gummies walk 50% faster", add: { dmg: 7, faster: 0.5 } },
+          { r: 3, name: "Golden Kitchen", desc: "You earn 3 times the coins", add: { coins: 2 } },
+          // (add new ones at the bottom, so saved games remember the right cards)
+          { r: 0, name: "Lucky Spoon", desc: "Every hit has a 5% chance to be a CRIT that does 5 times the damage", add: { crit: 0.05 } },
+          { r: 0, name: "Spare Cookie", desc: "You get 3 cookies back at the end of every wave", add: { cookies: 3 } },
+          { r: 0, name: "Chewing Gum", desc: "WEIRD: there is gum on the path, so gummies walk 6% slower", add: { slower: 0.06 } },
+          { r: 0, name: "Too Much Sugar", desc: "CURSED: gadgets shoot 30% faster, BUT gummies walk 10% faster", add: { speed: 0.3, faster: 0.1 } },
+          { r: 1, name: "Four Leaf Waffle", desc: "Every hit has a 12% chance to be a CRIT that does 5 times the damage", add: { crit: 0.12 } },
+          { r: 1, name: "Cookie Farm", desc: "You get 10 cookies back at the end of every wave", add: { cookies: 10 } },
+          { r: 1, name: "Sniper Goggles", desc: "All gadgets reach 25% further and hit 15% harder", add: { range: 0.25, dmg: 0.15 } },
+          { r: 1, name: "Dodgy Loan", desc: "CURSED: earn twice the coins, BUT gummies walk 20% faster", add: { coins: 1, faster: 0.2 } },
+          { r: 2, name: "Loaded Dice", desc: "Every hit has a 25% chance to be a CRIT that does 5 times the damage", add: { crit: 0.25 } },
+          { r: 2, name: "Infinite Jar", desc: "You get 30 cookies back at the end of every wave", add: { cookies: 30 } },
+          { r: 2, name: "Quicksand", desc: "WEIRD: the path is quicksand, so gummies walk 25% slower", add: { slower: 0.25 } },
+          { r: 2, name: "Fireworks Factory", desc: "WEIRD: gummies explode 3 times as often as with Exploding Gummies", add: { boom: 3 } },
+          { r: 2, name: "Bank Manager", desc: "You earn twice the coins", add: { coins: 1 } },
+          { r: 3, name: "Main Character", desc: "Hit twice as hard, shoot 50% faster, reach 25% further, earn 50% more", add: { dmg: 1, speed: 0.5, range: 0.25, coins: 0.5 } },
+          { r: 3, name: "Plot Armour", desc: "You get 100 cookies back at the end of every wave", add: { cookies: 100 } },
+          { r: 3, name: "Everything Is A Crit", desc: "Every hit has a 60% chance to be a CRIT that does 5 times the damage", add: { crit: 0.6 } },
+          { r: 3, name: "Caffeine Overdose", desc: "CURSED: shoot 4 times as fast, BUT gummies walk 40% faster", add: { speed: 3, faster: 0.4 } },
+          { r: 3, name: "Nuclear Popcorn", desc: "WEIRD: nearly every second gummy you pop EXPLODES", add: { boom: 7 } },
+        ];
+        const modSum = (k) => (G && G.mods ? G.mods.reduce((n, i) => n + (MODIFIERS[i]?.add[k] || 0), 0) : 0);
+        function modRecalc() {
+          G.mb = {
+            dmg: (1 + modSum("dmg")) * badCut("dmg"),
+            speed: (1 + modSum("speed")) * badCut("speed"),
+            range: (1 + modSum("range")) * badCut("range"),
+            hp: 1 + badSum("hp"),
+            leak: 1 + badSum("leak"),
+            thieves: badSum("thieves"),
+            bandits: badSum("bandits"),
+            twin: badSum("twin"),
+            coins: 1 + modSum("coins"),
+            walk: (1 + modSum("faster") + badSum("walk")) * Math.max(0.5, 1 - modSum("slower")),
+            boom: modSum("boom"),
+            crit: Math.min(0.9, modSum("crit")),
+            cookies: modSum("cookies"),
+          };
+        }
+        function modRoll() {
+          let x = Math.random() * 100,
+            r = 0;
+          while (r < 3 && x >= RARITIES[r].chance) x -= RARITIES[r++].chance;
+          const pool = MODIFIERS.map((m, i) => i).filter((i) => MODIFIERS[i].r === r);
+          return { i: pool[Math.floor(Math.random() * pool.length)], sold: false };
+        }
+        const modScale = () => Math.max(1, G.modDue / MOD_EVERY);
+        const modPrice = (i) => Math.round(RARITIES[MODIFIERS[i].r].price * modScale());
+        const rerollPrice = () => Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls));
+        const modDlg = document.createElement("dialog");
+        modDlg.id = "modshop";
+        modDlg.style.cssText = "border:4px solid #2b211b;border-radius:20px;background:#fff8ea;color:#2b211b;padding:16px;width:min(720px,94vw);max-height:92vh;text-align:center";
+        document.body.appendChild(modDlg);
+        let modWasPaused = false;
+        function drawModShop() {
+          const btn = "border:3px solid #2b211b;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;color:#2b211b;background:#ffd740;cursor:pointer";
+          const cards = G.modShop.cards
+            .map((c, n) => {
+              const m = MODIFIERS[c.i],
+                R = RARITIES[m.r],
+                can = !c.sold && G.coins >= modPrice(c.i);
+              return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px;opacity:${c.sold ? 0.45 : 1}"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><button data-buy="${n}" style="${btn};opacity:${can ? 1 : 0.5}" ${can ? "" : "disabled"}>${c.sold ? "Got it!" : "Buy $" + modPrice(c.i)}</button></div>`;
+            })
+            .join("");
+          const own = {};
+          for (const i of G.mods || []) own[i] = (own[i] || 0) + 1;
+          const have = Object.entries(own)
+            .map(([i, n]) => RARITIES[MODIFIERS[i].r].icon + " " + MODIFIERS[i].name + (n > 1 ? " x" + n : ""))
+            .join(" · ");
+          modDlg.innerHTML = `<h2 style="margin:0 0 4px">🎁 Modifier Shop</h2><p style="margin:0 0 12px">Coins: <b>$${Math.floor(G.coins)}</b>. Whatever you buy, you keep forever.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0"><small>${have ? "You have: " + have : "You have no modifiers yet."}</small></p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-reroll style="${btn};opacity:${G.coins >= rerollPrice() ? 1 : 0.5}" ${G.coins >= rerollPrice() ? "" : "disabled"}>🎲 Reroll $${rerollPrice()}</button><button data-done style="${btn};background:#5fe36a">Done ▶</button></div>`;
+        }
+        function openModShop() {
+          if (!G.modShop) G.modShop = { rerolls: 0, cards: [modRoll(), modRoll(), modRoll()] };
+          modWasPaused = G.paused;
+          G.paused = true;
+          drawModShop();
+          modDlg.showModal();
+        }
+        modDlg.addEventListener("cancel", (e) => e.preventDefault()); // Esc must not throw the shop away by accident
+        modDlg.addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b || b.disabled || !G.modShop) return;
+          if (b.dataset.buy !== undefined) {
+            const c = G.modShop.cards[b.dataset.buy];
+            if (c.sold || G.coins < modPrice(c.i)) return;
+            G.coins -= modPrice(c.i);
+            c.sold = true;
+            (G.mods = G.mods || []).push(c.i);
+            modRecalc();
+            snd(660, 0.25, "triangle", 0.07, 2);
+          } else if (b.dataset.reroll !== undefined) {
+            if (G.coins < rerollPrice()) return;
+            G.coins -= rerollPrice();
+            G.modShop.rerolls++;
+            G.modShop.cards = [modRoll(), modRoll(), modRoll()];
+            snd(440, 0.2, "square", 0.05, 1.5);
+          } else if (b.dataset.done !== undefined) {
+            G.modDue = 0;
+            G.modShop = null;
+            modDlg.close();
+            G.paused = modWasPaused;
+            if (G.auto && !G.running) G.autoT = 1.2;
+            autosave();
+            return;
+          }
+          autosave();
+          drawModShop();
+        });
+        // opens the shop once the wave is over and no other message is on screen
+        function modShopTick() {
+          if (!G.modDue || modDlg.open || G.running || G.paused || G.over || NET.role === "guest" || !$("msg").hidden || document.querySelector("dialog[open]")) return;
+          openModShop();
+        }
+        // TWEAK ME: BAD MODIFIERS mode. Every BAD_EVERY waves you must pick a card that helps the gummies.
+        const BAD_EVERY = 5;
+        const BAD_CASH = 4; // how many times the cash you earn in this mode
+        const BAD_PAY = [1000, 3000, 8000, 25000]; // what you get paid for picking a Common, Rare, Epic or Legendary (at wave 5, more later)
+        const BADS = [
+          // add new ones at the bottom, so saved games remember the right cards
+          { r: 0, name: "Jogging Shoes", desc: "Gummies walk 15% faster", add: { walk: 0.15 } },
+          { r: 0, name: "Second Breakfast", desc: "Gummies have 30% more health", add: { hp: 0.3 } },
+          { r: 0, name: "Big Appetite", desc: "Gummies that get through eat 50% more cookies", add: { leak: 0.5 } },
+          { r: 0, name: "Foggy Glasses", desc: "Your gadgets reach 10% less far", cut: { range: 0.1 } },
+          { r: 1, name: "Gym Membership", desc: "Gummies have 80% more health", add: { hp: 0.8 } },
+          { r: 1, name: "Roller Skates", desc: "Gummies walk 30% faster", add: { walk: 0.3 } },
+          { r: 1, name: "Thief Convention", desc: "4 extra Gummy Thieves come EVERY wave", add: { thieves: 4 } },
+          { r: 1, name: "Butterfingers", desc: "Your gadgets shoot 15% slower", cut: { speed: 0.15 } },
+          { r: 2, name: "Protein Shake", desc: "Gummies have 2.5 times the health", add: { hp: 1.5 } },
+          { r: 2, name: "Bandit Family", desc: "3 extra Gummy Bandits come EVERY wave to nick your gadgets", add: { bandits: 3 } },
+          { r: 2, name: "Blunt Forks", desc: "Your gadgets hit 35% less hard", cut: { dmg: 0.35 } },
+          { r: 3, name: "Evil Twin", desc: "Every boss brings an identical twin", add: { twin: 1 } },
+          { r: 3, name: "Gummy God", desc: "Gummies have 5 TIMES the health", add: { hp: 4 } },
+          { r: 3, name: "Rocket Boots", desc: "Gummies walk 70% faster", add: { walk: 0.7 } },
+        ];
+        const badSum = (k) => (G && G.bads ? G.bads.reduce((n, i) => n + (BADS[i]?.add?.[k] || 0), 0) : 0);
+        const badCut = (k) => (G && G.bads ? G.bads.reduce((n, i) => n * (1 - (BADS[i]?.cut?.[k] || 0)), 1) : 1);
+        function badRoll() {
+          const cards = [];
+          while (cards.length < 3) {
+            let x = Math.random() * 100,
+              r = 0;
+            while (r < 3 && x >= RARITIES[r].chance) x -= RARITIES[r++].chance;
+            const pool = BADS.map((m, i) => i).filter((i) => BADS[i].r === r && !cards.includes(i));
+            if (pool.length) cards.push(pool[Math.floor(Math.random() * pool.length)]);
+          }
+          return cards;
+        }
+        const badPay = (i) => Math.round(BAD_PAY[BADS[i].r] * Math.max(1, G.badDue / BAD_EVERY));
+        const badDlg = document.createElement("dialog");
+        badDlg.id = "badpick";
+        badDlg.style.cssText = "border:4px solid #7a0c0c;border-radius:20px;background:#2a1018;color:#fff;padding:16px;width:min(720px,94vw);max-height:92vh;text-align:center";
+        document.body.appendChild(badDlg);
+        let badWasPaused = false;
+        function openBadPick() {
+          if (!G.badCards) {
+            G.badCards = badRoll();
+            autosave(); // saved, so closing the game doesn't get you new cards
+          }
+          badWasPaused = G.paused;
+          G.paused = true;
+          const own = {};
+          for (const i of G.bads || []) own[i] = (own[i] || 0) + 1;
+          const have = Object.entries(own)
+            .map(([i, n]) => BADS[i].name + (n > 1 ? " x" + n : ""))
+            .join(" · ");
+          const cards = G.badCards
+            .map((i) => {
+              const m = BADS[i],
+                R = RARITIES[m.r];
+              return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;color:#2b211b;display:flex;flex-direction:column;gap:6px"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><b style="color:#1f7a2f">You get $${badPay(i)}</b><button data-bad="${i}" style="border:3px solid #2b211b;border-radius:12px;padding:10px;font:inherit;font-weight:700;color:#fff;background:#c8102e;cursor:pointer">Pick this 😈</button></div>`;
+            })
+            .join("");
+          badDlg.innerHTML = `<h2 style="margin:0 0 4px">😈 Choose your doom</h2><p style="margin:0 0 12px">You HAVE to pick one. It helps the gummies forever.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0 0"><small>${have ? "So far: " + have : "Nothing bad yet..."}</small></p>`;
+          badDlg.showModal();
+        }
+        badDlg.addEventListener("cancel", (e) => e.preventDefault());
+        badDlg.addEventListener("click", (e) => {
+          const b = e.target.closest("button[data-bad]");
+          if (!b || !G.badDue) return;
+          const i = +b.dataset.bad;
+          G.coins += badPay(i);
+          (G.bads = G.bads || []).push(i);
+          G.badDue = 0;
+          G.badCards = null;
+          modRecalc();
+          badDlg.close();
+          G.paused = badWasPaused;
+          snd(140, 0.6, "sawtooth", 0.08, 0.5);
+          if (G.auto && !G.running && !G.modDue) G.autoT = 1.2;
+          autosave();
+        });
+        function badTick() {
+          if (!G.badDue || badDlg.open || G.running || G.paused || G.over || NET.role === "guest" || !$("msg").hidden || document.querySelector("dialog[open]")) return;
+          openBadPick();
+        }
+        // the extra gummies that bad modifiers send
+        function badWave(q) {
+          const last = q.length ? q[q.length - 1].at : 0;
+          if (G.mb.twin) for (const j of q.filter((j) => ET[j.type].boss)) for (let k = 0; k < G.mb.twin; k++) q.push({ type: j.type, at: j.at + 1.5 * (k + 1) });
+          for (let k = 0; k < G.mb.thieves; k++) q.push({ type: "thief", at: (last * (k + 0.5)) / G.mb.thieves });
+          for (let k = 0; k < G.mb.bandits; k++) q.push({ type: "bandit", at: (last * (k + 0.5)) / G.mb.bandits });
+          return q.sort((a, b) => a.at - b.at);
+        }
         const SAVE_KEY = "cookie-crusade-save";
         function autosave() {
           if (!G || G.running || G.over || (!G.wave && !G.tw.length) || G.pc) return;
           try {
             localStorage.setItem(
               SAVE_KEY,
-              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
+              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, mods: G.mods, modDue: G.modDue, modShop: G.modShop, bads: G.bads, badDue: G.badDue, badCards: G.badCards, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
             );
           } catch (e) {}
         }
@@ -5027,6 +5271,29 @@
           G.fx.push({ k: "big", s: "🎭 Bandit stole your " + TT[t.type].name + "!", life: 2, max: 2 });
           snd(200, 0.3, "sawtooth", 0.07, 0.6);
         }
+        // TWEAK ME: how the Gummy Thief steals
+        const THIEF_EVERY = 1; // seconds between each grab
+        const THIEF_PART = 0.03; // each grab takes this much of your coins (0.03 = 3%)
+        const THIEF_MAX = 150; // the most one grab can take at wave 10 (it grows with the wave)
+        function thiefTick(e, dt) {
+          if (e.stunT > 0 || e.fried || (e.grabT = (e.grabT ?? THIEF_EVERY) - dt) > 0) return;
+          e.grabT = THIEF_EVERY;
+          const have = Math.floor(G.coins),
+            take = Math.min(have, Math.round(Math.max(10, Math.min(have * THIEF_PART, THIEF_MAX * Math.max(1, G.wave / 10)))));
+          if (take <= 0) return;
+          G.coins -= take;
+          e.from = G.turn || 0;
+          e.sack = (e.sack || 0) + take;
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 30, s: "-$" + take, life: 0.8, max: 0.8 });
+          snd(900, 0.08, "square", 0.03, 0.6);
+        }
+        function thiefPopped(e) {
+          if (!e.sack) return;
+          if (G.pc) G.pc[e.from] += e.sack;
+          else G.coins += e.sack;
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 44, s: "💰 Got it back! +$" + e.sack, life: 1.4, max: 1.4 });
+          e.sack = 0;
+        }
         function mk(type, d) {
           if (type !== "dummy") {
             ST.seen = ST.seen || {};
@@ -5037,7 +5304,7 @@
           }
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * rushEase() * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp;
+            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * rushEase() * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp * (G.mb ? G.mb.hp || 1 : 1);
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
@@ -5106,7 +5373,7 @@
           }
         }
         // what is coming in the next wave
-        const NAMES = { dummy: "Test Gummy (1 million health)", red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra", bandit: "Gummy Bandit" };
+        const NAMES = { dummy: "Test Gummy (1 million health)", red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra", bandit: "Gummy Bandit", thief: "Gummy Thief" };
         let peeked = 0;
         function drawPeek() {
           const n = G.wave + 1;
@@ -5146,11 +5413,11 @@
         }
         function startWave() {
           if (NET.role === "guest") return G.running || G.over ? 0 : netSend({ t: "cmd", c: "wave" });
-          if (G.running || G.over || G.paused) return;
+          if (G.running || G.over || G.paused || G.modDue || G.badDue) return;
           G.wave++;
           if (modeKey !== "sandbox") ST.played[mapKey] = 1;
           G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + Math.pow(Math.max(0, G.wave - 20), 2) * LATE_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
-          G.queue = makeWave(G.wave);
+          G.queue = badWave(makeWave(G.wave));
           G.spawnT = 0;
           G.running = true;
           G.fx.push({ k: "big", s: "Wave " + G.wave, life: 1.4, max: 1.4 });
@@ -5158,6 +5425,9 @@
         }
         function endWave() {
           G.running = false;
+          if (G.wave % MOD_EVERY === 0) G.modDue = G.wave;
+          if (modeKey === "bad" && G.wave % BAD_EVERY === 0) G.badDue = G.wave;
+          if (G.mb && G.mb.cookies && modeKey !== "one") G.lives += G.mb.cookies;
           for (const t of G.tw) t.stolen = 0; // any gadget a bandit ran off with comes home
           for (const t of G.tw) {
             const s = st(t);
@@ -5647,6 +5917,7 @@
         function hit(e, dmg) {
           if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
           if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
+          if (G.mb) dmg *= G.mb.dmg * (G.mb.crit && Math.random() < G.mb.crit ? 5 : 1); // Modifier Shop
           if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
           if (G.wetAmp && e.wetT > 0) dmg *= 1 + G.wetAmp; // Slippery When Wet
           if (G.amp && e.stunT > 0) dmg *= 1 + G.amp; // Freezer Burn: frozen gummies take extra damage from everything
@@ -5694,6 +5965,15 @@
         function kill(e) {
           if (e.dead) return;
           e.dead = true;
+          if (e.sack) thiefPopped(e);
+          if (G.mb && G.mb.boom && !G.modBooming && (G.modKills = (G.modKills || 0) + 1) >= 15 / G.mb.boom) {
+            G.modKills = 0;
+            G.modBooming = true;
+            G.fx.push({ k: "ring", x: e.x, y: e.y, r: 170, c: "255,120,30", life: 0.5, max: 0.5 });
+            G.fx.push({ k: "txt", x: e.x, y: e.y - 30, s: "💥 KABOOM!", life: 0.9, max: 0.9 });
+            for (const o of G.en) if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= 170) hit(o, Math.max(o.max * (ET[o.type].boss ? 0.05 : 0.3), 20 * G.hpMul));
+            G.modBooming = false;
+          }
           if (G.cornKill) cornShaker(e);
           if (G.shatterFreeze && e.stunT > 0 && (G.sfDepth || 0) < 6) {
             // Permafrost: a frozen gummy shatters and freezes the gummies around it
@@ -7478,6 +7758,7 @@
             if (e.meltT > 0) e.meltT -= dt;
             if (e.goldT > 0) e.goldT -= dt;
             sickTick(e, dt);
+            if (T.thief) thiefTick(e, dt);
             if (e.hp <= 0 && e.sickT > 0) {
               kill(e);
               continue;
@@ -7551,7 +7832,8 @@
             e.y = y;
             if (e.d >= PLEN) {
               e.dead = true;
-              const lostNow = e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_LEAK : T.leak;
+              if (e.sack) G.fx.push({ k: "txt", x: e.x - 60, y: e.y - 30, s: "😭 They got away with $" + e.sack, life: 1.8, max: 1.8 });
+              const lostNow = Math.round((e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_LEAK : T.leak) * (G.mb ? G.mb.leak || 1 : 1));
               G.lives -= lostNow;
               G.lost = (G.lost || 0) + lostNow;
               G.shake = 0.25;
@@ -7595,7 +7877,7 @@
           G.lava = G.lava.filter((l) => l.life > 0);
           const stats = G.tw.map((o) => [o, st(o)]),
             forges = stats.filter(([, s]) => s.forge),
-            haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
+            haste = (1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0))) * (G.mb ? G.mb.speed : 1);
           G.amp = Math.max(0, ...stats.map(([, s]) => s.amp || 0));
           G.spread = Math.max(0, ...stats.map(([, s]) => s.spread || 0));
           G.wetAmp = Math.max(0, ...stats.map(([, s]) => s.wetAmp || 0));
@@ -11965,6 +12247,41 @@
               cx.restore();
             }
           }
+          if (e.type === "thief") {
+            // a beanie, a mask, and a swag bag that gets fatter the more it steals
+            cx.fillStyle = "#231a16";
+            cx.fillRect(-r * 0.9, -r * 0.4, r * 1.8, r * 0.5);
+            dot("#fff", -r * 0.34, -r * 0.15, r * 0.14);
+            dot("#fff", r * 0.34, -r * 0.15, r * 0.14);
+            cx.beginPath();
+            cx.arc(0, -r * 0.55, r * 0.82, Math.PI, 0);
+            cx.fill();
+            dot("#e23b3b", 0, -r * 1.4, r * 0.22);
+            const bag = r * (0.6 + Math.min(0.7, (e.sack || 0) / 800)),
+              bx = -r * 1.15,
+              by = -r * 0.1;
+            cx.fillStyle = "#c9a46a";
+            cx.strokeStyle = "#5a4020";
+            cx.lineWidth = 2;
+            cx.beginPath();
+            cx.arc(bx, by, bag, 0, 7);
+            cx.fill();
+            cx.stroke();
+            cx.beginPath();
+            cx.moveTo(bx - bag * 0.4, by - bag * 0.9);
+            cx.lineTo(bx - bag * 0.55, by - bag * 1.45);
+            cx.lineTo(bx + bag * 0.55, by - bag * 1.45);
+            cx.lineTo(bx + bag * 0.4, by - bag * 0.9);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+            cx.fillStyle = "#1f6b2f";
+            cx.font = "bold " + Math.round(bag * 1.3) + "px sans-serif";
+            cx.textAlign = "center";
+            cx.textBaseline = "middle";
+            cx.fillText("$", bx, by);
+            cx.textBaseline = "alphabetic";
+          }
           if (e.type === "wizard") {
             // pointy starry hat and a white beard
             cx.fillStyle = "#231a5e";
@@ -15526,7 +15843,7 @@
           const row = (k) => {
             const T = ET[k];
             if (!seen[k]) return '<div class="bprow locked"><i class="bpdot" style="background:#ccc"></i><div><b>???</b><small>not met yet</small></div></div>';
-            const bits = [T.boss ? "👑 boss" : "", speed(T.spd), "toughness " + T.hp, "pays $" + T.bounty, "eats " + T.leak + " 🍪", T.armor ? "armored" : "", T.noslow ? "can't be slowed" : "", T.bandit ? "steals a gadget" : "", T.split ? "splits into " + (NAMES[T.split] || T.split) : ""].filter(Boolean);
+            const bits = [T.boss ? "👑 boss" : "", speed(T.spd), "toughness " + T.hp, "pays $" + T.bounty, "eats " + T.leak + " 🍪", T.armor ? "armored" : "", T.noslow ? "can't be slowed" : "", T.bandit ? "steals a gadget" : "", T.thief ? "steals your coins" : "", T.split ? "splits into " + (NAMES[T.split] || T.split) : ""].filter(Boolean);
             return '<div class="bprow"><i class="bpdot" style="background:' + T.col + '"></i><div><b>' + (T.boss || NAMES[k] || k) + "</b><small>" + bits.join(", ") + "</small></div></div>";
           };
           openPage("🍬 Gummy pedia", "<p><b>" + types.filter((k) => seen[k]).length + " of " + types.length + " met.</b> Gummies fill in the first time they show up in a game.</p>" + types.map(row).join(""));
@@ -15553,7 +15870,8 @@
           modeKey = sv.mode;
           loadMap(sv.map);
           reset();
-          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, tw: sv.tw });
+          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, mods: sv.mods || [], modDue: sv.modDue || 0, modShop: sv.modShop || null, bads: sv.bads || [], badDue: sv.badDue || 0, badCards: sv.badCards || null, tw: sv.tw });
+          modRecalc();
           if (G.pc && Array.isArray(sv.pc)) {
             G.pc = sv.pc;
             G.turn = sv.turn || 0;
@@ -15944,6 +16262,8 @@
             NET.acc = 0;
             netSnap();
           }
+          badTick();
+          modShopTick();
           render();
           ui();
           requestAnimationFrame(loop);
