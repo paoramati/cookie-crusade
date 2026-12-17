@@ -1140,6 +1140,7 @@
             <button class="big" id="go">Start wave 1</button>
             <div id="peek" aria-live="polite" style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 13px; font-weight: 800"></div>
             <button id="cashout" hidden style="width: 100%; margin-top: 8px; background: #2e9e5b; color: #fff; font-weight: 700"></button>
+            <div id="powers" style="display: flex; gap: 6px; margin-top: 8px" hidden></div>
             <button id="milk" style="width: 100%; margin-top: 8px">🥛 Milk Flood</button>
             <div class="ctl">
               <button id="spd">1x speed</button
@@ -1315,52 +1316,44 @@
         // rate (0.1 = shoot 10% faster), waveCoins (extra coins after each wave),
         // dmg, range (0.1 = 10% more), discount (cheaper gadgets), milk (shorter Milk Flood wait), sell (better sell price)
         const SKILL_PATHS = [
-          { id: "eco", name: "💰 Money", color: "#ffd740", nodes: [
-            { name: "Pocket Change", icon: "🪙", cost: 100, desc: "Start every game with 50 more coins", perk: { startCoins: 50 } },
-            { name: "Tip Jar", icon: "🫙", cost: 200, desc: "Gummies drop 5% more coins", perk: { money: 0.05 } },
-            { name: "Big Savings", icon: "🐷", cost: 400, desc: "Start every game with 100 more coins", perk: { startCoins: 100 } },
-            { name: "Golden Bounty", icon: "🏅", cost: 800, desc: "Gummies drop 10% more coins", perk: { money: 0.1 } },
-            { name: "Cookie Tycoon", icon: "👑", cost: 1600, desc: "Start with 250 more coins and gummies drop 10% more", perk: { startCoins: 250, money: 0.1 } },
-            { name: "Money Machine", icon: "🏧", cost: 3200, desc: "Gummies drop 15% more coins", perk: { money: 0.15 } },
-            { name: "Cookie Billionaire", icon: "💎", cost: 6400, desc: "Start with 500 more coins and gummies drop 20% more", perk: { startCoins: 500, money: 0.2 } },
+          { id: "pow", name: "🦸 Superpowers", color: "#ff4f6d", nodes: [
+            { name: "Mega Punch", icon: "👊", cost: 800, desc: "A button that punches the front gummy into next week (bosses lose a fifth of their health). Every 30 seconds", perk: { punch: 1 } },
+            { name: "Meteor Call", icon: "☄️", cost: 2500, desc: "A button that drops meteors on every gummy on the map. Every 45 seconds", perk: { meteor: 1 } },
+            { name: "Time Freeze", icon: "⏱️", cost: 7000, desc: "A button that freezes every gummy for 4 seconds. Every 60 seconds", perk: { freeze: 1 } },
+            { name: "Tornado", icon: "🌪️", cost: 18000, desc: "A button that blows every gummy way back down the path. Every 90 seconds", perk: { tornado: 1 } },
           ] },
-          { id: "jar", name: "🍪 Jar", color: "#ff7a59", nodes: [
-            { name: "Extra Cookies", icon: "🍪", cost: 100, desc: "Start with 5 more cookies", perk: { startCookies: 5 } },
-            { name: "Bigger Jar", icon: "🫙", cost: 200, desc: "Start with 10 more cookies", perk: { startCookies: 10 } },
-            { name: "Cookie Guard", icon: "🛡️", cost: 400, desc: "Start with 15 more cookies", perk: { startCookies: 15 } },
-            { name: "Fresh Batch", icon: "🥐", cost: 800, desc: "Get 1 cookie back after every wave", perk: { restock: 1 } },
-            { name: "Jar of Plenty", icon: "🏺", cost: 1600, desc: "Start with 25 more cookies and get 1 more after every wave", perk: { startCookies: 25, restock: 1 } },
-            { name: "Cookie Fortress", icon: "🏰", cost: 3200, desc: "Start with 30 more cookies", perk: { startCookies: 30 } },
-            { name: "Eternal Jar", icon: "♾️", cost: 6400, desc: "Start with 50 more cookies and get 1 more after every wave", perk: { startCookies: 50, restock: 1 } },
+          { id: "rule", name: "🎭 Rule breakers", color: "#ffd740", nodes: [
+            { name: "Thief Alarm", icon: "🚨", cost: 800, desc: "Gummy Thieves can't steal a single coin from you", perk: { alarm: 1 } },
+            { name: "No Regrets", icon: "♻️", cost: 2500, desc: "Selling a gadget gives you ALL your money back", perk: { sell: 0.3 } },
+            { name: "Head Start", icon: "🎁", cost: 7000, desc: "Every new game starts with a free random Legendary modifier", perk: { headstart: 1 } },
+            { name: "Second Chance", icon: "😇", cost: 18000, desc: "The first time the jar empties each game, it doesn't count. You get cookies back and keep going", perk: { second: 1 } },
           ] },
-          { id: "atk", name: "⚔️ Power", color: "#ff4f6d", nodes: [
-            { name: "Sharp Tools", icon: "🔪", cost: 100, desc: "All gadgets hit 5% harder", perk: { dmg: 0.05 } },
-            { name: "Long Reach", icon: "🔭", cost: 200, desc: "All gadgets reach 5% further", perk: { range: 0.05 } },
-            { name: "Extra Spicy", icon: "🌶️", cost: 400, desc: "All gadgets hit 10% harder", perk: { dmg: 0.1 } },
-            { name: "Eagle Eye", icon: "🦅", cost: 800, desc: "All gadgets reach 10% further", perk: { range: 0.1 } },
-            { name: "Master Chef", icon: "👨‍🍳", cost: 1600, desc: "All gadgets hit 15% harder", perk: { dmg: 0.15 } },
-            { name: "Falcon Eyes", icon: "🦉", cost: 3200, desc: "All gadgets reach 15% further", perk: { range: 0.15 } },
-            { name: "Legendary Chef", icon: "🍳", cost: 6400, desc: "All gadgets hit 25% harder and reach 10% further", perk: { dmg: 0.25, range: 0.1 } },
+          { id: "pet", name: "🐾 Pets", color: "#5fe36a", nodes: [
+            { name: "Biscuit", icon: "🐶", cost: 800, desc: "A dog who barks the front gummy backwards every 6 seconds", perk: { dog: 1 } },
+            { name: "Sprinkles", icon: "🐱", cost: 2500, desc: "A cat who finds you coins every 8 seconds. Nobody asks where from", perk: { cat: 1 } },
+            { name: "Admiral Quack", icon: "🦆", cost: 7000, desc: "A duck who drops an egg bomb on the toughest gummy every 5 seconds", perk: { duck: 1 } },
+            { name: "Toasty", icon: "🐉", cost: 18000, desc: "A baby dragon who sets the 5 front gummies on fire every 10 seconds", perk: { babydragon: 1 } },
           ] },
-          { id: "spd", name: "⚡ Speed", color: "#5fe36a", nodes: [
-            { name: "Quick Hands", icon: "👐", cost: 100, desc: "All gadgets shoot 5% faster", perk: { rate: 0.05 } },
-            { name: "Wave Bonus", icon: "🎁", cost: 200, desc: "Get $25 extra after every wave", perk: { waveCoins: 25 } },
-            { name: "Turbo Gears", icon: "⚙️", cost: 400, desc: "All gadgets shoot another 5% faster", perk: { rate: 0.05 } },
-            { name: "Bonus Plus", icon: "🎀", cost: 800, desc: "Get $50 extra after every wave", perk: { waveCoins: 50 } },
-            { name: "Overdrive", icon: "🚀", cost: 1600, desc: "All gadgets shoot another 10% faster", perk: { rate: 0.1 } },
-            { name: "Wave Jackpot", icon: "🎰", cost: 3200, desc: "Get $100 extra after every wave", perk: { waveCoins: 100 } },
-            { name: "Lightning Fast", icon: "⚡", cost: 6400, desc: "All gadgets shoot another 10% faster", perk: { rate: 0.1 } },
-          ] },
-          { id: "smt", name: "🧠 Smart", color: "#4db8ff", nodes: [
-            { name: "Haggler", icon: "🏷️", cost: 100, desc: "Gadgets cost 5% less", perk: { discount: 0.05 } },
-            { name: "Quick Milk", icon: "🥛", cost: 200, desc: "Milk Flood comes back 30% sooner", perk: { milk: 0.3 } },
-            { name: "Good Resale", icon: "💱", cost: 400, desc: "Selling gives back 80% instead of 70%", perk: { sell: 0.1 } },
-            { name: "Bulk Deal", icon: "📦", cost: 800, desc: "Gadgets cost another 5% less", perk: { discount: 0.05 } },
-            { name: "Milk Master", icon: "🧪", cost: 1600, desc: "Milk Flood 30% sooner again, sell back 90%, gadgets 5% cheaper", perk: { milk: 0.3, sell: 0.1, discount: 0.05 } },
-            { name: "Milk Genius", icon: "🥤", cost: 3200, desc: "Milk Flood comes back 20% sooner again", perk: { milk: 0.2 } },
-            { name: "Grand Bargain", icon: "🛒", cost: 6400, desc: "Gadgets cost another 5% less", perk: { discount: 0.05 } },
+          { id: "odd", name: "🤪 Weird", color: "#4db8ff", nodes: [
+            { name: "Free Reroll", icon: "🎲", cost: 800, desc: "The first reroll in every modifier shop is free", perk: { freereroll: 1 } },
+            { name: "Crit Gadgets", icon: "💥", cost: 2500, desc: "Every gadget you place has a 20% chance to be a CRIT and cost half price", perk: { critbuy: 1 } },
+            { name: "Oops, Free", icon: "🙊", cost: 7000, desc: "Every upgrade has a 15% chance to be completely free", perk: { freeup: 1 } },
+            { name: "Stage Fright", icon: "😰", cost: 18000, desc: "Bosses are shy and walk 25% slower", perk: { fright: 1 } },
           ] },
         ];
+        // the old skill tree was replaced: everything spent on it goes back in the bank, once
+        if (!ST.treeV2) {
+          const paid = [100, 200, 400, 800, 1600, 3200, 6400];
+          for (const id of ["eco", "jar", "atk", "spd", "smt"])
+            paid.forEach((c, i) => {
+              if (ST.skills[id + i]) {
+                ST.bank = (ST.bank || 0) + c;
+                delete ST.skills[id + i];
+              }
+            });
+          ST.treeV2 = 1;
+          saveStats();
+        }
         let PERKS = {};
         const perk = (k) => PERKS[k] || 0;
         function rebuildPerks() {
@@ -4790,11 +4783,14 @@
             nid: 0,
             autoT: 0,
             hpMul: 1,
+            pcd: {},
+            petcd: {},
             paused: false,
             mods: [],
             bads: [],
             mb: { dmg: 1, speed: 1, range: 1, coins: 1, walk: 1, boom: 0, hp: 1, leak: 1, thieves: 0, bandits: 0, twin: 0 },
           };
+          if (perk("headstart") && modeKey !== "sandbox") G.mods.push(modRoll(3).i);
           modRecalc();
           if (modDlg.open) modDlg.close();
           if (badDlg.open) badDlg.close();
@@ -5013,7 +5009,7 @@
         }
         const modScale = () => Math.max(1, G.modDue / MOD_EVERY);
         const modPrice = (i) => Math.round(RARITIES[MODIFIERS[i].r].price * modScale());
-        const rerollPrice = () => Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls));
+        const rerollPrice = () => (perk("freereroll") ? (G.modShop.rerolls ? Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls - 1)) : 0) : Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls)));
         const modDlg = document.createElement("dialog");
         modDlg.id = "modshop";
         modDlg.style.cssText = "border:4px solid #2b211b;border-radius:20px;background:#fff8ea;color:#2b211b;padding:16px;width:min(720px,94vw);max-height:92vh;text-align:center";
@@ -5280,13 +5276,138 @@
           drawUps();
           upDlg.showModal();
         });
+        // TWEAK ME: SUPERPOWERS from the skill tree. wait = seconds before you can use it again.
+        const POWERS = {
+          punch: { icon: "👊", name: "Mega Punch", wait: 30, use: (live) => {
+            const e = live.sort((p, q) => q.d - p.d)[0];
+            G.fx.push({ k: "flash", x: e.x, y: e.y, r: 120, c: "#ff4f6d", life: 0.5, max: 0.5 });
+            hit(e, ET[e.type].boss ? e.max * 0.2 : e.max * 1000);
+          } },
+          meteor: { icon: "☄️", name: "Meteor Call", wait: 45, use: (live) => {
+            for (const e of live) {
+              G.fx.push({ k: "ray", x1: e.x - 120, y1: e.y - 260, x2: e.x, y2: e.y, width: 10, color: "#ff7a1f", life: 0.5, max: 0.5 });
+              hit(e, e.max * (ET[e.type].boss ? 0.1 : 0.35));
+            }
+          } },
+          freeze: { icon: "⏱️", name: "Time Freeze", wait: 60, use: (live) => {
+            for (const e of live) e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? 2 : 4);
+            G.fx.push({ k: "ring", x: W / 2, y: H / 2, r: 900, c: "190,230,255", life: 1, max: 1 });
+          } },
+          tornado: { icon: "🌪️", name: "Tornado", wait: 90, use: (live) => {
+            for (const e of live) {
+              e.d = Math.max(0, e.d - (ET[e.type].boss ? 250 : 700));
+              [e.x, e.y] = posAt(e.d);
+            }
+          } },
+        };
+        function usePower(k) {
+          if (!perk(k) || NET.role === "guest" || !G.running || G.paused || G.over || (G.pcd[k] || 0) > 0) return;
+          const live = G.en.filter((e) => !e.dead);
+          if (!live.length) return;
+          G.pcd[k] = POWERS[k].wait;
+          G.fx.push({ k: "big", s: POWERS[k].icon + " " + POWERS[k].name.toUpperCase() + "!", life: 1.1, max: 1.1 });
+          G.shake = Math.max(G.shake, 0.5);
+          snd(150, 0.6, "sawtooth", 0.1, 2);
+          POWERS[k].use(live);
+        }
+        $("powers").addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (b) usePower(b.dataset.p);
+        });
+        let powerKey = "";
+        function powersUi() {
+          const box = $("powers"),
+            have = NET.role === "guest" ? [] : Object.keys(POWERS).filter((k) => perk(k));
+          box.hidden = !have.length;
+          if (have.join() !== powerKey) {
+            powerKey = have.join();
+            box.innerHTML = have.map((k) => `<button type="button" data-p="${k}" title="${POWERS[k].name}" style="flex: 1; min-width: 0; padding: 8px 2px; font-weight: 700"></button>`).join("");
+          }
+          for (const b of box.children) {
+            const k = b.dataset.p,
+              left = Math.ceil(G.pcd[k] || 0),
+              text = POWERS[k].icon + (left > 0 ? " " + left + "s" : "");
+            if (b.textContent !== text) b.textContent = text;
+            b.disabled = left > 0 || !G.running || G.paused || G.over;
+          }
+        }
+        // TWEAK ME: PETS from the skill tree. every = seconds between each time they help.
+        const PETS = {
+          dog: { icon: "🐶", every: 6, act: (live) => {
+            const e = live.sort((p, q) => q.d - p.d)[0];
+            if (!e) return null;
+            if (!power(e, "noslow")) {
+              e.d = Math.max(0, e.d - (ET[e.type].boss ? 50 : 160));
+              [e.x, e.y] = posAt(e.d);
+            }
+            return { e, say: "WOOF!" };
+          } },
+          cat: { icon: "🐱", every: 8, act: () => {
+            const n = Math.round((40 + G.wave * 5) * moneyMult());
+            payAll(n);
+            return { say: "+$" + n };
+          } },
+          duck: { icon: "🦆", every: 5, act: (live) => {
+            const e = live.sort((p, q) => q.hp - p.hp)[0];
+            if (!e) return null;
+            G.fx.push({ k: "ring", x: e.x, y: e.y, r: 90, c: "255,230,120", life: 0.4, max: 0.4 });
+            hit(e, e.max * (ET[e.type].boss ? 0.04 : 0.15));
+            return { e, say: "QUACK! 🥚" };
+          } },
+          babydragon: { icon: "🐉", every: 10, act: (live) => {
+            const front = live.sort((p, q) => q.d - p.d).slice(0, 5);
+            if (!front.length) return null;
+            for (const e of front) {
+              ignite(e, 10 * G.hpMul, 3);
+              hit(e, e.max * (ET[e.type].boss ? 0.03 : 0.1));
+            }
+            return { e: front[0], say: "🔥" };
+          } },
+        };
+        function petPos(i) {
+          return posAt(PLEN * (0.5 + 0.42 * Math.sin(G.t * 0.25 + i * 1.7)));
+        }
+        function skillTick(dt) {
+          for (const k in G.pcd) if (G.pcd[k] > 0) G.pcd[k] -= dt;
+          if (!G.running || NET.role === "guest") return;
+          Object.keys(PETS).forEach((k, i) => {
+            if (!perk(k) || (G.petcd[k] = (G.petcd[k] ?? PETS[k].every * 0.5) - dt) > 0) return;
+            const live = G.en.filter((e) => !e.dead);
+            if (!live.length) return;
+            G.petcd[k] = PETS[k].every;
+            const res = PETS[k].act(live);
+            if (!res) return;
+            const [x, y] = petPos(i);
+            if (res.e) G.fx.push({ k: "zap", c: "#ffffff", x1: x, y1: y - 30, x2: res.e.x, y2: res.e.y, life: 0.3, max: 0.3 });
+            G.fx.push({ k: "txt", x, y: y - 58, s: res.say, life: 1, max: 1 });
+          });
+        }
+        function drawPets() {
+          if (G.over || (!G.running && !G.wave && !G.tw.length)) return;
+          Object.keys(PETS).forEach((k, i) => {
+            if (!perk(k)) return;
+            const [x, y] = petPos(i),
+              hop = Math.abs(Math.sin(G.t * 6 + i)) * 10;
+            cx.save();
+            cx.globalAlpha = 1;
+            cx.fillStyle = "rgba(0,0,0,.2)";
+            cx.beginPath();
+            cx.ellipse(x, y - 8, 17, 6, 0, 0, 7);
+            cx.fill();
+            cx.font = "38px sans-serif";
+            cx.textAlign = "center";
+            cx.fillStyle = "#000";
+            cx.fillText(PETS[k].icon, x, y - 16 - hop);
+            cx.restore();
+          });
+        }
         const SAVE_KEY = "cookie-crusade-save";
         function autosave() {
           if (!G || G.running || G.over || (!G.wave && !G.tw.length) || G.pc) return;
           try {
             localStorage.setItem(
               SAVE_KEY,
-              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, pot: G.pot, cashed: G.cashed, safe: G.safe, mods: G.mods, modDue: G.modDue, modShop: G.modShop, bads: G.bads, badDue: G.badDue, badCards: G.badCards, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
+              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, pot: G.pot, cashed: G.cashed, safe: G.safe, usedSecond: G.usedSecond, mods: G.mods, modDue: G.modDue, modShop: G.modShop, bads: G.bads, badDue: G.badDue, badCards: G.badCards, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
             );
           } catch (e) {}
         }
@@ -5395,7 +5516,7 @@
         const THIEF_PART = 0.03; // each grab takes this much of your coins (0.03 = 3%)
         const THIEF_MAX = 150; // the most one grab can take at wave 10 (it grows with the wave)
         function thiefTick(e, dt) {
-          if (e.stunT > 0 || e.fried || (e.grabT = (e.grabT ?? THIEF_EVERY) - dt) > 0) return;
+          if (perk("alarm") || e.stunT > 0 || e.fried || (e.grabT = (e.grabT ?? THIEF_EVERY) - dt) > 0) return;
           e.grabT = THIEF_EVERY;
           const have = Math.floor(G.coins),
             take = Math.min(have, Math.round(Math.max(10, Math.min(have * THIEF_PART, THIEF_MAX * Math.max(1, G.wave / 10)))));
@@ -7711,6 +7832,7 @@
         function update(dt) {
           modeRules();
           G.t += dt;
+          skillTick(dt);
           if (G.sched && G.sched.length) {
             const due = G.sched.filter((j) => G.t >= j.at);
             G.sched = G.sched.filter((j) => G.t < j.at);
@@ -7949,7 +8071,7 @@
                 }
               }
             }
-            e.d += T.spd * gummySpeed() * f * (e.dizzyT > 0 ? -0.6 : 1) * (1 - iceAge) * (e.rage ? 1.5 : 1) * dt;
+            e.d += T.spd * gummySpeed() * f * (e.dizzyT > 0 ? -0.6 : 1) * (T.boss && perk("fright") ? 0.75 : 1) * (1 - iceAge) * (e.rage ? 1.5 : 1) * dt;
             if (e.dizzyT > 0 && e.d < 0) e.d = 0;
             const [x, y] = posAt(e.d);
             if (Math.abs(x - e.x) > 0.01) e.dx = Math.sign(x - e.x);
@@ -7964,6 +8086,11 @@
               G.shake = 0.25;
               buzz(40);
               snd(140, 0.25, "sawtooth", 0.08, 0.5);
+              if (G.lives <= 0 && !G.over && perk("second") && !G.usedSecond) {
+                G.usedSecond = true;
+                G.lives = modeKey === "one" ? 1 : 25;
+                G.fx.push({ k: "big", s: "😇 SECOND CHANCE!", life: 2.5, max: 2.5 });
+              }
               if (G.lives <= 0 && !G.over) {
                 clearSave();
                 saveStats();
@@ -15230,6 +15357,7 @@
             }
             cx.globalAlpha = 1;
           }
+          drawPets();
           drawTractors();
           drawHoses();
           drawSky();
@@ -15710,6 +15838,11 @@
           G.coins -= c;
           t.spent += c;
           t.lvl++;
+          if (perk("freeup") && Math.random() < 0.15) {
+            G.coins += c;
+            t.spent -= c;
+            G.fx.push({ k: "txt", x: t.x, y: t.y - 50, s: "🙊 Oops, that one was free", life: 1.6, max: 1.6 });
+          }
           questTick("upgrades");
           snd(660, 0.15, "triangle", 0.06, 1.5);
           buzz(25);
@@ -15857,8 +15990,8 @@
           $("treebank").textContent = "🏦 $" + Math.floor(ST.bank || 0);
           const rx = 500, ry = 770;
           SKILL_PATHS.forEach((p, pi) => {
-            const x = 100 + pi * 200,
-              ys = [670, 570, 470, 370, 270, 170, 70];
+            const x = 125 + pi * 250,
+              ys = [630, 465, 300, 135];
             svgEl("text", { x, y: 24, fill: p.color, "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, svg, p.name);
             let px = rx, py = ry;
             p.nodes.forEach((n, i) => {
@@ -15995,7 +16128,7 @@
           modeKey = sv.mode;
           loadMap(sv.map);
           reset();
-          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, pot: sv.pot || 0, cashed: !!sv.cashed, safe: sv.safe || {}, mods: sv.mods || [], modDue: sv.modDue || 0, modShop: sv.modShop || null, bads: sv.bads || [], badDue: sv.badDue || 0, badCards: sv.badCards || null, tw: sv.tw });
+          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, pot: sv.pot || 0, cashed: !!sv.cashed, safe: sv.safe || {}, usedSecond: !!sv.usedSecond, mods: sv.mods || [], modDue: sv.modDue || 0, modShop: sv.modShop || null, bads: sv.bads || [], badDue: sv.badDue || 0, badCards: sv.badCards || null, tw: sv.tw });
           modRecalc();
           if (G.pc && Array.isArray(sv.pc)) {
             G.pc = sv.pc;
@@ -16170,6 +16303,13 @@
             spent: cost,
             owner: G.turn || 0,
           });
+          if (perk("critbuy") && Math.random() < 0.2) {
+            const back = Math.round(cost / 2),
+              made = G.tw[G.tw.length - 1];
+            G.coins += back;
+            made.spent -= back;
+            G.fx.push({ k: "txt", x, y: y - 40, s: "💥 CRIT! Half price", life: 1.4, max: 1.4 });
+          }
           questTick("place");
           questTick("place_" + type);
           snd(520, 0.1, "triangle", 0.06, 1.4);
@@ -16390,6 +16530,7 @@
           badTick();
           modShopTick();
           potTick();
+          powersUi();
           render();
           ui();
           requestAnimationFrame(loop);
