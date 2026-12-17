@@ -1138,6 +1138,7 @@
           <div class="box controls">
             <button class="big" id="go">Start wave 1</button>
             <div id="peek" aria-live="polite" style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 13px; font-weight: 800"></div>
+            <button id="cashout" hidden style="width: 100%; margin-top: 8px; background: #2e9e5b; color: #fff; font-weight: 700"></button>
             <button id="milk" style="width: 100%; margin-top: 8px">🥛 Milk Flood</button>
             <div class="ctl">
               <button id="spd">1x speed</button
@@ -5161,13 +5162,58 @@
           for (let k = 0; k < G.mb.bandits; k++) q.push({ type: "bandit", at: (last * (k + 0.5)) / G.mb.bandits });
           return q.sort((a, b) => a.at - b.at);
         }
+        // TWEAK ME: CASH OUT. After wave POT_AFTER a pot of bank money grows every wave. Cash out to keep it. Lose first and it's gone!
+        const POT_AFTER = 40;
+        const POT_GROW = 100; // wave 41 adds 100, wave 42 adds 200, wave 43 adds 300...
+        const CHECKPOINTS = { 20: 200, 30: 300, 50: 800 }; // bank money for beating these waves. This is safe, you keep it even if you lose.
+        function potWave() {
+          const pay = MODE_PAY[modeKey];
+          if (!pay || G.pc || NET.role === "guest") return;
+          G.safe = G.safe || {};
+          if (CHECKPOINTS[G.wave] && !G.safe[G.wave]) {
+            G.safe[G.wave] = 1;
+            const n = Math.round(CHECKPOINTS[G.wave] * pay);
+            ST.bank = (ST.bank || 0) + n;
+            saveStats();
+            G.fx.push({ k: "txt", x: W / 2, y: H / 2 + 50, s: "🏁 Checkpoint! +$" + n + " in your bank, safe forever", life: 3, max: 3 });
+          }
+          if (G.wave > POT_AFTER && !G.cashed) {
+            G.pot = (G.pot || 0) + Math.round(POT_GROW * (G.wave - POT_AFTER) * pay);
+            G.fx.push({ k: "txt", x: W / 2, y: H / 2 + 80, s: "💸 The pot grew to $" + G.pot, life: 2, max: 2 });
+          }
+        }
+        let cashArm = 0; // it takes two taps, so you can't cash out by accident
+        function potTick() {
+          const b = $("cashout"),
+            show = !!G.pot && !G.cashed && !G.over;
+          b.hidden = !show;
+          if (!show) return;
+          b.disabled = G.running || G.paused;
+          const text = G.running ? "💸 Pot: $" + G.pot + " (survive the wave!)" : performance.now() < cashArm ? "Sure? The pot stops growing. Tap again!" : "💸 CASH OUT $" + G.pot;
+          if (b.textContent !== text) b.textContent = text;
+        }
+        $("cashout").addEventListener("click", () => {
+          if (!G.pot || G.cashed || G.running || G.over || G.paused) return;
+          if (performance.now() > cashArm) {
+            cashArm = performance.now() + 3000;
+            return;
+          }
+          cashArm = 0;
+          G.cashed = true;
+          ST.bank = (ST.bank || 0) + G.pot;
+          saveStats();
+          G.fx.push({ k: "big", s: "💰 CASHED OUT $" + G.pot, life: 2.5, max: 2.5 });
+          snd(880, 0.6, "triangle", 0.09, 2);
+          G.pot = 0;
+          autosave();
+        });
         const SAVE_KEY = "cookie-crusade-save";
         function autosave() {
           if (!G || G.running || G.over || (!G.wave && !G.tw.length) || G.pc) return;
           try {
             localStorage.setItem(
               SAVE_KEY,
-              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, mods: G.mods, modDue: G.modDue, modShop: G.modShop, bads: G.bads, badDue: G.badDue, badCards: G.badCards, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
+              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, pot: G.pot, cashed: G.cashed, safe: G.safe, mods: G.mods, modDue: G.modDue, modShop: G.modShop, bads: G.bads, badDue: G.badDue, badCards: G.badCards, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
             );
           } catch (e) {}
         }
@@ -5426,6 +5472,7 @@
         function endWave() {
           G.running = false;
           if (G.wave % MOD_EVERY === 0) G.modDue = G.wave;
+          potWave();
           if (modeKey === "bad" && G.wave % BAD_EVERY === 0) G.badDue = G.wave;
           if (G.mb && G.mb.cookies && modeKey !== "one") G.lives += G.mb.cookies;
           for (const t of G.tw) t.stolen = 0; // any gadget a bandit ran off with comes home
@@ -7847,7 +7894,7 @@
                 G.running = false;
                 show(
                   "The jar is empty",
-                  "The gummies got every last cookie. You held out to wave " +
+                  (G.pot ? "💥 Your $" + G.pot + " pot is GONE. " : "") + "The gummies got every last cookie. You held out to wave " +
                     G.wave +
                     ". Best so far: wave " +
                     best +
@@ -15870,7 +15917,7 @@
           modeKey = sv.mode;
           loadMap(sv.map);
           reset();
-          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, mods: sv.mods || [], modDue: sv.modDue || 0, modShop: sv.modShop || null, bads: sv.bads || [], badDue: sv.badDue || 0, badCards: sv.badCards || null, tw: sv.tw });
+          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, pot: sv.pot || 0, cashed: !!sv.cashed, safe: sv.safe || {}, mods: sv.mods || [], modDue: sv.modDue || 0, modShop: sv.modShop || null, bads: sv.bads || [], badDue: sv.badDue || 0, badCards: sv.badCards || null, tw: sv.tw });
           modRecalc();
           if (G.pc && Array.isArray(sv.pc)) {
             G.pc = sv.pc;
@@ -16264,6 +16311,7 @@
           }
           badTick();
           modShopTick();
+          potTick();
           render();
           ui();
           requestAnimationFrame(loop);
