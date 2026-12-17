@@ -1893,6 +1893,8 @@
           },
         // TWEAK ME: the Gummy Bandit. Every 7th wave one runs in and steals a gadget. Pop it to get the gadget back!
         bandit: { hp: 30, spd: 75, r: 14, col: "#7a4fb5", bounty: 40, leak: 3, bandit: 1 },
+        // TWEAK ME: the Gummy Thief. It steals your coins as it walks. Pop it to get them all back. If it reaches the jar, they are gone!
+        thief: { hp: 45, spd: 58, r: 14, col: "#2e9e5b", bounty: 30, leak: 2, thief: 1 },
         // TWEAK ME: INSANE gummies. They show up in Super mode and Sandbox from wave 20.
         phantom: { hp: 900, spd: 58, r: 17, col: "#9aa5ff", bounty: 150, leak: 15, insane: 1, every: 4, shield: 1.2 }, // goes ghost: nothing can hurt it
         glitch: { hp: 700, spd: 110, r: 13, col: "#1fff9c", bounty: 130, leak: 12, insane: 1, noslow: 1, every: 3, jump: 120 }, // teleports forward
@@ -4910,6 +4912,7 @@
           if (n >= 24) add("diamond", Math.floor((n - 22) * 0.35 * boost), Math.min(1.4, gap * 3));
           if (n === 50 && isSuper()) add("omega", 1, 3);
           if (n >= 7 && n % 7 === 0) add("bandit", 1 + Math.floor(n / 28), 2); // TWEAK ME: how often bandits come
+          if (n >= 6 && n % 3 === 0) add("thief", 1 + Math.floor(n / 15), 1.2); // TWEAK ME: how often thieves come
           if (n % 10 === 0) add(BOSSES[(n / 10 - 1) % BOSSES.length], n / 10, 3);
           if (modeKey === "super" || modeKey === "sandbox") {
             if (n >= 20) add("phantom", Math.floor((n - 18) * 0.5), 1.2);
@@ -5169,6 +5172,29 @@
           G.fx.push({ k: "big", s: "🎭 Bandit stole your " + TT[t.type].name + "!", life: 2, max: 2 });
           snd(200, 0.3, "sawtooth", 0.07, 0.6);
         }
+        // TWEAK ME: how the Gummy Thief steals
+        const THIEF_EVERY = 1; // seconds between each grab
+        const THIEF_PART = 0.03; // each grab takes this much of your coins (0.03 = 3%)
+        const THIEF_MAX = 150; // the most one grab can take at wave 10 (it grows with the wave)
+        function thiefTick(e, dt) {
+          if (e.stunT > 0 || e.fried || (e.grabT = (e.grabT ?? THIEF_EVERY) - dt) > 0) return;
+          e.grabT = THIEF_EVERY;
+          const have = Math.floor(G.coins),
+            take = Math.min(have, Math.round(Math.max(10, Math.min(have * THIEF_PART, THIEF_MAX * Math.max(1, G.wave / 10)))));
+          if (take <= 0) return;
+          G.coins -= take;
+          e.from = G.turn || 0;
+          e.sack = (e.sack || 0) + take;
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 30, s: "-$" + take, life: 0.8, max: 0.8 });
+          snd(900, 0.08, "square", 0.03, 0.6);
+        }
+        function thiefPopped(e) {
+          if (!e.sack) return;
+          if (G.pc) G.pc[e.from] += e.sack;
+          else G.coins += e.sack;
+          G.fx.push({ k: "txt", x: e.x, y: e.y - 44, s: "💰 Got it back! +$" + e.sack, life: 1.4, max: 1.4 });
+          e.sack = 0;
+        }
         function mk(type, d) {
           if (type !== "dummy") {
             ST.seen = ST.seen || {};
@@ -5248,7 +5274,7 @@
           }
         }
         // what is coming in the next wave
-        const NAMES = { dummy: "Test Gummy (1 million health)", red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra", bandit: "Gummy Bandit" };
+        const NAMES = { dummy: "Test Gummy (1 million health)", red: "Red", orange: "Orange", green: "Green", purple: "Purple", jaw: "Jawbreaker", sour: "Sour", zoom: "Zoomer", rainbow: "Rainbow", iron: "Iron", flash: "Flash", mama: "Mama", diamond: "Diamond", bear: "Bear", phantom: "Phantom", glitch: "Glitch", titan: "Titan", hydra: "Hydra", bandit: "Gummy Bandit", thief: "Gummy Thief" };
         let peeked = 0;
         function drawPeek() {
           const n = G.wave + 1;
@@ -5839,6 +5865,7 @@
         function kill(e) {
           if (e.dead) return;
           e.dead = true;
+          if (e.sack) thiefPopped(e);
           if (G.mb && G.mb.boom && !G.modBooming && (G.modKills = (G.modKills || 0) + 1) >= 15 / G.mb.boom) {
             G.modKills = 0;
             G.modBooming = true;
@@ -7631,6 +7658,7 @@
             if (e.meltT > 0) e.meltT -= dt;
             if (e.goldT > 0) e.goldT -= dt;
             sickTick(e, dt);
+            if (T.thief) thiefTick(e, dt);
             if (e.hp <= 0 && e.sickT > 0) {
               kill(e);
               continue;
@@ -7704,6 +7732,7 @@
             e.y = y;
             if (e.d >= PLEN) {
               e.dead = true;
+              if (e.sack) G.fx.push({ k: "txt", x: e.x - 60, y: e.y - 30, s: "😭 They got away with $" + e.sack, life: 1.8, max: 1.8 });
               const lostNow = e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_LEAK : T.leak;
               G.lives -= lostNow;
               G.lost = (G.lost || 0) + lostNow;
@@ -12118,6 +12147,41 @@
               cx.restore();
             }
           }
+          if (e.type === "thief") {
+            // a beanie, a mask, and a swag bag that gets fatter the more it steals
+            cx.fillStyle = "#231a16";
+            cx.fillRect(-r * 0.9, -r * 0.4, r * 1.8, r * 0.5);
+            dot("#fff", -r * 0.34, -r * 0.15, r * 0.14);
+            dot("#fff", r * 0.34, -r * 0.15, r * 0.14);
+            cx.beginPath();
+            cx.arc(0, -r * 0.55, r * 0.82, Math.PI, 0);
+            cx.fill();
+            dot("#e23b3b", 0, -r * 1.4, r * 0.22);
+            const bag = r * (0.6 + Math.min(0.7, (e.sack || 0) / 800)),
+              bx = -r * 1.15,
+              by = -r * 0.1;
+            cx.fillStyle = "#c9a46a";
+            cx.strokeStyle = "#5a4020";
+            cx.lineWidth = 2;
+            cx.beginPath();
+            cx.arc(bx, by, bag, 0, 7);
+            cx.fill();
+            cx.stroke();
+            cx.beginPath();
+            cx.moveTo(bx - bag * 0.4, by - bag * 0.9);
+            cx.lineTo(bx - bag * 0.55, by - bag * 1.45);
+            cx.lineTo(bx + bag * 0.55, by - bag * 1.45);
+            cx.lineTo(bx + bag * 0.4, by - bag * 0.9);
+            cx.closePath();
+            cx.fill();
+            cx.stroke();
+            cx.fillStyle = "#1f6b2f";
+            cx.font = "bold " + Math.round(bag * 1.3) + "px sans-serif";
+            cx.textAlign = "center";
+            cx.textBaseline = "middle";
+            cx.fillText("$", bx, by);
+            cx.textBaseline = "alphabetic";
+          }
           if (e.type === "wizard") {
             // pointy starry hat and a white beard
             cx.fillStyle = "#231a5e";
@@ -15679,7 +15743,7 @@
           const row = (k) => {
             const T = ET[k];
             if (!seen[k]) return '<div class="bprow locked"><i class="bpdot" style="background:#ccc"></i><div><b>???</b><small>not met yet</small></div></div>';
-            const bits = [T.boss ? "👑 boss" : "", speed(T.spd), "toughness " + T.hp, "pays $" + T.bounty, "eats " + T.leak + " 🍪", T.armor ? "armored" : "", T.noslow ? "can't be slowed" : "", T.bandit ? "steals a gadget" : "", T.split ? "splits into " + (NAMES[T.split] || T.split) : ""].filter(Boolean);
+            const bits = [T.boss ? "👑 boss" : "", speed(T.spd), "toughness " + T.hp, "pays $" + T.bounty, "eats " + T.leak + " 🍪", T.armor ? "armored" : "", T.noslow ? "can't be slowed" : "", T.bandit ? "steals a gadget" : "", T.thief ? "steals your coins" : "", T.split ? "splits into " + (NAMES[T.split] || T.split) : ""].filter(Boolean);
             return '<div class="bprow"><i class="bpdot" style="background:' + T.col + '"></i><div><b>' + (T.boss || NAMES[k] || k) + "</b><small>" + bits.join(", ") + "</small></div></div>";
           };
           openPage("🍬 Gummy pedia", "<p><b>" + types.filter((k) => seen[k]).length + " of " + types.length + " met.</b> Gummies fill in the first time they show up in a game.</p>" + types.map(row).join(""));
