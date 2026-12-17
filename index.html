@@ -3333,11 +3333,11 @@
         // TWEAK ME: ODYSSEY RECIPES (like Plants vs Zombies Fusion!). Every fusion has an element.
         // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
         const ODY_ELEMENT = {
-          fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "pull",
-          frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "spam", donut: "fire", icecream: "ice", goldzap: "zap", cakemixer: "spam", sugarlaser: "zap", syrupfountain: "ice", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
+          fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "coin",
+          frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "coin", donut: "fire", icecream: "ice", goldzap: "coin", cakemixer: "spam", sugarlaser: "zap", syrupfountain: "ice", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
           stormmag: "zap", hydrolaser: "zap", steamoven: "fire", lasershaker: "zap", prismoven: "plasma", plasma: "plasma", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
         };
-        const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞", plasma: "🟣" };
+        const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞", plasma: "🟣", coin: "💰" };
         const ODY_RECIPES = {
           "fire fire": { name: "Sun Core", t5: "meteor", every: 9, desc: "A blazing sun that lobs exploding fireballs, plus meteors", own: "sun" },
           "ice ice": { name: "Permafrost", t5: "shatter", every: 12, desc: "The ice shatters, hurting every gummy" },
@@ -3360,6 +3360,13 @@
           "plasma zap": { name: "Ion Storm", t5: "orbital", every: 6, desc: "Chains of plasma and lightning, plus a space laser" },
           "plasma pull": { name: "Wormhole", t5: "pull", every: 8, desc: "Drags gummies back while they melt", pullHurt: 0.05 },
           "plasma spam": { name: "Goo Buffet", t5: "cook", every: 5, desc: "Melts the toughest gummies and pays coins", cookN: 4, cookPay: 30 },
+          "coin coin": { name: "Jackpot", t5: "jackpot", every: 9, desc: "A slot machine spins, and three 7s blows up every gummy" },
+          "coin fire": { name: "Gold Rush", t5: "meteor", every: 7, desc: "Random pickpocket hits and molten gold meteors" },
+          "coin ice": { name: "Cold Cash", t5: "shatter", every: 10, desc: "Random pickpocket hits, and the ice shatters them" },
+          "coin plasma": { name: "Liquid Gold", t5: "blast", every: 12, desc: "Melting, chaining, random hits and a huge golden blast" },
+          "coin pull": { name: "Bank Robbery", t5: "pull", every: 8, desc: "Drags gummies back and picks their pockets", pullHurt: 0.05 },
+          "coin spam": { name: "Money Muffins", t5: "toastrain", every: 4, desc: "Golden muffins rain down and pay coins" },
+          "coin zap": { name: "Golden Thunder", t5: "orbital", every: 6, desc: "Random pickpocket hits, lightning and a space laser" },
         };
         for (const r of Object.values(ODY_RECIPES)) r.own = r.own || "ody"; // every recipe fights with its own shot
         // TWEAK ME: Odyssey upgrades. A recipe listed here gets its own Power and Speed paths, with a tier 4 each.
@@ -3444,6 +3451,7 @@
           }
           t5Tick(t, s, dt);
           if (t.dragon) dragonTick(t, dt);
+          if (t.slots) slotsTick(t, dt);
           if (rc.own === "sun") sunShoot(t, dt);
           else if (rc.own) odyShoot(t, dt);
         }
@@ -3577,6 +3585,54 @@
           }
           cx.restore();
         }
+        // Jackpot: the reels spin, stop one by one, and three 7s blows up every gummy
+        function slotsTick(t, dt) {
+          const m = t.slots;
+          m.time += dt;
+          if (m.time > 3.6) {
+            t.slots = null;
+            return;
+          }
+          if (!m.done && m.time >= 2.3) {
+            m.done = true;
+            G.fx.push({ k: "big", s: m.win ? "🎰 JACKPOT!!!" : "🎰 So close!", life: 1.2, max: 1.2 });
+            for (const o of [...G.en]) {
+              if (o.dead) continue;
+              G.fx.push({ k: "flash", x: o.x, y: o.y, r: m.win ? 75 : 35, c: "#ffcf1f", life: 0.4, max: 0.4 });
+              hit(o, m.win ? (ET[o.type].boss ? o.max * 0.3 : o.max * 10) : o.max * (ET[o.type].boss ? 0.03 : 0.08));
+            }
+            G.coins += (m.win ? 777 : 77) * moneyMult();
+            G.shake = Math.max(G.shake, m.win ? 0.9 : 0.3);
+            snd(m.win ? 880 : 220, 0.7, "square", 0.08, m.win ? 3 : 0.5);
+          }
+          G.fx.push({ k: "slots", time: m.time, reels: m.reels, life: 0.07, max: 0.07 });
+        }
+        function drawSlots(f) {
+          const spin = ["7", "🍒", "🍋", "🔔", "🍪"],
+            x = W / 2 - 135,
+            y = 46;
+          cx.save();
+          cx.globalAlpha = 1;
+          cx.fillStyle = "#c8102e";
+          cx.strokeStyle = "#ffcf1f";
+          cx.lineWidth = 6;
+          cx.beginPath();
+          cx.rect(x, y, 270, 110);
+          cx.fill();
+          cx.stroke();
+          cx.textAlign = "center";
+          cx.textBaseline = "middle";
+          for (let i = 0; i < 3; i++) {
+            const stopped = f.time >= 0.9 + i * 0.7,
+              sym = stopped ? f.reels[i] : spin[Math.floor(f.time * 14 + i * 2) % spin.length];
+            cx.fillStyle = "#fff";
+            cx.fillRect(x + 15 + i * 84, y + 15, 72, 80);
+            cx.fillStyle = "#c8102e";
+            cx.font = sym === "7" ? '62px "Lilita One", sans-serif' : "48px sans-serif";
+            cx.fillText(sym, x + 51 + i * 84, y + 57);
+          }
+          cx.restore();
+        }
         // Sun Core's own shot: a big fireball that explodes and leaves a fire puddle
         function sunShoot(t, dt) {
           const L = t.lvl,
@@ -3634,7 +3690,7 @@
           snd(200, 0.12, "sawtooth", 0.05, 1.5);
         }
         // every other recipe's own shot: a glowing orb that explodes, with one effect for each of its two elements (twice as strong if both are the same)
-        const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a", plasma: "#d14dff" };
+        const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a", plasma: "#d14dff", coin: "#ffcf1f" };
         function odyShoot(t, dt) {
           t.cd -= dt;
           if (t.cd > 0) return;
@@ -3651,6 +3707,7 @@
             n = (el) => els.filter((x) => x === el).length,
             dmg = s.dmg * 3.5 * (upP >= 1 ? 1.6 : 1) * (upP >= 4 ? 2 : 1);
           const land = (p) => {
+            if (p.roll) G.fx.push({ k: "txt", x: p.tx, y: p.ty - 30, s: (p.roll >= 2.4 ? "💰 " : "🎲 ") + "x" + p.roll.toFixed(1), life: 0.7, max: 0.7 });
             const near = G.en.filter((o) => !o.dead && Math.hypot(o.x - p.tx, o.y - p.ty) <= p.splash + ET[o.type].r);
             if (n("fire")) {
               puddle(p.tx, p.ty, dmg * 0.25 * n("fire"), 4);
@@ -3721,7 +3778,10 @@
             const g = targets[i % targets.length],
               dur = Math.max(0.3, Math.hypot(g.x - t.x, g.y - t.y) / 340),
               [tx, ty] = posAt(g.d + ET[g.type].spd * gummySpeed() * (g.slowT > 0 ? g.slowF : 1) * dur);
-            G.pr.push({ k: "toast", kind: "ody", col: ODY_COL[els[0]], col2: ODY_COL[els[1]], onLand: land, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg, splash: 105, rot: 0 });
+            // coin element: a random roll for every hit, and Pickpocket (the richer you are, the harder it hits)
+            const roll = n("coin") ? 0.3 + Math.random() * (n("coin") > 1 ? 3.7 : 2.7) : 0,
+              rich = n("coin") ? Math.min(4, 1 + 0.5 * n("coin") * Math.log10(1 + Math.max(0, G.coins) / 1000)) : 1;
+            G.pr.push({ k: "toast", kind: "ody", col: ODY_COL[els[0]], col2: ODY_COL[els[1]], onLand: land, roll, sx: t.x, sy: t.y - 14, x: t.x, y: t.y, tx, ty, t: 0, dur, dmg: dmg * (roll || 1) * rich, splash: 105, rot: 0 });
           }
           G.fx.push({ k: "flash", x: t.x, y: t.y - 14, r: 26, c: ODY_COL[els[0]], life: 0.12, max: 0.12 });
           snd(260, 0.1, "triangle", 0.05, 1.8);
@@ -3832,6 +3892,7 @@
           pull: ["#8a4bd6", "#2a1050"],
           spam: ["#d9953f", "#fff0b0"],
           plasma: ["#c22bff", "#f3b8ff"],
+          coin: ["#e8a800", "#fff3a0"],
         };
         function odyBlade(el, an, r0, r1) {
           const c = Math.cos(an),
@@ -3888,6 +3949,18 @@
               i ? cx.lineTo(Math.cos(a) * r, -4 + Math.sin(a) * r) : cx.moveTo(Math.cos(a) * r, -4 + Math.sin(a) * r);
             }
             cx.stroke();
+          } else if (el === "coin") {
+            cx.fillStyle = "#ffcf1f";
+            cx.beginPath();
+            cx.arc(0, -4, 13, 0, 7);
+            cx.fill();
+            cx.stroke();
+            cx.fillStyle = "#5a3d00";
+            cx.font = "bold 19px sans-serif";
+            cx.textAlign = "center";
+            cx.textBaseline = "middle";
+            cx.fillText("$", 0, -3);
+            cx.textBaseline = "alphabetic";
           } else if (el === "plasma") {
             const drip = Math.sin(G.t * 3) * 2;
             cx.beginPath();
@@ -5782,6 +5855,13 @@
             G.fx.push({ k: "big", s: "🐉 PLASMA DRAGON!", life: 1, max: 1 });
             G.shake = Math.max(G.shake, 0.5);
             snd(90, 0.9, "sawtooth", 0.12, 3);
+          }
+          if (s.t5 === "jackpot") {
+            const icons = ["🍒", "🍋", "🔔", "🍪"],
+              win = Math.random() < 0.33,
+              any = () => icons[Math.floor(Math.random() * icons.length)];
+            t.slots = { time: 0, win, mul, reels: win ? ["7", "7", "7"] : ["7", "7", any()], done: false };
+            snd(520, 0.4, "square", 0.05, 2);
           }
           if (s.t5 === "orbital") {
             const e = [...live].sort((a, b) => b.hp - a.hp)[0];
@@ -14544,6 +14624,8 @@
               cx.strokeText(f.s, f.x, f.y);
               cx.fillStyle = "#8a5a00";
               cx.fillText(f.s, f.x, f.y);
+            } else if (f.k === "slots") {
+              drawSlots(f);
             } else if (f.k === "dragon") {
               drawDragon(f);
             } else if (f.k === "big") {
