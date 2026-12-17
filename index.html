@@ -3494,8 +3494,9 @@
           if (t.dragon) dragonTick(t, dt);
           if (t.slots) slotsTick(t, dt);
           if (t.flood) floodTick(t, dt);
-          if (rc.own === "sun") sunShoot(t, dt);
-          else if (rc.own) odyShoot(t, dt);
+          const shootDt = dt * (G.mb ? G.mb.speed : 1);
+          if (rc.own === "sun") sunShoot(t, shootDt);
+          else if (rc.own) odyShoot(t, shootDt);
         }
         // Permafrost's tier 4 powers: Ice Age and Avalanche
         function permafrostTick(t, dt) {
@@ -4621,6 +4622,7 @@
             if (s.dmg) s.dmg *= 1.3;
             if (s.rate) s.rate /= 1.3;
           }
+          if (s.range && G && G.mb) s.range *= G.mb.range; // Modifier Shop
           if (t.boostD) {
             s.dmg *= t.boostD;
             s.rate /= t.boostR;
@@ -4649,7 +4651,7 @@
         const LATE_GROWTH = 0.01; // BTD6 style round scaling: after wave 20 toughness climbs faster and faster
         const SUPER_GROWTH = 0.35; // Super mode: extra toughness every wave after wave 30
         const HARD_SPEED = 0.9; // gummy speed
-        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed;
+        const gummySpeed = () => HARD_SPEED * (MAPS[mapKey].speed || 1) * MODES[modeKey].speed * (G && G.mb ? G.mb.walk : 1);
         // TWEAK ME: fusion prices. Stronger fusions cost more.
         const PRICES = {
           megablender: 1500,
@@ -4716,7 +4718,8 @@
         // Extra money from the best Forge.
         const moneyMult = () =>
           (1 + perk("money") + Math.max(0, ...G.tw.map((t) => st(t).money || 0))) *
-          Math.max(1, ...G.tw.map((t) => st(t).scam || 1)); // Magnet Scam stacks with the Forge
+          Math.max(1, ...G.tw.map((t) => st(t).scam || 1)) * // Magnet Scam stacks with the Forge
+          (G.mb ? G.mb.coins : 1);
         const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : isBigMicro(t) ? GOD_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
         const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
         const upCostBase = (t) =>
@@ -4782,7 +4785,10 @@
             autoT: 0,
             hpMul: 1,
             paused: false,
+            mods: [],
+            mb: { dmg: 1, speed: 1, range: 1, coins: 1, walk: 1, boom: 0 },
           };
+          if (modDlg.open) modDlg.close();
           // Co-op: two coin purses. G.coins always means the purse of whoever's turn it is.
           if (coopOn) {
             G.pc = [G.coins, G.coins];
@@ -4917,13 +4923,128 @@
         // TWEAK ME: the jar can only hold this many cookies (Sandbox has no limit).
         const MAX_COOKIES = 100;
         // Auto-save: your base is remembered between waves, so you can close the game and come back.
+        // TWEAK ME: the MODIFIER SHOP. It opens every MOD_EVERY waves. Modifiers last forever and stack up.
+        const MOD_EVERY = 10;
+        const MOD_REROLL = 300; // first reroll price (it doubles each time, and grows with the wave)
+        const RARITIES = [
+          // chance = how often it shows up (out of 100), price = what it costs at wave 10
+          { name: "Common", icon: "⚪", color: "#8d99a6", chance: 55, price: 500 },
+          { name: "Rare", icon: "🔵", color: "#2f7fe0", chance: 28, price: 1500 },
+          { name: "Epic", icon: "🟣", color: "#9b3fe0", chance: 13, price: 4500 },
+          { name: "Legendary", icon: "🟡", color: "#e3a300", chance: 4, price: 15000 },
+        ];
+        const MODIFIERS = [
+          // r = rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary). add = what it changes. 0.15 means 15%.
+          { r: 0, name: "Sharp Sprinkles", desc: "All gadgets hit 15% harder", add: { dmg: 0.15 } },
+          { r: 0, name: "Coffee Break", desc: "All gadgets shoot 10% faster", add: { speed: 0.1 } },
+          { r: 0, name: "Tall Chairs", desc: "All gadgets reach 8% further", add: { range: 0.08 } },
+          { r: 0, name: "Tip Jar", desc: "You earn 15% more coins", add: { coins: 0.15 } },
+          { r: 1, name: "Extra Spicy", desc: "All gadgets hit 40% harder", add: { dmg: 0.4 } },
+          { r: 1, name: "Energy Drink", desc: "All gadgets shoot 25% faster", add: { speed: 0.25 } },
+          { r: 1, name: "Binoculars", desc: "All gadgets reach 18% further", add: { range: 0.18 } },
+          { r: 1, name: "Good Business", desc: "You earn 40% more coins", add: { coins: 0.4 } },
+          { r: 1, name: "Sticky Floor", desc: "WEIRD: the floor is sticky, so gummies walk 12% slower", add: { slower: 0.12 } },
+          { r: 2, name: "Grandma's Secret", desc: "All gadgets hit twice as hard", add: { dmg: 1 } },
+          { r: 2, name: "Turbo Kitchen", desc: "All gadgets shoot 60% faster", add: { speed: 0.6 } },
+          { r: 2, name: "Glass Cannon", desc: "CURSED: all gadgets hit 3 times as hard, BUT gummies walk 25% faster", add: { dmg: 2, faster: 0.25 } },
+          { r: 2, name: "Exploding Gummies", desc: "WEIRD: every 15th gummy you pop explodes and hurts its friends", add: { boom: 1 } },
+          { r: 3, name: "Chef of Legend", desc: "All gadgets hit 4 times as hard", add: { dmg: 3 } },
+          { r: 3, name: "Time Warp", desc: "All gadgets shoot twice as fast AND reach 25% further", add: { speed: 1, range: 0.25 } },
+          { r: 3, name: "Deal With The Gummy Devil", desc: "CURSED: hit 8 times as hard, BUT gummies walk 50% faster", add: { dmg: 7, faster: 0.5 } },
+          { r: 3, name: "Golden Kitchen", desc: "You earn 3 times the coins", add: { coins: 2 } },
+        ];
+        const modSum = (k) => (G && G.mods ? G.mods.reduce((n, i) => n + (MODIFIERS[i]?.add[k] || 0), 0) : 0);
+        function modRecalc() {
+          G.mb = {
+            dmg: 1 + modSum("dmg"),
+            speed: 1 + modSum("speed"),
+            range: 1 + modSum("range"),
+            coins: 1 + modSum("coins"),
+            walk: (1 + modSum("faster")) * Math.max(0.5, 1 - modSum("slower")),
+            boom: modSum("boom"),
+          };
+        }
+        function modRoll() {
+          let x = Math.random() * 100,
+            r = 0;
+          while (r < 3 && x >= RARITIES[r].chance) x -= RARITIES[r++].chance;
+          const pool = MODIFIERS.map((m, i) => i).filter((i) => MODIFIERS[i].r === r);
+          return { i: pool[Math.floor(Math.random() * pool.length)], sold: false };
+        }
+        const modScale = () => Math.max(1, G.modDue / MOD_EVERY);
+        const modPrice = (i) => Math.round(RARITIES[MODIFIERS[i].r].price * modScale());
+        const rerollPrice = () => Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls));
+        const modDlg = document.createElement("dialog");
+        modDlg.id = "modshop";
+        modDlg.style.cssText = "border:4px solid #2b211b;border-radius:20px;background:#fff8ea;color:#2b211b;padding:16px;width:min(720px,94vw);max-height:92vh;text-align:center";
+        document.body.appendChild(modDlg);
+        let modWasPaused = false;
+        function drawModShop() {
+          const btn = "border:3px solid #2b211b;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;color:#2b211b;background:#ffd740;cursor:pointer";
+          const cards = G.modShop.cards
+            .map((c, n) => {
+              const m = MODIFIERS[c.i],
+                R = RARITIES[m.r],
+                can = !c.sold && G.coins >= modPrice(c.i);
+              return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px;opacity:${c.sold ? 0.45 : 1}"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><button data-buy="${n}" style="${btn};opacity:${can ? 1 : 0.5}" ${can ? "" : "disabled"}>${c.sold ? "Got it!" : "Buy $" + modPrice(c.i)}</button></div>`;
+            })
+            .join("");
+          const own = {};
+          for (const i of G.mods || []) own[i] = (own[i] || 0) + 1;
+          const have = Object.entries(own)
+            .map(([i, n]) => RARITIES[MODIFIERS[i].r].icon + " " + MODIFIERS[i].name + (n > 1 ? " x" + n : ""))
+            .join(" · ");
+          modDlg.innerHTML = `<h2 style="margin:0 0 4px">🎁 Modifier Shop</h2><p style="margin:0 0 12px">Coins: <b>$${Math.floor(G.coins)}</b>. Whatever you buy, you keep forever.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0"><small>${have ? "You have: " + have : "You have no modifiers yet."}</small></p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-reroll style="${btn};opacity:${G.coins >= rerollPrice() ? 1 : 0.5}" ${G.coins >= rerollPrice() ? "" : "disabled"}>🎲 Reroll $${rerollPrice()}</button><button data-done style="${btn};background:#5fe36a">Done ▶</button></div>`;
+        }
+        function openModShop() {
+          if (!G.modShop) G.modShop = { rerolls: 0, cards: [modRoll(), modRoll(), modRoll()] };
+          modWasPaused = G.paused;
+          G.paused = true;
+          drawModShop();
+          modDlg.showModal();
+        }
+        modDlg.addEventListener("cancel", (e) => e.preventDefault()); // Esc must not throw the shop away by accident
+        modDlg.addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b || b.disabled || !G.modShop) return;
+          if (b.dataset.buy !== undefined) {
+            const c = G.modShop.cards[b.dataset.buy];
+            if (c.sold || G.coins < modPrice(c.i)) return;
+            G.coins -= modPrice(c.i);
+            c.sold = true;
+            (G.mods = G.mods || []).push(c.i);
+            modRecalc();
+            snd(660, 0.25, "triangle", 0.07, 2);
+          } else if (b.dataset.reroll !== undefined) {
+            if (G.coins < rerollPrice()) return;
+            G.coins -= rerollPrice();
+            G.modShop.rerolls++;
+            G.modShop.cards = [modRoll(), modRoll(), modRoll()];
+            snd(440, 0.2, "square", 0.05, 1.5);
+          } else if (b.dataset.done !== undefined) {
+            G.modDue = 0;
+            G.modShop = null;
+            modDlg.close();
+            G.paused = modWasPaused;
+            if (G.auto && !G.running) G.autoT = 1.2;
+            autosave();
+            return;
+          }
+          autosave();
+          drawModShop();
+        });
+        // opens the shop once the wave is over and no other message is on screen
+        function modShopTick() {
+          if (!G.modDue || modDlg.open || G.running || G.paused || G.over || NET.role === "guest" || !$("msg").hidden || document.querySelector("dialog[open]")) return;
+          openModShop();
+        }
         const SAVE_KEY = "cookie-crusade-save";
         function autosave() {
           if (!G || G.running || G.over || (!G.wave && !G.tw.length) || G.pc) return;
           try {
             localStorage.setItem(
               SAVE_KEY,
-              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
+              JSON.stringify({ v: 1, mode: modeKey, map: mapKey, wave: G.wave, coins: G.coins, pc: G.pc, turn: G.turn, lives: G.lives, superOn: !!G.superOn, won: !!G.won, wonSuper: !!G.wonSuper, lost: G.lost || 0, mods: G.mods, modDue: G.modDue, modShop: G.modShop, tw: G.tw }, (k, v) => (k === "sub" ? undefined : v)),
             );
           } catch (e) {}
         }
@@ -5146,7 +5267,7 @@
         }
         function startWave() {
           if (NET.role === "guest") return G.running || G.over ? 0 : netSend({ t: "cmd", c: "wave" });
-          if (G.running || G.over || G.paused) return;
+          if (G.running || G.over || G.paused || G.modDue) return;
           G.wave++;
           if (modeKey !== "sandbox") ST.played[mapKey] = 1;
           G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + Math.pow(Math.max(0, G.wave - 20), 2) * LATE_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
@@ -5158,6 +5279,7 @@
         }
         function endWave() {
           G.running = false;
+          if (G.wave % MOD_EVERY === 0) G.modDue = G.wave;
           for (const t of G.tw) t.stolen = 0; // any gadget a bandit ran off with comes home
           for (const t of G.tw) {
             const s = st(t);
@@ -5647,6 +5769,7 @@
         function hit(e, dmg) {
           if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
           if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
+          if (G.mb) dmg *= G.mb.dmg; // Modifier Shop
           if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
           if (G.wetAmp && e.wetT > 0) dmg *= 1 + G.wetAmp; // Slippery When Wet
           if (G.amp && e.stunT > 0) dmg *= 1 + G.amp; // Freezer Burn: frozen gummies take extra damage from everything
@@ -5694,6 +5817,14 @@
         function kill(e) {
           if (e.dead) return;
           e.dead = true;
+          if (G.mb && G.mb.boom && !G.modBooming && (G.modKills = (G.modKills || 0) + 1) >= 15 / G.mb.boom) {
+            G.modKills = 0;
+            G.modBooming = true;
+            G.fx.push({ k: "ring", x: e.x, y: e.y, r: 170, c: "255,120,30", life: 0.5, max: 0.5 });
+            G.fx.push({ k: "txt", x: e.x, y: e.y - 30, s: "💥 KABOOM!", life: 0.9, max: 0.9 });
+            for (const o of G.en) if (!o.dead && o !== e && Math.hypot(o.x - e.x, o.y - e.y) <= 170) hit(o, Math.max(o.max * (ET[o.type].boss ? 0.05 : 0.3), 20 * G.hpMul));
+            G.modBooming = false;
+          }
           if (G.cornKill) cornShaker(e);
           if (G.shatterFreeze && e.stunT > 0 && (G.sfDepth || 0) < 6) {
             // Permafrost: a frozen gummy shatters and freezes the gummies around it
@@ -7595,7 +7726,7 @@
           G.lava = G.lava.filter((l) => l.life > 0);
           const stats = G.tw.map((o) => [o, st(o)]),
             forges = stats.filter(([, s]) => s.forge),
-            haste = 1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0));
+            haste = (1 + Math.max(0, ...stats.map(([, s]) => s.haste || 0))) * (G.mb ? G.mb.speed : 1);
           G.amp = Math.max(0, ...stats.map(([, s]) => s.amp || 0));
           G.spread = Math.max(0, ...stats.map(([, s]) => s.spread || 0));
           G.wetAmp = Math.max(0, ...stats.map(([, s]) => s.wetAmp || 0));
@@ -15553,7 +15684,8 @@
           modeKey = sv.mode;
           loadMap(sv.map);
           reset();
-          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, tw: sv.tw });
+          Object.assign(G, { wave: sv.wave, coins: sv.coins, lives: sv.lives, superOn: sv.superOn, won: sv.won, wonSuper: sv.wonSuper, lost: sv.lost || 0, mods: sv.mods || [], modDue: sv.modDue || 0, modShop: sv.modShop || null, tw: sv.tw });
+          modRecalc();
           if (G.pc && Array.isArray(sv.pc)) {
             G.pc = sv.pc;
             G.turn = sv.turn || 0;
@@ -15944,6 +16076,7 @@
             NET.acc = 0;
             netSnap();
           }
+          modShopTick();
           render();
           ui();
           requestAnimationFrame(loop);
