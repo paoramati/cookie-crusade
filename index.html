@@ -336,6 +336,7 @@
                   <p id="bank" class="bank"></p>
                   <button class="big" id="htree">🌳 Skill tree</button>
                   <button class="big" id="hups">💪 Upgrades</button>
+                  <button class="big" id="hforge" hidden>🔥 Forge</button>
                   <button class="big" id="hplay">▶ Play</button>
                   <button class="big" id="hcoop">🤝 Online co-op</button>
                   <button id="hhow">❓ How to play</button>
@@ -1284,7 +1285,7 @@
           dq.prog[id] = (dq.prog[id] || 0) + n;
           if (dq.prog[id] < QUESTS[id].goal) return;
           dq.done[id] = 1;
-          ST.bank = (ST.bank || 0) + QUESTS[id].pay;
+          ST.bank = (ST.bank || 0) + QUESTS[id].pay * ascMul();
           saveStats();
           G.fx.push({ k: "big", s: "📅 QUEST DONE! +$" + QUESTS[id].pay + " for the bank", life: 2.2, max: 2.2 });
           snd(880, 0.3, "triangle", 0.07, 1.5);
@@ -1302,7 +1303,7 @@
           if (!pay || G.pc && NET.role === "guest") return 0;
           const id = modeKey + "|" + mapKey + "|" + kind,
             times = ST.done[id] || 0,
-            amount = Math.max(1, Math.round(WIN_PAY[kind] * mapPay(mapKey) * pay * Math.max(MIN_PAY, Math.pow(REPEAT_PAY, times))));
+            amount = Math.max(1, Math.round(WIN_PAY[kind] * mapPay(mapKey) * pay * Math.max(MIN_PAY, Math.pow(REPEAT_PAY, times)) * ascMul()));
           ST.done[id] = times + 1;
           ST.bank = (ST.bank || 0) + amount;
           saveStats();
@@ -1378,10 +1379,67 @@
           ST.treeV2 = 1;
           saveStats();
         }
+        // 🔥 ASCENSION and the FORGE. Max out your upgrades and skill tree, pay ASCEND_COST, and the Forge takes over.
+        // TWEAK ME: the materials. w = how common (bigger = more common). Each win gives one.
+        const ASCEND_COST = 100000;
+        const MATS = [
+          { id: "iron", icon: "⚪", name: "Iron", w: 4000 },
+          { id: "copper", icon: "🟤", name: "Copper", w: 2500 },
+          { id: "ruby", icon: "🔴", name: "Ruby", w: 700 },
+          { id: "sapphire", icon: "🔵", name: "Sapphire", w: 700 },
+          { id: "emerald", icon: "🟢", name: "Emerald", w: 700 },
+          { id: "amethyst", icon: "💜", name: "Amethyst", w: 500 },
+          { id: "topaz", icon: "🟠", name: "Topaz", w: 400 },
+          { id: "diamond", icon: "💎", name: "Diamond", w: 300 },
+          { id: "void", icon: "🌌", name: "Void Shard", w: 60 },
+          { id: "star", icon: "⭐", name: "Star Core", w: 2 }, // about 1 win in 5,000
+        ];
+        // TWEAK ME: what you can forge. cost = bank money, mats = materials it uses up. You can only forge each once.
+        const FORGE = [
+          { id: "ironfists", icon: "👊", name: "Iron Fists", cost: 3000, mats: { iron: 5 }, desc: "All gadgets hit 25% harder" },
+          { id: "copperwire", icon: "🔌", name: "Copper Wiring", cost: 3000, mats: { copper: 5 }, desc: "All gadgets shoot 25% faster" },
+          { id: "prospector", icon: "⛏️", name: "Prospector", cost: 5000, mats: { iron: 3, copper: 3 }, desc: "PASSIVE: every win has a 25% chance to give you a second material" },
+          { id: "luckyminer", icon: "🍀", name: "Lucky Miner", cost: 10000, mats: { copper: 5, ruby: 1 }, desc: "PASSIVE: crystals and rarer turn up twice as often in your wins" },
+          { id: "ruby", icon: "🔴", name: "Ruby Heart", cost: 20000, mats: { ruby: 3 }, desc: "Every hit sets the gummy on fire" },
+          { id: "sapphire", icon: "🔵", name: "Sapphire Chill", cost: 20000, mats: { sapphire: 3 }, desc: "Every hit chills the gummy" },
+          { id: "emerald", icon: "🟢", name: "Emerald Venom", cost: 20000, mats: { emerald: 3 }, desc: "Every hit makes the gummy sick, and it spreads to its friends" },
+          { id: "amethyst", icon: "💜", name: "Amethyst Fortune", cost: 25000, mats: { amethyst: 3 }, desc: "+20% crit chance, and crits hit 10 times harder" },
+          { id: "topaz", icon: "🟠", name: "Topaz Treasury", cost: 25000, mats: { topaz: 2 }, desc: "You earn 50% more coins in every game" },
+          { id: "diamond", icon: "💎", name: "Diamond Jar", cost: 30000, mats: { diamond: 2 }, desc: "Start every game with 50 more cookies and get 3 back after every wave", perk: { startCookies: 50, restock: 3 } },
+          { id: "void", icon: "🌌", name: "Event Horizon", cost: 100000, mats: { void: 1 }, desc: "Every 15 seconds a black hole swallows the 6 gummies closest to the jar (bosses lose a tenth of their health)" },
+          { id: "star", icon: "⭐", name: "STAR FORGED", cost: 1000000, mats: { star: 1 }, desc: "Gadgets hit 3 times as hard and shoot twice as fast, and you earn twice the coins. FOREVER" },
+        ];
+        ST.mats = ST.mats || {};
+        ST.forge = ST.forge || {};
+        const fg = (id) => !!ST.forge[id];
+        const ascMul = () => 1 + (ST.asc || 0); // ascending doubles the bank money you earn
+        const matStr = (m) => Object.entries(m).map(([k, n]) => MATS.find((x) => x.id === k).icon + n).join(" ");
+        const hasMats = (m) => Object.entries(m).every(([k, n]) => (ST.mats[k] || 0) >= n);
+        function rollMat() {
+          const boost = fg("luckyminer") ? 2 : 1,
+            w = MATS.map((m, i) => m.w * (i >= 2 ? boost : 1)),
+            total = w.reduce((a, b) => a + b, 0);
+          let x = Math.random() * total,
+            i = 0;
+          while (i < MATS.length - 1 && x >= w[i]) x -= w[i++];
+          return MATS[i];
+        }
+        // one material for every win, once you have ascended
+        function grantMat() {
+          if (!ST.asc) return "";
+          const got = [rollMat()];
+          if (fg("prospector") && Math.random() < 0.25) got.push(rollMat());
+          for (const m of got) ST.mats[m.id] = (ST.mats[m.id] || 0) + 1;
+          saveStats();
+          const rare = got.find((m) => m.id === "star" || m.id === "void");
+          G.fx.push({ k: "big", s: rare ? "✨ " + rare.icon + " " + rare.name.toUpperCase() + "!!! ✨" : got.map((m) => m.icon).join(" ") + " " + got.map((m) => m.name).join(" + "), life: rare ? 3 : 1.8, max: rare ? 3 : 1.8 });
+          return " ⛏️ You found " + got.map((m) => m.icon + " " + m.name).join(" and ") + "!";
+        }
         let PERKS = {};
         const perk = (k) => PERKS[k] || 0;
         function rebuildPerks() {
           PERKS = {};
+          for (const f of FORGE) if (f.perk && fg(f.id)) for (const [k, v] of Object.entries(f.perk)) PERKS[k] = (PERKS[k] || 0) + v;
           for (const p of SKILL_PATHS)
             p.nodes.forEach((n, i) => {
               if (ST.skills[p.id + i]) for (const [k, v] of Object.entries(n.perk)) PERKS[k] = (PERKS[k] || 0) + v;
@@ -2421,6 +2479,19 @@
           return top ? [...names, top.name] : names;
         };
         const KEYS = Object.keys(TT);
+        // TWEAK ME: the Iron Immobilizer. Forged, not bought: it costs coins AND materials every time you place one.
+        TT.immobilizer = {
+          name: "Iron Immobilizer",
+          cost: 5000,
+          mats: { iron: 2, copper: 1 },
+          range: 150,
+          rate: 4,
+          dmg: 3,
+          orb: "#8a8f98",
+          desc: "Super slow, but locks gummies in place. Stuns bosses too (not Omega)",
+          up: ["Wider cage", "Longer lock", "Deep lock"],
+        };
+        SPEED_UP.immobilizer = ["Quick clamp", "Quicker clamp", "Rapid cage"];
         // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
         Object.assign(TT, {
           forklauncher: {
@@ -5201,7 +5272,7 @@
           G.safe = G.safe || {};
           if (CHECKPOINTS[G.wave] && !G.safe[G.wave]) {
             G.safe[G.wave] = 1;
-            const n = Math.round(CHECKPOINTS[G.wave] * pay);
+            const n = Math.round(CHECKPOINTS[G.wave] * pay * ascMul());
             ST.bank = (ST.bank || 0) + n;
             saveStats();
             G.fx.push({ k: "txt", x: W / 2, y: H / 2 + 50, s: "🏁 Checkpoint! +$" + n + " in your bank, safe forever", life: 3, max: 3 });
@@ -5229,7 +5300,7 @@
           }
           cashArm = 0;
           G.cashed = true;
-          ST.bank = (ST.bank || 0) + G.pot;
+          ST.bank = (ST.bank || 0) + G.pot * ascMul();
           saveStats();
           G.fx.push({ k: "big", s: "💰 CASHED OUT $" + G.pot, life: 2.5, max: 2.5 });
           snd(880, 0.6, "triangle", 0.09, 2);
@@ -5253,6 +5324,19 @@
           mb.speed *= (1 + 0.06 * upLvl("speed")) * (upSecret("speed") ? 1.4 : 1);
           mb.coins *= 1 + 0.1 * upLvl("coins") + (upSecret("coins") ? 0.5 : 0);
           mb.critMul = upSecret("luck") ? 10 : 5;
+          if (ST.asc) mb.dmg *= 1 + 0.5 * ST.asc; // ascended: +50% damage
+          if (fg("ironfists")) mb.dmg *= 1.25;
+          if (fg("copperwire")) mb.speed *= 1.25;
+          if (fg("topaz")) mb.coins *= 1.5;
+          if (fg("amethyst")) {
+            mb.crit = Math.min(0.9, (mb.crit || 0) + 0.2);
+            mb.critMul = 10;
+          }
+          if (fg("star")) {
+            mb.dmg *= 3;
+            mb.speed *= 2;
+            mb.coins *= 2;
+          }
           mb.range *= (1 + 0.05 * upLvl("range")) * (upSecret("range") ? 10 : 1);
           mb.crit = Math.min(0.9, (mb.crit || 0) + 0.02 * upLvl("luck"));
           mb.drop = 0.005 * upLvl("luck");
@@ -5276,12 +5360,40 @@
               return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${done ? "#e3a300" : "#2b211b"};border-radius:14px;padding:8px;margin-top:8px;background:${done ? "#fff3b0" : "#fff"}"><span style="font-size:1.8em">${u.icon}</span><span style="flex:1"><b>${u.name}</b> <small>level ${l}/10</small><br><span style="letter-spacing:2px;color:#2e9e5b">${"■".repeat(l)}<span style="color:#cfc6b8">${"■".repeat(10 - l)}</span></span><br><small>${text}</small></span><button data-up="${k}" style="${btn};opacity:${can ? 1 : 0.5}" ${can ? "" : "disabled"}>${label}</button></div>`;
             })
             .join("");
-          upDlg.innerHTML = `<h2 style="margin:0 0 4px">💪 Upgrades</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank. Upgrades last forever, in every game.</p>${rows}<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${ST.turbo ? "#e3a300" : "#2b211b"};border-radius:14px;padding:8px;margin-top:8px;background:${ST.turbo ? "#fff3b0" : "#fff"}"><span style="font-size:1.8em">⏩</span><span style="flex:1"><b>${TURBO}x speed</b><br><small>Adds ${TURBO}x to the speed button</small></span><button data-turbo style="${btn};opacity:${!ST.turbo && bank >= TURBO_COST ? 1 : 0.5}" ${!ST.turbo && bank >= TURBO_COST ? "" : "disabled"}>${ST.turbo ? "UNLOCKED 👑" : upArm === "turbo" ? "Sure? $" + TURBO_COST : "🔒 $" + TURBO_COST}</button></div><button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
+          upDlg.innerHTML = `<h2 style="margin:0 0 4px">💪 Upgrades</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank. Upgrades last forever, in every game.</p>${rows}<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${ST.turbo ? "#e3a300" : "#2b211b"};border-radius:14px;padding:8px;margin-top:8px;background:${ST.turbo ? "#fff3b0" : "#fff"}"><span style="font-size:1.8em">⏩</span><span style="flex:1"><b>${TURBO}x speed</b><br><small>Adds ${TURBO}x to the speed button</small></span><button data-turbo style="${btn};opacity:${!ST.turbo && bank >= TURBO_COST ? 1 : 0.5}" ${!ST.turbo && bank >= TURBO_COST ? "" : "disabled"}>${ST.turbo ? "UNLOCKED 👑" : upArm === "turbo" ? "Sure? $" + TURBO_COST : "🔒 $" + TURBO_COST}</button></div>${ST.asc ? "" : ascendBox(btn)}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
+        }
+        function ascendBox(btn) {
+          const ok = canAscend(),
+            all = maxedUps() === Object.keys(UPGRADES).length && treeNodes() === treeTotal;
+          return `<div style="text-align:left;border:3px solid #ff7a1f;border-radius:14px;padding:8px;margin-top:12px;background:#fff1e0"><b>🔥 ASCEND</b> <small>Reset your upgrades and skill tree to zero. In return: <b>+50% damage</b> and <b>2x bank money</b> forever, and the 🔥 Forge opens. Win games to find materials!<br>Needs: all 5 upgrades with their secret (${maxedUps()}/${Object.keys(UPGRADES).length}), the whole skill tree (${treeNodes()}/${treeTotal}) and $${ASCEND_COST}.</small><br><button data-ascend style="${btn};background:#ff7a1f;margin-top:6px;opacity:${ok ? 1 : 0.5}" ${ok ? "" : "disabled"}>${upArm === "ascend" ? "Sure? Everything resets!" : "🔥 Ascend $" + ASCEND_COST}</button></div>`;
         }
         upDlg.addEventListener("click", (e) => {
           const b = e.target.closest("button");
           if (!b || b.disabled) return;
           if (b.dataset.close !== undefined) return upDlg.close();
+          if (b.dataset.ascend !== undefined) {
+            if (!canAscend()) return;
+            if (upArm !== "ascend") {
+              upArm = "ascend"; // it resets everything, so it takes two taps
+              return drawUps();
+            }
+            upArm = null;
+            ST.bank -= ASCEND_COST;
+            ST.asc = 1;
+            ST.up = {};
+            ST.skills = {};
+            saveStats();
+            rebuildPerks();
+            modRecalc();
+            forgeUi();
+            $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank);
+            snd(880, 1, "triangle", 0.1, 3);
+            upDlg.close();
+            drawForge();
+            forgeDlg.showModal();
+          forgeDlg.scrollTop = 0;
+            return;
+          }
           if (b.dataset.turbo !== undefined) {
             if (ST.turbo || (ST.bank || 0) < TURBO_COST) return;
             if (upArm !== "turbo") {
@@ -5419,6 +5531,15 @@
             for (const e of G.en) if (!e.dead) e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? 1.2 : 2.5);
             snd(300, 0.8, "sine", 0.1, 0.3);
           }
+          if (fg("void") && (G.vhcd = (G.vhcd ?? 8) - dt) <= 0 && G.en.some((e) => !e.dead)) {
+            G.vhcd = 15;
+            G.fx.push({ k: "big", s: "🌌 EVENT HORIZON!", life: 1.2, max: 1.2 });
+            for (const e of G.en.filter((o) => !o.dead).sort((a, b) => b.d - a.d).slice(0, 6)) {
+              G.fx.push({ k: "flash", x: e.x, y: e.y, r: 70, c: "#6a2bd6", life: 0.5, max: 0.5 });
+              hit(e, ET[e.type].boss ? e.max * 0.1 : e.max * 1000);
+            }
+            snd(70, 0.8, "sine", 0.12, 3);
+          }
           if (upSecret("coins") && (G.printT = (G.printT || 0) + dt) >= 1) {
             G.printT = 0;
             const n = Math.round((5 + G.wave * 3) * moneyMult());
@@ -5464,6 +5585,53 @@
           const list = ST.turbo ? [...SPEEDS, TURBO] : SPEEDS;
           return list[(list.indexOf(G.speed) + 1) % list.length];
         }
+        const maxedUps = () => Object.keys(UPGRADES).filter((k) => upSecret(k)).length;
+        const treeNodes = () => SKILL_PATHS.reduce((n, p) => n + p.nodes.filter((_, i) => ST.skills[p.id + i]).length, 0);
+        const treeTotal = SKILL_PATHS.reduce((n, p) => n + p.nodes.length, 0);
+        const canAscend = () => !ST.asc && maxedUps() === Object.keys(UPGRADES).length && treeNodes() === treeTotal && (ST.bank || 0) >= ASCEND_COST;
+        const forgeDlg = document.createElement("dialog");
+        forgeDlg.id = "forge";
+        forgeDlg.style.cssText = "border:4px solid #5a1d05;border-radius:20px;background:#1d1210;color:#fff;padding:16px;width:min(640px,94vw);max-height:92vh;overflow:auto;text-align:center";
+        document.body.appendChild(forgeDlg);
+        function drawForge() {
+          const bank = Math.floor(ST.bank || 0),
+            btn = "border:3px solid #2b211b;border-radius:12px;padding:8px 10px;font:inherit;font-weight:700;color:#2b211b;background:#ff9d3d;cursor:pointer;min-width:120px";
+          const mats = MATS.map((m) => `<span style="display:inline-block;margin:3px;padding:4px 8px;border-radius:10px;background:#3a2a24;opacity:${ST.mats[m.id] ? 1 : 0.45}">${m.icon} ${m.name} <b>${ST.mats[m.id] || 0}</b></span>`).join("");
+          const rows = FORGE.map((f) => {
+            const have = fg(f.id),
+              can = !have && bank >= f.cost && hasMats(f.mats);
+            return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${have ? "#ffd23f" : "#6b4a3a"};border-radius:14px;padding:8px;margin-top:8px;background:${have ? "#4a3a12" : "#2a1b17"}"><span style="font-size:1.8em">${f.icon}</span><span style="flex:1"><b>${f.name}</b><br><small>${f.desc}</small></span><button data-forge="${f.id}" style="${btn};opacity:${can || have ? 1 : 0.5}" ${can ? "" : "disabled"}>${have ? "FORGED ✔" : "$" + f.cost + "<br>" + matStr(f.mats)}</button></div>`;
+          }).join("");
+          forgeDlg.innerHTML = `<h2 style="margin:0 0 4px">🔥 The Forge</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank · ascended: +50% damage and 2x bank money</p><p style="margin:8px 0">${mats}</p><p style="margin:0 0 4px"><small>Win games to find materials. 🔒 The <b>Iron Immobilizer</b> tower is in the gadget shop: $5000 + ${matStr(TT.immobilizer.mats)} each.</small></p>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
+        }
+        forgeDlg.addEventListener("click", (e) => {
+          const b = e.target.closest("button");
+          if (!b || b.disabled) return;
+          if (b.dataset.close !== undefined) return forgeDlg.close();
+          const f = FORGE.find((x) => x.id === b.dataset.forge);
+          if (!f || fg(f.id) || (ST.bank || 0) < f.cost || !hasMats(f.mats)) return;
+          ST.bank -= f.cost;
+          for (const [k, n] of Object.entries(f.mats)) ST.mats[k] -= n;
+          ST.forge[f.id] = 1;
+          saveStats();
+          rebuildPerks();
+          modRecalc();
+          $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank);
+          snd(220, 0.6, "sawtooth", 0.1, 3);
+          drawForge();
+        });
+        $("hforge").addEventListener("click", () => {
+          drawForge();
+          forgeDlg.showModal();
+          forgeDlg.scrollTop = 0;
+        });
+        // once you have ascended the Forge replaces the Upgrades menu and the Skill tree
+        function forgeUi() {
+          $("hforge").hidden = !ST.asc;
+          $("hups").hidden = !!ST.asc;
+          $("htree").hidden = !!ST.asc;
+        }
+        forgeUi();
         const SAVE_KEY = "cookie-crusade-save";
         function autosave() {
           if (!G || G.running || G.over || (!G.wave && !G.tw.length) || G.pc) return;
@@ -5498,6 +5666,7 @@
           }
         }
         function refreshContinue() {
+          forgeUi();
           const sv = loadSave();
           $("cont").hidden = !sv;
           if (sv) $("cont").textContent = "▶ Continue: wave " + sv.wave + " (" + MODES[sv.mode].name + ", " + MAPS[sv.map].name + ")";
@@ -5596,6 +5765,22 @@
           else G.coins += e.sack;
           G.fx.push({ k: "txt", x: e.x, y: e.y - 44, s: "💰 Got it back! +$" + e.sack, life: 1.4, max: 1.4 });
           e.sack = 0;
+        }
+        // Iron Immobilizer: everything in reach is locked in place. Bosses too, except Omega.
+        function immobTick(t, s, dt) {
+          if (t.cd > 0 || !G.running) return;
+          const list = G.en.filter((e) => !e.dead && e.type !== "omega" && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r);
+          if (!list.length) return;
+          t.cd = s.rate;
+          t.flash = 0.3;
+          const hold = 2.5 + (t.path === "power" ? 0.8 : 0.3) * t.lvl;
+          for (const e of list) {
+            e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? hold * 0.8 : hold);
+            G.fx.push({ k: "zap", c: "#c9ced6", x1: t.x, y1: t.y - 6, x2: e.x, y2: e.y, life: 0.3, max: 0.3 });
+            hit(e, s.dmg);
+          }
+          G.fx.push({ k: "ring", x: t.x, y: t.y, r: s.range, c: "200,206,214", life: 0.5, max: 0.5 });
+          snd(110, 0.3, "square", 0.08, 0.5);
         }
         function mk(type, d) {
           if (type !== "dummy") {
@@ -5789,7 +5974,7 @@
   } catch (e) {}
   checkUnlocks();
   const prize = payWin("super");
-  show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + bankNote(prize) + " Want to keep going?", "Keep going");
+  show("🏆 SUPER VICTORY!", "You beat the OMEGA boss! " + "⭐".repeat(stars) + " You lost " + lost + " cookies" + (stars === 3 ? ": PERFECT!" : ".") + bankNote(prize) + grantMat() + " Want to keep going?", "Keep going");
             return;
           }
           if (G.wave === winWave() && !G.won) {
@@ -5797,7 +5982,7 @@
             const prize = payWin("clear");
             show(
               "Wave " + winWave() + " cleared",
-              "The cookie jar is safe." + bankNote(prize) + " Waves keep getting nastier from here. Keep going?",
+              "The cookie jar is safe." + bankNote(prize) + grantMat() + " Waves keep getting nastier from here. Keep going?",
               "Keep going",
             );
             return;
@@ -6244,6 +6429,12 @@
               e.slowF = Math.min(e.slowT > 1.6 ? e.slowF || 1 : 1, 0.7);
             }
           }
+          if (ST.forge.ruby) ignite(e, Math.max(dmg * 0.4, 2 * G.hpMul), 3);
+          if (ST.forge.sapphire && !power(e, "noslow")) {
+            e.slowT = Math.max(e.slowT || 0, 1.6);
+            e.slowF = Math.min(e.slowT > 1.6 ? e.slowF || 1 : 1, 0.6);
+          }
+          if (ST.forge.emerald) infect(e, Math.max(dmg * 0.3, 2 * G.hpMul), 4);
           e.hp -= dmg;
           if (perk("exec") && e.hp > 0 && e.hp < e.max * 0.1 && !ET[e.type].boss) e.hp = 0; // Executioner
           e.flash = 0.08;
@@ -8292,6 +8483,10 @@
             if (t.type === "antarctica") antarctica(t, s, dt);
             if (t.type === "godthunder") {
               godThunder(t, s, dt);
+              continue;
+            }
+            if (t.type === "immobilizer") {
+              immobTick(t, s, dt);
               continue;
             }
             if (t.type === "sink") {
@@ -12136,6 +12331,40 @@
           pc.restore();
         }
         function drawTower(c, type, lvl, ang, x, y, hot) {
+          if (type === "immobilizer") {
+            c.save();
+            c.translate(x, y);
+            c.fillStyle = "rgba(0,0,0,.2)";
+            c.beginPath();
+            c.ellipse(2, 15, 20, 7, 0, 0, 7);
+            c.fill();
+            c.lineJoin = "round";
+            c.lineWidth = 2.5;
+            c.strokeStyle = "#2b2b30";
+            c.fillStyle = "#6d727b";
+            rr(c, -17, 4, 34, 11, 3);
+            c.fill();
+            c.stroke();
+            c.fillStyle = "#8a8f98";
+            rr(c, -17, -16, 34, 8, 3);
+            c.fill();
+            c.stroke();
+            c.fillStyle = "#4a4e57";
+            for (const bx of [-13, -5, 5, 13]) {
+              rr(c, bx - 2, -10, 4, 16, 1);
+              c.fill();
+              c.stroke();
+            }
+            c.fillStyle = hot ? "#ffd23f" : "#c9ced6";
+            c.beginPath();
+            c.arc(0, -2, 5, 0, 7);
+            c.fill();
+            c.stroke();
+            c.fillStyle = "#2b2b30";
+            c.fillRect(-1.5, -3, 3, 6);
+            c.restore();
+            return;
+          }
           if (type === "odyssey") {
             c.fillStyle = "#ffd740";
             c.beginPath();
@@ -15477,6 +15706,7 @@
           (k, i) =>
             `<button data-t="${k}" title="${TT[k].desc} (key ${i + 1})"><canvas width="104" height="104"></canvas>${TT[k].name}<small>${TT[k].desc}</small><span class="p">$${TT[k].cost}</span></button>`,
         ).join("");
+        shop.insertAdjacentHTML("beforeend", `<button data-t="immobilizer" hidden title="${TT.immobilizer.desc}"><canvas width="104" height="104"></canvas>${TT.immobilizer.name}<small>${TT.immobilizer.desc}</small><span class="p"></span></button>`);
         const shopBtns = [...shop.querySelectorAll("button")];
         for (const b of shopBtns) {
           const c = b.querySelector("canvas").getContext("2d");
@@ -15517,9 +15747,12 @@
           for (const b of shopBtns) {
             // the shop shows the price after a Fiery Forge discount
             const cost = cheaper(TT[b.dataset.t].cost, -9999, -9999, b.dataset.t),
-              label = b.querySelector(".p");
-            if (label.textContent !== "$" + cost) label.textContent = "$" + cost;
-            b.disabled = G.coins < cost && G.place !== b.dataset.t;
+              need = TT[b.dataset.t].mats,
+              label = b.querySelector(".p"),
+              text = "$" + cost + (need ? " + " + matStr(need) : "");
+            if (need && b.hidden !== !ST.asc) b.hidden = !ST.asc;
+            if (label.textContent !== text) label.textContent = text;
+            b.disabled = (G.coins < cost || (need && !hasMats(need))) && G.place !== b.dataset.t;
             b.classList.toggle("on", G.place === b.dataset.t);
           }
           const go = $("go");
@@ -16370,7 +16603,7 @@
             G.sel = null;
             return true;
           }
-          if (!valid(x, y) || G.coins < cost) {
+          if (!valid(x, y) || G.coins < cost || (T.mats && !hasMats(T.mats))) {
             snd(120, 0.08, "square", 0.03);
             buzz([20, 40, 20]);
             if (say)
@@ -16378,13 +16611,17 @@
                 k: "txt",
                 x,
                 y,
-                s: G.coins < cost ? "Need more coins" : "Not here",
+                s: G.coins < cost ? "Need more coins" : T.mats && valid(x, y) ? "Need " + matStr(T.mats) : "Not here",
                 life: 0.9,
                 max: 0.9,
               });
             return false;
           }
           G.coins -= cost;
+          if (T.mats) {
+            for (const [k, n] of Object.entries(T.mats)) ST.mats[k] -= n;
+            saveStats();
+          }
           G.tw.push({
             id: G.nid++,
             type,
