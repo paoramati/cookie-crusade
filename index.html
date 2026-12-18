@@ -5240,18 +5240,19 @@
         const UP_COSTS = [300, 600, 1000, 1600, 2500, 4000, 6000, 9000, 13000, 18000]; // price of levels 1 to 10
         const UP_SECRET = 50000; // price of the secret level
         const UPGRADES = {
-          dmg: { icon: "⚔️", name: "Damage", each: "Gadgets hit 10% harder per level", secret: "👊 One Punch Toaster", secretDesc: "Gadgets hit WAY harder: another +200%" },
-          speed: { icon: "⚡", name: "Speed", each: "Gadgets shoot 6% faster per level", secret: "⏰ Time Lord", secretDesc: "Gadgets shoot another 100% faster" },
-          coins: { icon: "💰", name: "Money", each: "Earn 10% more coins per level", secret: "🖨️ Money Printer", secretDesc: "Earn another 200% coins" },
-          luck: { icon: "🍀", name: "Luck", each: "Per level: +2% crits, +0.5% chance a gummy bursts into coins, and better modifier cards", secret: "😇 The Chosen One", secretDesc: "Every modifier shop has a GUARANTEED Legendary" },
+          dmg: { icon: "⚔️", name: "Damage", each: "Gadgets hit 10% harder per level", secret: "🔥❄️ Frostburn", secretDesc: "EVERY hit sets the gummy on fire AND chills it. Burning, chilled gummies take 30% extra damage from everything, and keep setting off STEAM!" },
+          speed: { icon: "⚡", name: "Speed", each: "Gadgets shoot 6% faster per level", secret: "⏰ Time Lord", secretDesc: "Every 12 seconds TIME STOPS: every gummy freezes for 2.5 seconds while your gadgets keep firing. Plus gadgets shoot 40% faster" },
+          coins: { icon: "💰", name: "Money", each: "Earn 10% more coins per level", secret: "🖨️ Money Printer", secretDesc: "A printer in the corner prints coins EVERY SECOND during a wave. Gets better every wave. Plus 50% more coins" },
+          luck: { icon: "🍀", name: "Luck", each: "Per level: +2% crits, +0.5% chance a gummy bursts into coins, and better modifier cards", secret: "😇 The Chosen One", secretDesc: "Every modifier shop has a GUARANTEED Legendary, and your crits hit 10 times harder instead of 5" },
           range: { icon: "🎯", name: "Range", each: "Gadgets reach 5% further per level", secret: "🦅 Eagle Eye", secretDesc: "Every gadget can see the WHOLE MAP" },
         };
         const upLvl = (k) => Math.min(10, (ST.up && ST.up[k]) || 0);
         const upSecret = (k) => ((ST.up && ST.up[k]) || 0) > 10;
         function applyUps(mb) {
-          mb.dmg *= 1 + 0.1 * upLvl("dmg") + (upSecret("dmg") ? 2 : 0);
-          mb.speed *= 1 + 0.06 * upLvl("speed") + (upSecret("speed") ? 1 : 0);
-          mb.coins *= 1 + 0.1 * upLvl("coins") + (upSecret("coins") ? 2 : 0);
+          mb.dmg *= 1 + 0.1 * upLvl("dmg");
+          mb.speed *= (1 + 0.06 * upLvl("speed")) * (upSecret("speed") ? 1.4 : 1);
+          mb.coins *= 1 + 0.1 * upLvl("coins") + (upSecret("coins") ? 0.5 : 0);
+          mb.critMul = upSecret("luck") ? 10 : 5;
           mb.range *= (1 + 0.05 * upLvl("range")) * (upSecret("range") ? 10 : 1);
           mb.crit = Math.min(0.9, (mb.crit || 0) + 0.02 * upLvl("luck"));
           mb.drop = 0.005 * upLvl("luck");
@@ -5411,6 +5412,19 @@
         function skillTick(dt) {
           for (const k in G.pcd) if (G.pcd[k] > 0) G.pcd[k] -= dt;
           if (!G.running || NET.role === "guest") return;
+          if (upSecret("speed") && (G.tlcd = (G.tlcd ?? 6) - dt) <= 0 && G.en.some((e) => !e.dead)) {
+            G.tlcd = 12;
+            G.fx.push({ k: "big", s: "⏰ TIME STOP!", life: 1.2, max: 1.2 });
+            G.fx.push({ k: "ring", x: W / 2, y: H / 2, r: 900, c: "190,230,255", life: 1, max: 1 });
+            for (const e of G.en) if (!e.dead) e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? 1.2 : 2.5);
+            snd(300, 0.8, "sine", 0.1, 0.3);
+          }
+          if (upSecret("coins") && (G.printT = (G.printT || 0) + dt) >= 1) {
+            G.printT = 0;
+            const n = Math.round((5 + G.wave * 3) * moneyMult());
+            payAll(n);
+            G.fx.push({ k: "txt", x: 60, y: H - 30, s: "🖨️ +$" + n, life: 0.7, max: 0.7 });
+          }
           Object.keys(PETS).forEach((k, i) => {
             if (!perk(k) || (G.petcd[k] = (G.petcd[k] ?? PETS[k].every * 0.5) - dt) > 0) return;
             const live = G.en.filter((e) => !e.dead);
@@ -6218,10 +6232,18 @@
           if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
           if (power(e, "armor") && !e.stripped && !perk("pierce")) dmg = Math.max(dmg * 0.34, dmg - 1);
           if (perk("slayer") && ET[e.type].boss) dmg *= 1.5;
-          if (G.mb) dmg *= G.mb.dmg * (G.mb.crit && Math.random() < G.mb.crit ? 5 : 1); // Modifier Shop
+          if (G.mb) dmg *= G.mb.dmg * (G.mb.crit && Math.random() < G.mb.crit ? G.mb.critMul || 5 : 1); // Modifier Shop
           if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
           if (G.wetAmp && e.wetT > 0) dmg *= 1 + G.wetAmp; // Slippery When Wet
           if (G.amp && e.stunT > 0) dmg *= 1 + G.amp; // Freezer Burn: frozen gummies take extra damage from everything
+          if (upSecret("dmg")) {
+            if (e.burnT > 0 && e.slowT > 0) dmg *= 1.3; // Frostburn
+            ignite(e, Math.max(dmg * 0.4, 2 * G.hpMul), 3);
+            if (!power(e, "noslow")) {
+              e.slowT = Math.max(e.slowT || 0, 1.6);
+              e.slowF = Math.min(e.slowT > 1.6 ? e.slowF || 1 : 1, 0.7);
+            }
+          }
           e.hp -= dmg;
           if (perk("exec") && e.hp > 0 && e.hp < e.max * 0.1 && !ET[e.type].boss) e.hp = 0; // Executioner
           e.flash = 0.08;
