@@ -1316,13 +1316,13 @@
         // rate (0.1 = shoot 10% faster), waveCoins (extra coins after each wave),
         // dmg, range (0.1 = 10% more), discount (cheaper gadgets), milk (shorter Milk Flood wait), sell (better sell price)
         const SKILL_PATHS = [
-          { id: "pow", name: "🦸 Superpowers", color: "#ff4f6d", nodes: [
+          { id: "pow", name: "🦸 Powers", color: "#ff4f6d", nodes: [
             { name: "Mega Punch", icon: "👊", cost: 800, desc: "A button that punches the front gummy into next week (bosses lose a fifth of their health). Every 30 seconds", perk: { punch: 1 } },
             { name: "Meteor Call", icon: "☄️", cost: 2500, desc: "A button that drops meteors on every gummy on the map. Every 45 seconds", perk: { meteor: 1 } },
             { name: "Time Freeze", icon: "⏱️", cost: 7000, desc: "A button that freezes every gummy for 4 seconds. Every 60 seconds", perk: { freeze: 1 } },
             { name: "Tornado", icon: "🌪️", cost: 18000, desc: "A button that blows every gummy way back down the path. Every 90 seconds", perk: { tornado: 1 } },
           ] },
-          { id: "rule", name: "🎭 Rule breakers", color: "#ffd740", nodes: [
+          { id: "rule", name: "🎭 Rules", color: "#ffd740", nodes: [
             { name: "Thief Alarm", icon: "🚨", cost: 800, desc: "Gummy Thieves can't steal a single coin from you", perk: { alarm: 1 } },
             { name: "No Regrets", icon: "♻️", cost: 2500, desc: "Selling a gadget gives you ALL your money back", perk: { sell: 0.3 } },
             { name: "Head Start", icon: "🎁", cost: 7000, desc: "Every new game starts with a free random Legendary modifier", perk: { headstart: 1 } },
@@ -1339,6 +1339,30 @@
             { name: "Crit Gadgets", icon: "💥", cost: 2500, desc: "Every gadget you place has a 20% chance to be a CRIT and cost half price", perk: { critbuy: 1 } },
             { name: "Oops, Free", icon: "🙊", cost: 7000, desc: "Every upgrade has a 15% chance to be completely free", perk: { freeup: 1 } },
             { name: "Stage Fright", icon: "😰", cost: 18000, desc: "Bosses are shy and walk 25% slower", perk: { fright: 1 } },
+          ] },
+          { id: "def", name: "🛡️ Defence", color: "#c58bff", nodes: [
+            { name: "Jar Lid", icon: "🫙", cost: 800, desc: "The first 3 gummies that escape each wave eat NOTHING", perk: { lid: 1 } },
+            { name: "Fresh Batch", icon: "🥐", cost: 2500, desc: "Get 2 cookies back after every wave", perk: { restock: 2 } },
+            { name: "Cookie Fortress", icon: "🏰", cost: 7000, desc: "Start every game with 40 more cookies", perk: { startCookies: 40 } },
+            { name: "Iron Jar", icon: "🔒", cost: 18000, desc: "Gummies that escape eat 40% fewer cookies", perk: { ironjar: 1 } },
+          ] },
+          { id: "cmb", name: "🗡️ Combat", color: "#ff9d3d", nodes: [
+            { name: "Boss Slayer", icon: "🗡️", cost: 800, desc: "Gadgets hit bosses 50% harder", perk: { slayer: 1 } },
+            { name: "Armour Piercer", icon: "🔩", cost: 2500, desc: "Armour does nothing. Armoured gummies take full damage", perk: { pierce: 1 } },
+            { name: "Executioner", icon: "🪓", cost: 7000, desc: "Any gummy (not bosses) that drops under 10% health just pops", perk: { exec: 1 } },
+            { name: "Chain Reaction", icon: "💣", cost: 18000, desc: "Every 8th gummy you pop explodes and hurts its friends", perk: { boom: 2 } },
+          ] },
+          { id: "wlt", name: "🏦 Wealth", color: "#2ee6c8", nodes: [
+            { name: "Sale Day", icon: "🏷️", cost: 800, desc: "All gadgets cost 10% less", perk: { discount: 0.1 } },
+            { name: "Bounty Hunter", icon: "🎯", cost: 2500, desc: "Bosses pay 3 times the coins", perk: { bounty: 1 } },
+            { name: "Interest", icon: "📈", cost: 7000, desc: "After every wave you earn 3% interest on your coins (up to $1000)", perk: { interest: 1 } },
+            { name: "Cheap Fusions", icon: "🧬", cost: 18000, desc: "Fusions and Odysseys cost 40% less", perk: { fusecut: 1 } },
+          ] },
+          { id: "gam", name: "🎰 Gambler", color: "#ff7ad9", nodes: [
+            { name: "Lottery Ticket", icon: "🎟️", cost: 800, desc: "Every gummy you pop has a 1 in 200 chance to win a jackpot of coins", perk: { lottery: 1 } },
+            { name: "Half Price Rerolls", icon: "🎲", cost: 2500, desc: "Rerolls in the modifier shop cost half", perk: { cheapreroll: 1 } },
+            { name: "Rare Finds", icon: "💎", cost: 7000, desc: "Modifier shops show way more Epics and Legendaries", perk: { rarefinds: 1 } },
+            { name: "Lucky Wave", icon: "🌠", cost: 18000, desc: "Every wave has a 1 in 4 chance to pay a 5 times bonus", perk: { luckywave: 1 } },
           ] },
         ];
         // the old skill tree was replaced: everything spent on it goes back in the bank, once
@@ -3360,7 +3384,7 @@
         const odysseyOk = (t) =>
           isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
         const canOdyssey = (a, b) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
-        const odysseyPrice = (t) => cheaper(ODYSSEY_COST, t.x, t.y);
+        const odysseyPrice = (t) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));
         // TWEAK ME: ODYSSEY RECIPES (like Plants vs Zombies Fusion!). Every fusion has an element.
         // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
         const ODY_ELEMENT = {
@@ -4719,7 +4743,8 @@
           Math.max(1, ...G.tw.map((t) => st(t).scam || 1)) * // Magnet Scam stacks with the Forge
           (G.mb ? G.mb.coins : 1) *
           (modeKey === "bad" ? BAD_CASH : 1);
-        const fuseCost = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : isBigMicro(t) ? GOD_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
+        const fuseCost = (t, type) => Math.round(fuseCost0(t, type) * (perk("fusecut") ? 0.6 : 1));
+        const fuseCost0 = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : isBigMicro(t) ? GOD_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
         const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
         const upCostBase = (t) =>
           cheaperT(
@@ -4991,7 +5016,7 @@
             twin: badSum("twin"),
             coins: 1 + modSum("coins"),
             walk: (1 + modSum("faster") + badSum("walk")) * Math.max(0.5, 1 - modSum("slower")),
-            boom: modSum("boom"),
+            boom: modSum("boom") + perk("boom"),
             crit: Math.min(0.9, modSum("crit")),
             cookies: modSum("cookies"),
           };
@@ -4999,7 +5024,8 @@
         }
         function modRoll(force) {
           const L = upLvl("luck"),
-            odds = [RARITIES[0].chance - 3 * L, RARITIES[1].chance, RARITIES[2].chance + 2 * L, RARITIES[3].chance + L];
+            R = perk("rarefinds") ? 1 : 0,
+            odds = [RARITIES[0].chance - 3 * L - 12 * R, RARITIES[1].chance, RARITIES[2].chance + 2 * L + 6 * R, RARITIES[3].chance + L + 6 * R];
           let x = Math.random() * 100,
             r = 0;
           while (r < 3 && x >= odds[r]) x -= odds[r++];
@@ -5009,7 +5035,8 @@
         }
         const modScale = () => Math.max(1, G.modDue / MOD_EVERY);
         const modPrice = (i) => Math.round(RARITIES[MODIFIERS[i].r].price * modScale());
-        const rerollPrice = () => (perk("freereroll") ? (G.modShop.rerolls ? Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls - 1)) : 0) : Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls)));
+        const rerollPrice = () => Math.round(rerollPrice0() * (perk("cheapreroll") ? 0.5 : 1));
+        const rerollPrice0 = () => (perk("freereroll") ? (G.modShop.rerolls ? Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls - 1)) : 0) : Math.round(MOD_REROLL * modScale() * Math.pow(2, G.modShop.rerolls)));
         const modDlg = document.createElement("dialog");
         modDlg.id = "modshop";
         modDlg.style.cssText = "border:4px solid #2b211b;border-radius:20px;background:#fff8ea;color:#2b211b;padding:16px;width:min(720px,94vw);max-height:92vh;text-align:center";
@@ -5680,6 +5707,7 @@
           if (modeKey !== "sandbox") ST.played[mapKey] = 1;
           G.hpMul = HARD_HP + Math.max(0, G.wave - 4) * HARD_GROWTH + Math.pow(Math.max(0, G.wave - 20), 2) * LATE_GROWTH + (isSuper() ? Math.max(0, G.wave - 30) * SUPER_GROWTH : 0);
           G.queue = badWave(makeWave(G.wave));
+          G.freeLeaks = 3;
           G.spawnT = 0;
           G.running = true;
           G.fx.push({ k: "big", s: "Wave " + G.wave, life: 1.4, max: 1.4 });
@@ -5701,7 +5729,16 @@
             G.fx.push({ k: "txt", x: t.x, y: t.y - 30, s: "+$" + coins + (s.roundCookies ? " +" + s.roundCookies + " cookies" : ""), life: 1.5, max: 1.5 });
           }
           if (modeKey !== "one" && modeKey !== "sandbox") G.lives += perk("restock");
-          const bonus = 40 + G.wave * 6;
+          const lucky = perk("luckywave") && Math.random() < 0.25;
+          if (lucky) G.fx.push({ k: "big", s: "🌠 LUCKY WAVE! 5x bonus", life: 1.5, max: 1.5 });
+          const bonus = (40 + G.wave * 6) * (lucky ? 5 : 1);
+          if (perk("interest")) {
+            const n = Math.min(1000, Math.round(G.coins * 0.03));
+            if (n > 0) {
+              payAll(n);
+              G.fx.push({ k: "txt", x: W / 2, y: H / 2 + 110, s: "📈 Interest +$" + n, life: 2, max: 2 });
+            }
+          }
           payAll(Math.round(bonus * moneyMult()));
           if (perk("waveCoins")) payAll(perk("waveCoins"));
           G.fx.push({
@@ -6179,12 +6216,14 @@
         const power = (e, name) => !e.fried && ET[e.type][name];
         function hit(e, dmg) {
           if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
-          if (power(e, "armor") && !e.stripped) dmg = Math.max(dmg * 0.34, dmg - 1);
+          if (power(e, "armor") && !e.stripped && !perk("pierce")) dmg = Math.max(dmg * 0.34, dmg - 1);
+          if (perk("slayer") && ET[e.type].boss) dmg *= 1.5;
           if (G.mb) dmg *= G.mb.dmg * (G.mb.crit && Math.random() < G.mb.crit ? 5 : 1); // Modifier Shop
           if (e.toxT > 0) dmg *= e.weak; // poison makes gummies weaker
           if (G.wetAmp && e.wetT > 0) dmg *= 1 + G.wetAmp; // Slippery When Wet
           if (G.amp && e.stunT > 0) dmg *= 1 + G.amp; // Freezer Burn: frozen gummies take extra damage from everything
           e.hp -= dmg;
+          if (perk("exec") && e.hp > 0 && e.hp < e.max * 0.1 && !ET[e.type].boss) e.hp = 0; // Executioner
           e.flash = 0.08;
           if (G.iceLink && e.stunT > 0 && !G.linking) {
             // Shared Frost: frozen gummies share the damage
@@ -6329,7 +6368,12 @@
               v = 60 + Math.random() * 90;
             G.fx.push({ k: "drop", star: true, x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: "#fff6c2", r: 3.5, life: 0.35, max: 0.35 });
           }
-          payAll(T.bounty * moneyMult() * (MAPS[mapKey].coins || 1));
+          payAll(T.bounty * moneyMult() * (MAPS[mapKey].coins || 1) * (T.boss && perk("bounty") ? 3 : 1));
+          if (perk("lottery") && e.type !== "dummy" && Math.random() < 1 / 200) {
+            const n = Math.round((500 + 20 * G.wave) * moneyMult());
+            payAll(n);
+            G.fx.push({ k: "big", s: "🎟️ JACKPOT! +$" + n, life: 1.5, max: 1.5 });
+          }
           if (G.mb && G.mb.drop && e.type !== "dummy" && Math.random() < G.mb.drop) {
             const n = Math.round((100 + 10 * G.wave) * moneyMult());
             payAll(n);
@@ -8102,7 +8146,13 @@
             if (e.d >= PLEN) {
               e.dead = true;
               if (e.sack) G.fx.push({ k: "txt", x: e.x - 60, y: e.y - 30, s: "😭 They got away with $" + e.sack, life: 1.8, max: 1.8 });
-              const lostNow = Math.round((e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_LEAK : T.leak) * (G.mb ? G.mb.leak || 1 : 1));
+              let lostNow = Math.round((e.type === "boss" && G.wave <= 10 ? FIRST_BOSS_LEAK : T.leak) * (G.mb ? G.mb.leak || 1 : 1));
+              if (perk("ironjar")) lostNow = Math.max(1, Math.round(lostNow * 0.6));
+              if (perk("lid") && (G.freeLeaks || 0) > 0 && lostNow > 0) {
+                G.freeLeaks--;
+                lostNow = 0;
+                G.fx.push({ k: "txt", x: e.x - 40, y: e.y - 30, s: "🫙 Jar Lid saved you!", life: 1.2, max: 1.2 });
+              }
               G.lives -= lostNow;
               G.lost = (G.lost || 0) + lostNow;
               G.shake = 0.25;
@@ -16012,9 +16062,9 @@
           $("treebank").textContent = "🏦 $" + Math.floor(ST.bank || 0);
           const rx = 500, ry = 770;
           SKILL_PATHS.forEach((p, pi) => {
-            const x = 125 + pi * 250,
+            const x = (1000 / SKILL_PATHS.length) * (pi + 0.5),
               ys = [630, 465, 300, 135];
-            svgEl("text", { x, y: 24, fill: p.color, "text-anchor": "middle", "font-size": 22, "font-weight": 800 }, svg, p.name);
+            svgEl("text", { x, y: 24, fill: p.color, "text-anchor": "middle", "font-size": SKILL_PATHS.length > 6 ? 17 : 22, "font-weight": 800 }, svg, p.name);
             let px = rx, py = ry;
             p.nodes.forEach((n, i) => {
               const y = ys[i],
@@ -16027,9 +16077,9 @@
             p.nodes.forEach((n, i) => {
               const y = ys[i], state = skillState(p, i);
               const g = svgEl("g", { class: "tnode " + state, tabindex: 0 }, svg);
-              svgEl("circle", { class: "ring", cx: x, cy: y, r: 36, fill: state === "owned" ? p.color : "#1d1840", stroke: state === "locked" ? "#4a4468" : p.color, "stroke-width": treePick && treePick[0] === p && treePick[1] === i ? 7 : 4 }, g);
+              svgEl("circle", { class: "ring", cx: x, cy: y, r: SKILL_PATHS.length > 6 ? 31 : 36, fill: state === "owned" ? p.color : "#1d1840", stroke: state === "locked" ? "#4a4468" : p.color, "stroke-width": treePick && treePick[0] === p && treePick[1] === i ? 7 : 4 }, g);
               svgEl("text", { x, y: y + 11, "text-anchor": "middle", "font-size": 30, opacity: state === "locked" ? 0.35 : 1 }, g, n.icon);
-              svgEl("text", { x, y: y + 56, "text-anchor": "middle", "font-size": 15, fill: state === "owned" ? "#fff" : "#b9b3e6", "font-weight": 700 }, g, state === "owned" ? "✔ " + n.name : "$" + n.cost);
+              svgEl("text", { x, y: y + 56, "text-anchor": "middle", "font-size": SKILL_PATHS.length > 6 ? 13 : 15, fill: state === "owned" ? "#fff" : "#b9b3e6", "font-weight": 700 }, g, state === "owned" ? "✔ " + n.name : "$" + n.cost);
               g.addEventListener("click", () => {
                 treePick = [p, i];
                 drawTree();
