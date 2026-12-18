@@ -814,6 +814,45 @@
             justify-content: center;
             padding: 24px;
           }
+          /* after you ascend: blue and purple, with flames */
+          .msg.main.home.asc {
+            background: linear-gradient(160deg, #06143a, #2b1a7a 55%, #6a1fb0);
+            color: #e9e2ff;
+          }
+          .msg.main.home.asc h2,
+          .msg.main.home.asc .brand,
+          .msg.main.home.asc #mp,
+          .msg.main.home.asc #modeabout,
+          .msg.main.home.asc .bank {
+            color: #f1ebff;
+            text-shadow: 0 0 18px #7a5cff;
+          }
+          .msg.main.home.asc::after {
+            content: "🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥🔥";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -14px;
+            height: 110px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-align: center;
+            font-size: 90px;
+            letter-spacing: -10px;
+            line-height: 1;
+            filter: hue-rotate(195deg) saturate(1.8) drop-shadow(0 0 18px #7a5cff);
+            animation: ascflick 1.1s ease-in-out infinite alternate;
+            pointer-events: none;
+            z-index: 0;
+          }
+          .msg.main.home.asc .card {
+            position: relative;
+            z-index: 1;
+          }
+          @keyframes ascflick {
+            from { transform: translateY(8px) scaleY(0.9); }
+            to { transform: translateY(-6px) scaleY(1.1); }
+          }
           .msg.main.home h2 {
             font-size: clamp(44px, 9vw, 110px);
             margin-bottom: 8px;
@@ -1227,7 +1266,9 @@
         // TWEAK ME: the COOKIE BANK. You win money for clearing wave 30 (and wave 50 in Super mode).
         // Harder maps pay more, harder modes pay more, and winning the same thing again pays less. Sandbox pays nothing.
         const WIN_PAY = { clear: 400, super: 1000 }; // starting prize for each kind of win
-        const MODE_PAY = { easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, bossrush: 2.5, sandbox: 0 }; // harder mode = bigger number
+        const MODE_PAY = { annihilation: 4, impossible: 6, easy: 0.5, normal: 1, hard: 2, one: 2.5, coop: 1.5, super: 3, bossrush: 2.5, sandbox: 0 }; // harder mode = bigger number
+        // ascended players get less money from One Cookie No More
+        const modePay = () => MODE_PAY[modeKey] * (ST.asc && modeKey === "one" ? 0.4 : 1);
         const REPEAT_PAY = 0.5; // each time you repeat the same win, the prize is multiplied by this
         const MIN_PAY = 0.1; // ...but it never drops below this share of the prize
         function mapPay(key) {
@@ -1299,7 +1340,7 @@
         }
         // pay for a win and say how much. Returns the coins won (0 in Sandbox).
         function payWin(kind) {
-          const pay = MODE_PAY[modeKey];
+          const pay = modePay();
           if (!pay || G.pc && NET.role === "guest") return 0;
           const id = modeKey + "|" + mapKey + "|" + kind,
             times = ST.done[id] || 0,
@@ -1833,10 +1874,14 @@
           coop: { name: "🤝 Co-op", about: "Play online with a friend! One of you makes a code, the other types it in. One board, one cookie jar, your own coins each.", coins: 450, cookies: 80, hp: 1.5, speed: 1.05 },
           // TWEAK ME: Boss Rush. Nothing but bosses! Clear wave 20 to win.
           bossrush: { name: "👑 Boss Rush", about: "Nothing but bosses, wave after wave! Lots of coins to start, but every boss that escapes eats a LOT of cookies. Clear wave 20 to win.", coins: 1500, cookies: 100, hp: 1, speed: 1 },
+          // after you ASCEND, Easy and Normal go away and these two take their place
+          annihilation: { name: "💀 Annihilation", about: "Only for ascended players. Brutal, fast, tough gummies and just 20 cookies. Pays a LOT.", coins: 350, cookies: 20, hp: 2.5, speed: 1.25 },
+          impossible: { name: "☠️ Impossible", about: "Only for ascended players. Not meant to be beaten. 10 cookies, monstrous gummies. Pays a fortune.", coins: 300, cookies: 10, hp: 4, speed: 1.4 },
           bad: { name: "😈 Bad Modifiers", about: "FOUR TIMES the cash! But every 5 waves you have to pick a modifier that helps the gummies. The nastier it is, the more it pays.", coins: 1800, cookies: 50, hp: 1, speed: 1 },
           super: { name: "🌟 Super", about: "Tougher gummies, but you unlock tier 5 upgrades!", coins: 450, cookies: 50, hp: 1.6, speed: 1.1 },
         };
         let modeKey = "normal";
+        const modeShown = (k) => (ST.asc ? k !== "easy" && k !== "normal" : k !== "annihilation" && k !== "impossible");
         let coopOn = false; // true while playing online co-op (any game mode can be co-op)
         const leaveCoop = () => { if (coopOn) { coopOn = false; modeKey = "coop"; } };
         let mapKey = "kitchen",
@@ -5001,6 +5046,7 @@
           if (n >= 6) add(kinds[(n + 1) % 4], Math.floor(n / 6), 3.5);
           if (n >= 11) add("hydra", Math.floor((n - 8) / 3), 4);
           if (n >= 16) add("titan", Math.floor((n - 12) / 4), 5);
+          if (ST.asc) add(kinds[(n + 2) % 4], 1 + Math.floor(n / 8), 3.5); // ascended: even more bosses
           if (n % 5 === 0) add("bandit", 1, 2);
           return q;
         }
@@ -5236,7 +5282,7 @@
           }
           return cards;
         }
-        const badPay = (i) => Math.round(BAD_PAY[BADS[i].r] * Math.max(1, G.badDue / BAD_EVERY));
+        const badPay = (i) => Math.round(BAD_PAY[BADS[i].r] * Math.max(1, G.badDue / BAD_EVERY) * (ST.asc ? 2 : 1));
         const badDlg = document.createElement("dialog");
         badDlg.id = "badpick";
         badDlg.style.cssText = "border:4px solid #7a0c0c;border-radius:20px;background:#2a1018;color:#fff;padding:16px;width:min(720px,94vw);max-height:92vh;text-align:center";
@@ -5261,7 +5307,7 @@
               return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;color:#2b211b;display:flex;flex-direction:column;gap:6px"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><b style="color:#1f7a2f">You get $${badPay(i)}</b><button data-bad="${i}" style="border:3px solid #2b211b;border-radius:12px;padding:10px;font:inherit;font-weight:700;color:#fff;background:#c8102e;cursor:pointer">Pick this 😈</button></div>`;
             })
             .join("");
-          badDlg.innerHTML = `<h2 style="margin:0 0 4px">😈 Choose your doom</h2><p style="margin:0 0 12px">You HAVE to pick one. It helps the gummies forever.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0 0"><small>${have ? "So far: " + have : "Nothing bad yet..."}</small></p>`;
+          badDlg.innerHTML = `<h2 style="margin:0 0 4px">😈 Choose your doom</h2><p style="margin:0 0 12px">You HAVE to pick one${(G.badPicks || 1) > 1 ? " (and then another!)" : ""}. It helps the gummies forever.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0 0"><small>${have ? "So far: " + have : "Nothing bad yet..."}</small></p>`;
           badDlg.showModal();
         }
         badDlg.addEventListener("cancel", (e) => e.preventDefault());
@@ -5271,11 +5317,17 @@
           const i = +b.dataset.bad;
           G.coins += badPay(i);
           (G.bads = G.bads || []).push(i);
-          G.badDue = 0;
           G.badCards = null;
           modRecalc();
           badDlg.close();
           G.paused = badWasPaused;
+          if (--G.badPicks > 0) {
+            G.paused = badWasPaused; // one more! every modifier is a bad one now
+            snd(140, 0.6, "sawtooth", 0.08, 0.5);
+            return openBadPick();
+          }
+          G.badDue = 0;
+          G.badPicks = 0;
           snd(140, 0.6, "sawtooth", 0.08, 0.5);
           if (G.auto && !G.running && !G.modDue) G.autoT = 1.2;
           autosave();
@@ -5297,7 +5349,7 @@
         const POT_GROW = 100; // wave 41 adds 100, wave 42 adds 200, wave 43 adds 300...
         const CHECKPOINTS = { 20: 200, 30: 300, 50: 800 }; // bank money for beating these waves. This is safe, you keep it even if you lose.
         function potWave() {
-          const pay = MODE_PAY[modeKey];
+          const pay = modePay();
           if (!pay || G.pc || NET.role === "guest") return;
           G.safe = G.safe || {};
           if (CHECKPOINTS[G.wave] && !G.safe[G.wave]) {
@@ -5400,12 +5452,12 @@
               return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${done ? "#e3a300" : "#2b211b"};border-radius:14px;padding:8px;margin-top:8px;background:${done ? "#fff3b0" : "#fff"}"><span style="font-size:1.8em">${u.icon}</span><span style="flex:1"><b>${u.name}</b> <small>level ${l}/10</small><br><span style="letter-spacing:2px;color:#2e9e5b">${"■".repeat(l)}<span style="color:#cfc6b8">${"■".repeat(10 - l)}</span></span><br><small>${text}</small></span><button data-up="${k}" style="${btn};opacity:${can ? 1 : 0.5}" ${can ? "" : "disabled"}>${label}</button></div>`;
             })
             .join("");
-          upDlg.innerHTML = `<h2 style="margin:0 0 4px">💪 Upgrades</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank. Upgrades last forever, in every game.</p>${rows}<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${ST.turbo ? "#e3a300" : "#2b211b"};border-radius:14px;padding:8px;margin-top:8px;background:${ST.turbo ? "#fff3b0" : "#fff"}"><span style="font-size:1.8em">⏩</span><span style="flex:1"><b>${TURBO}x speed</b><br><small>Adds ${TURBO}x to the speed button</small></span><button data-turbo style="${btn};opacity:${!ST.turbo && bank >= TURBO_COST ? 1 : 0.5}" ${!ST.turbo && bank >= TURBO_COST ? "" : "disabled"}>${ST.turbo ? "UNLOCKED 👑" : upArm === "turbo" ? "Sure? $" + TURBO_COST : "🔒 $" + TURBO_COST}</button></div>${ST.asc ? "" : ascendBox(btn)}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
+          upDlg.innerHTML = `<h2 style="margin:0 0 4px">💪 Upgrades</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank. Upgrades last forever, in every game.</p>${rows}<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${ST.turbo ? "#e3a300" : "#2b211b"};border-radius:14px;padding:8px;margin-top:8px;background:${ST.turbo ? "#fff3b0" : "#fff"}"><span style="font-size:1.8em">⏩</span><span style="flex:1"><b>${TURBO}x speed</b><br><small>Adds ${TURBO}x to the speed button</small></span><button data-turbo style="${btn};opacity:${!ST.turbo && bank >= TURBO_COST ? 1 : 0.5}" ${!ST.turbo && bank >= TURBO_COST ? "" : "disabled"}>${ST.turbo ? "UNLOCKED 👑" : upArm === "turbo" ? "Sure? $" + TURBO_COST : "🔒 $" + TURBO_COST}</button></div>${ascendBox(btn)}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
         }
         function ascendBox(btn) {
           const ok = canAscend(),
             all = maxedUps() === Object.keys(UPGRADES).length && treeNodes() === treeTotal;
-          return `<div style="text-align:left;border:3px solid #ff7a1f;border-radius:14px;padding:8px;margin-top:12px;background:#fff1e0"><b>🔥 ASCEND</b> <small>Reset your upgrades and skill tree to zero. In return: <b>+50% damage</b> and <b>2x bank money</b> forever, and the 🔥 Forge opens. Win games to find materials!<br>Needs: all 5 upgrades with their secret (${maxedUps()}/${Object.keys(UPGRADES).length}), the whole skill tree (${treeNodes()}/${treeTotal}) and $${ASCEND_COST}.</small><br><button data-ascend style="${btn};background:#ff7a1f;margin-top:6px;opacity:${ok ? 1 : 0.5}" ${ok ? "" : "disabled"}>${upArm === "ascend" ? "Sure? Everything resets!" : "🔥 Ascend $" + ASCEND_COST}</button></div>`;
+          return `<div style="text-align:left;border:3px solid #ff7a1f;border-radius:14px;padding:8px;margin-top:12px;background:#fff1e0"><b>🔥 ASCEND${ST.asc ? " AGAIN (you have ascended " + ST.asc + " time" + (ST.asc > 1 ? "s" : "") + ")" : ""}</b> <small>Reset your upgrades and skill tree to zero. In return: <b>+50% damage</b> and <b>+1x bank money</b> forever ${ST.asc ? "on top of what you have" : ", the 🔥 Forge opens, and the game gets MENACING. Win games to find materials"}!<br>Needs: all 5 upgrades with their secret (${maxedUps()}/${Object.keys(UPGRADES).length}), the whole skill tree (${treeNodes()}/${treeTotal}) and $${ascendCost()}.</small><br><button data-ascend style="${btn};background:#ff7a1f;margin-top:6px;opacity:${ok ? 1 : 0.5}" ${ok ? "" : "disabled"}>${upArm === "ascend" ? "Sure? Everything resets!" : "🔥 Ascend $" + ascendCost()}</button></div>`;
         }
         upDlg.addEventListener("click", (e) => {
           const b = e.target.closest("button");
@@ -5418,8 +5470,8 @@
               return drawUps();
             }
             upArm = null;
-            ST.bank -= ASCEND_COST;
-            ST.asc = 1;
+            ST.bank -= ascendCost();
+            ST.asc = (ST.asc || 0) + 1;
             ST.up = {};
             ST.skills = {};
             saveStats();
@@ -5650,7 +5702,8 @@
         const maxedUps = () => Object.keys(UPGRADES).filter((k) => upSecret(k)).length;
         const treeNodes = () => SKILL_PATHS.reduce((n, p) => n + p.nodes.filter((_, i) => ST.skills[p.id + i]).length, 0);
         const treeTotal = SKILL_PATHS.reduce((n, p) => n + p.nodes.length, 0);
-        const canAscend = () => !ST.asc && maxedUps() === Object.keys(UPGRADES).length && treeNodes() === treeTotal && (ST.bank || 0) >= ASCEND_COST;
+        const ascendCost = () => ASCEND_COST * ((ST.asc || 0) + 1); // every time you ascend it costs more
+        const canAscend = () => maxedUps() === Object.keys(UPGRADES).length && treeNodes() === treeTotal && (ST.bank || 0) >= ascendCost();
         const forgeDlg = document.createElement("dialog");
         forgeDlg.id = "forge";
         forgeDlg.style.cssText = "border:4px solid #5a1d05;border-radius:20px;background:#1d1210;color:#fff;padding:16px;width:min(640px,94vw);max-height:92vh;overflow:auto;text-align:center";
@@ -5673,7 +5726,7 @@
             return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${have ? "#ffd23f" : "#6b4a3a"};border-radius:14px;padding:8px;margin-top:8px;background:${have ? "#4a3a12" : "#2a1b17"}"><span style="font-size:1.8em">${f.icon}</span><span style="flex:1"><b>${f.name}</b><br><small>${f.desc}</small></span><button data-forge="${f.id}" style="${btn};opacity:${can || have ? 1 : 0.5}" ${can ? "" : "disabled"}>${have ? "FORGED ✔" : "$" + f.cost + "<br>" + matStr(f.mats)}</button></div>`;
           }).join("");
           const eq = CRYSTALS.find((c) => c.id === ST.equip);
-          forgeDlg.innerHTML = `<h2 style="margin:0 0 4px">🔥 The Forge</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank · ascended: +50% damage and 2x bank money</p><p style="margin:8px 0">${mats}</p><p style="margin:0 0 4px"><small>Win games to find materials. 🔒 The <b>Iron Immobilizer</b> tower is in the gadget shop: $5000 + ${matStr(TT.immobilizer.mats)} each.</small></p><h3 style="margin:12px 0 0">💎 Crystals <small>(${CRYSTAL_GEMS} gems each, equip only one: ${eq ? eq.name : "none yet"})</small></h3>${crystals}<h3 style="margin:14px 0 0">🔨 Forge</h3>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
+          forgeDlg.innerHTML = `<h2 style="margin:0 0 4px">🔥 The Forge</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank · ascended ${ST.asc} time${ST.asc > 1 ? "s" : ""}: +${50 * ST.asc}% damage and ${ascMul()}x bank money</p><p style="margin:8px 0">${mats}</p><p style="margin:0 0 4px"><small>Win games to find materials. 🔒 The <b>Iron Immobilizer</b> tower is in the gadget shop: $5000 + ${matStr(TT.immobilizer.mats)} each.</small></p><h3 style="margin:12px 0 0">💎 Crystals <small>(${CRYSTAL_GEMS} gems each, equip only one: ${eq ? eq.name : "none yet"})</small></h3>${crystals}<h3 style="margin:14px 0 0">🔨 Forge</h3>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
         }
         forgeDlg.addEventListener("click", (e) => {
           const b = e.target.closest("button");
@@ -5712,11 +5765,11 @@
           forgeDlg.showModal();
           forgeDlg.scrollTop = 0;
         });
-        // once you have ascended the Forge replaces the Upgrades menu and the Skill tree
+        // once you have ascended the Forge opens up, and the Upgrades menu and Skill tree stay so you can climb again
         function forgeUi() {
           $("hforge").hidden = !ST.asc;
-          $("hups").hidden = !!ST.asc;
-          $("htree").hidden = !!ST.asc;
+          $("msg").classList.toggle("asc", !!ST.asc); // blue and purple with flames
+          MODES.one.about = ST.asc ? "Just ONE cookie, and nothing can make more! (Ascended: pays less money.)" : "Just ONE cookie, and nothing can make more!";
         }
         forgeUi();
         const SAVE_KEY = "cookie-crusade-save";
@@ -5879,10 +5932,11 @@
           }
           const first = type === "boss" && G.wave <= 10;
           const T = ET[type],
-            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * rushEase() * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp * (G.mb ? G.mb.hp || 1 : 1);
+            hp = type === "dummy" ? T.hp : T.hp * G.hpMul * (first ? FIRST_BOSS_HP : 1) * rushEase() * (MAPS[mapKey].hp || 1) * MODES[modeKey].hp * (G.mb ? G.mb.hp || 1 : 1) * (modeKey === "bossrush" && ST.asc && T.boss ? 2.2 : 1);
           const [x, y] = posAt(d);
           return {
             id: G.nid++,
+            big: modeKey === "bossrush" && ST.asc && T.boss ? 1.4 : 0, // ascended Boss Rush: giant bosses
             type,
             hp,
             max: hp,
@@ -6001,9 +6055,12 @@
         }
         function endWave() {
           G.running = false;
-          if (G.wave % MOD_EVERY === 0) G.modDue = G.wave;
+          if (G.wave % MOD_EVERY === 0 && !(modeKey === "bad" && ST.asc)) G.modDue = G.wave;
           potWave();
-          if (modeKey === "bad" && G.wave % BAD_EVERY === 0) G.badDue = G.wave;
+          if (modeKey === "bad" && G.wave % BAD_EVERY === 0) {
+            G.badDue = G.wave;
+            G.badPicks = ST.asc && G.wave % MOD_EVERY === 0 ? 2 : 1; // ascended: the good shop turns into a second bad pick
+          }
           if (G.mb && G.mb.cookies && modeKey !== "one") G.lives += G.mb.cookies;
           for (const t of G.tw) t.stolen = 0; // any gadget a bandit ran off with comes home
           for (const t of G.tw) {
@@ -6193,8 +6250,15 @@
           const box = $("modes");
           drawLeaderboard();
           box.innerHTML = "";
+          if (!modeShown(modeKey)) {
+            modeKey = "hard";
+            reset();
+            G.paused = true;
+            lastKey = "";
+          }
           $("modeabout").textContent = MODES[modeKey].about + starNote();
           for (const [key, m] of Object.entries(MODES)) {
+            if (!modeShown(key)) continue;
             const b = document.createElement("button");
             b.type = "button";
             b.dataset.mode = key;
@@ -12718,6 +12782,7 @@
             b = Math.sin(G.t * 9 + e.id) * 0.09;
           cx.save();
           cx.translate(e.x, e.y);
+          if (e.big) cx.scale(e.big, e.big);
           cx.fillStyle = "rgba(0,0,0,.18)";
           cx.beginPath();
           cx.ellipse(0, r * 0.85, r, r * 0.32, 0, 0, 7);
@@ -16484,7 +16549,7 @@
           audioInit();
           if (coopOn || modeKey === "coop") {
             leaveCoop();
-            modeKey = "normal";
+            modeKey = ST.asc ? "hard" : "normal";
             reset();
             G.paused = true;
           }
