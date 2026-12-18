@@ -1385,30 +1385,60 @@
         const MATS = [
           { id: "iron", icon: "⚪", name: "Iron", w: 4000 },
           { id: "copper", icon: "🟤", name: "Copper", w: 2500 },
+          { id: "quartz", icon: "🤍", name: "Quartz", w: 600 },
+          { id: "obsidian", icon: "⚫", name: "Obsidian", w: 500 },
           { id: "ruby", icon: "🔴", name: "Ruby", w: 700 },
           { id: "sapphire", icon: "🔵", name: "Sapphire", w: 700 },
           { id: "emerald", icon: "🟢", name: "Emerald", w: 700 },
           { id: "amethyst", icon: "💜", name: "Amethyst", w: 500 },
           { id: "topaz", icon: "🟠", name: "Topaz", w: 400 },
           { id: "diamond", icon: "💎", name: "Diamond", w: 300 },
+          { id: "opal", icon: "🌈", name: "Opal", w: 200 },
+          { id: "moonstone", icon: "🌙", name: "Moonstone", w: 120 },
+          { id: "sunstone", icon: "🌞", name: "Sunstone", w: 40 },
           { id: "void", icon: "🌌", name: "Void Shard", w: 60 },
           { id: "star", icon: "⭐", name: "Star Core", w: 2 }, // about 1 win in 5,000
         ];
+        // TWEAK ME: CRYSTALS. You craft one from 3 of the same gem (plus bank money). You can only EQUIP one at a time.
+        const CRYSTAL_GEMS = 3; // how many gems it takes to craft a crystal
+        const CRYSTALS = [
+          { id: "quartz", name: "Quartz Clock Crystal", cost: 15000, desc: "Gadgets shoot 40% faster" },
+          { id: "ruby", name: "Ruby Crystal", cost: 20000, desc: "Every hit sets gummies on fire (hot!). Burning gummies take 30% extra damage from everything" },
+          { id: "sapphire", name: "Sapphire Crystal", cost: 20000, desc: "Every hit chills gummies hard, and chilled gummies take 25% extra damage. 10% of hits freeze a gummy solid for 1.5 seconds" },
+          { id: "emerald", name: "Emerald Crystal", cost: 20000, desc: "Every hit makes gummies badly sick and it spreads fast. Sick gummies take 25% extra damage" },
+          { id: "obsidian", name: "Obsidian Crystal", cost: 20000, desc: "Gadgets hit 60% harder, and bosses take another 25% on top" },
+          { id: "amethyst", name: "Amethyst Crystal", cost: 25000, desc: "+30% crit chance, and crits hit 12 times harder" },
+          { id: "topaz", name: "Topaz Crystal", cost: 25000, desc: "You earn DOUBLE coins in every game" },
+          { id: "diamond", name: "Diamond Crystal", cost: 40000, desc: "Start every game with 80 more cookies, get 5 back after every wave, and the first 3 gummies each wave that escape eat nothing", perk: { startCookies: 80, restock: 5, lid: 1 } },
+          { id: "opal", name: "Opal Crystal", cost: 40000, desc: "Gadgets hit 25% harder, shoot 25% faster, AND you earn 25% more coins" },
+          { id: "moonstone", name: "Moonstone Crystal", cost: 60000, desc: "Every 20 seconds, moonlight slows EVERY gummy on the map to a crawl for 5 seconds" },
+          { id: "sunstone", name: "Sunstone Crystal", cost: 80000, desc: "Every 15 seconds a solar flare burns EVERY gummy on the map for 15% of its health (bosses 4%)" },
+        ];
         // TWEAK ME: what you can forge. cost = bank money, mats = materials it uses up. You can only forge each once.
         const FORGE = [
-          { id: "ironfists", icon: "👊", name: "Iron Fists", cost: 3000, mats: { iron: 5 }, desc: "All gadgets hit 25% harder" },
-          { id: "copperwire", icon: "🔌", name: "Copper Wiring", cost: 3000, mats: { copper: 5 }, desc: "All gadgets shoot 25% faster" },
-          { id: "prospector", icon: "⛏️", name: "Prospector", cost: 5000, mats: { iron: 3, copper: 3 }, desc: "PASSIVE: every win has a 25% chance to give you a second material" },
-          { id: "luckyminer", icon: "🍀", name: "Lucky Miner", cost: 10000, mats: { copper: 5, ruby: 1 }, desc: "PASSIVE: crystals and rarer turn up twice as often in your wins" },
-          { id: "ruby", icon: "🔴", name: "Ruby Heart", cost: 20000, mats: { ruby: 3 }, desc: "Every hit sets the gummy on fire" },
-          { id: "sapphire", icon: "🔵", name: "Sapphire Chill", cost: 20000, mats: { sapphire: 3 }, desc: "Every hit chills the gummy" },
-          { id: "emerald", icon: "🟢", name: "Emerald Venom", cost: 20000, mats: { emerald: 3 }, desc: "Every hit makes the gummy sick, and it spreads to its friends" },
-          { id: "amethyst", icon: "💜", name: "Amethyst Fortune", cost: 25000, mats: { amethyst: 3 }, desc: "+20% crit chance, and crits hit 10 times harder" },
-          { id: "topaz", icon: "🟠", name: "Topaz Treasury", cost: 25000, mats: { topaz: 2 }, desc: "You earn 50% more coins in every game" },
-          { id: "diamond", icon: "💎", name: "Diamond Jar", cost: 30000, mats: { diamond: 2 }, desc: "Start every game with 50 more cookies and get 3 back after every wave", perk: { startCookies: 50, restock: 3 } },
-          { id: "void", icon: "🌌", name: "Event Horizon", cost: 100000, mats: { void: 1 }, desc: "Every 15 seconds a black hole swallows the 6 gummies closest to the jar (bosses lose a tenth of their health)" },
-          { id: "star", icon: "⭐", name: "STAR FORGED", cost: 1000000, mats: { star: 1 }, desc: "Gadgets hit 3 times as hard and shoot twice as fast, and you earn twice the coins. FOREVER" },
+          { id: "ironfists", icon: "👊", name: "Iron Fists", cost: 3000, mats: { iron: 5 }, desc: "All gadgets hit 60% harder" },
+          { id: "copperwire", icon: "🔌", name: "Copper Wiring", cost: 3000, mats: { copper: 5 }, desc: "All gadgets shoot 60% faster" },
+          { id: "coppercoins", icon: "🪙", name: "Copper Coins", cost: 8000, mats: { copper: 8 }, desc: "Start every game with 2000 more coins", perk: { startCoins: 2000 } },
+          { id: "steeljar", icon: "🫙", name: "Steel Jar", cost: 8000, mats: { iron: 6, copper: 3 }, desc: "Start every game with 60 more cookies and get 3 back after every wave", perk: { startCookies: 60, restock: 3 } },
+          { id: "prospector", icon: "⛏️", name: "Prospector", cost: 5000, mats: { iron: 3, copper: 3 }, desc: "PASSIVE: every win has a 40% chance to give you a second material" },
+          { id: "luckyminer", icon: "🍀", name: "Lucky Miner", cost: 10000, mats: { copper: 5, quartz: 1 }, desc: "PASSIVE: everything better than copper turns up 3 times as often in your wins" },
+          { id: "smelter", icon: "🏭", name: "Smelter", cost: 15000, mats: { iron: 10, copper: 10 }, desc: "PASSIVE: get $150 extra after every wave", perk: { waveCoins: 150 } },
+          { id: "blades", icon: "⚔️", name: "Forged Blades", cost: 30000, mats: { iron: 15, copper: 8, obsidian: 1 }, desc: "All gadgets reach 40% further and hit bosses 50% harder", perk: { range: 0.4, slayer: 1 } },
+          { id: "bossbane", icon: "👹", name: "Boss Bane", cost: 40000, mats: { obsidian: 3, iron: 10 }, desc: "Bosses take DOUBLE damage and walk 25% slower", perk: { fright: 1 } },
+          { id: "gravity", icon: "🧲", name: "Gravity Well", cost: 50000, mats: { moonstone: 1, iron: 10 }, desc: "Every gummy on the map walks 20% slower, always" },
+          { id: "anvil", icon: "⏳", name: "Time Anvil", cost: 120000, mats: { void: 1, moonstone: 1 }, desc: "Every 20 seconds TIME STOPS: every gummy freezes for 3 seconds (bosses for 1)" },
+          { id: "void", icon: "🌌", name: "Event Horizon", cost: 100000, mats: { void: 1 }, desc: "Every 10 seconds a black hole swallows the 10 gummies closest to the jar (bosses lose a tenth of their health)" },
+          { id: "star", icon: "⭐", name: "STAR FORGED", cost: 1000000, mats: { star: 1 }, desc: "Gadgets hit 6 times as hard and shoot 3 times as fast, and you earn 3 times the coins. FOREVER" },
         ];
+        // crystals used to be plain forge items: anyone who already forged one keeps it, as a crystal
+        ST.crystals = ST.crystals || {};
+        ST.equip = ST.equip || "";
+        for (const id of ["ruby", "sapphire", "emerald", "amethyst", "topaz", "diamond"])
+          if (ST.forge && ST.forge[id]) {
+            ST.crystals[id] = 1;
+            delete ST.forge[id];
+            ST.equip = ST.equip || id;
+          }
         ST.mats = ST.mats || {};
         ST.forge = ST.forge || {};
         const fg = (id) => !!ST.forge[id];
@@ -1416,7 +1446,7 @@
         const matStr = (m) => Object.entries(m).map(([k, n]) => MATS.find((x) => x.id === k).icon + n).join(" ");
         const hasMats = (m) => Object.entries(m).every(([k, n]) => (ST.mats[k] || 0) >= n);
         function rollMat() {
-          const boost = fg("luckyminer") ? 2 : 1,
+          const boost = fg("luckyminer") ? 3 : 1,
             w = MATS.map((m, i) => m.w * (i >= 2 ? boost : 1)),
             total = w.reduce((a, b) => a + b, 0);
           let x = Math.random() * total,
@@ -1428,7 +1458,7 @@
         function grantMat() {
           if (!ST.asc) return "";
           const got = [rollMat()];
-          if (fg("prospector") && Math.random() < 0.25) got.push(rollMat());
+          if (fg("prospector") && Math.random() < 0.4) got.push(rollMat());
           for (const m of got) ST.mats[m.id] = (ST.mats[m.id] || 0) + 1;
           saveStats();
           const rare = got.find((m) => m.id === "star" || m.id === "void");
@@ -1439,7 +1469,7 @@
         const perk = (k) => PERKS[k] || 0;
         function rebuildPerks() {
           PERKS = {};
-          for (const f of FORGE) if (f.perk && fg(f.id)) for (const [k, v] of Object.entries(f.perk)) PERKS[k] = (PERKS[k] || 0) + v;
+          for (const f of [...FORGE, ...CRYSTALS]) if (f.perk && (fg(f.id) || ST.equip === f.id)) for (const [k, v] of Object.entries(f.perk)) PERKS[k] = (PERKS[k] || 0) + v;
           for (const p of SKILL_PATHS)
             p.nodes.forEach((n, i) => {
               if (ST.skills[p.id + i]) for (const [k, v] of Object.entries(n.perk)) PERKS[k] = (PERKS[k] || 0) + v;
@@ -2484,9 +2514,9 @@
           name: "Iron Immobilizer",
           cost: 5000,
           mats: { iron: 2, copper: 1 },
-          range: 150,
+          range: 200,
           rate: 4,
-          dmg: 3,
+          dmg: 10,
           orb: "#8a8f98",
           desc: "Super slow, but locks gummies in place. Stuns bosses too (not Omega)",
           up: ["Wider cage", "Longer lock", "Deep lock"],
@@ -5325,17 +5355,27 @@
           mb.coins *= 1 + 0.1 * upLvl("coins") + (upSecret("coins") ? 0.5 : 0);
           mb.critMul = upSecret("luck") ? 10 : 5;
           if (ST.asc) mb.dmg *= 1 + 0.5 * ST.asc; // ascended: +50% damage
-          if (fg("ironfists")) mb.dmg *= 1.25;
-          if (fg("copperwire")) mb.speed *= 1.25;
-          if (fg("topaz")) mb.coins *= 1.5;
-          if (fg("amethyst")) {
-            mb.crit = Math.min(0.9, (mb.crit || 0) + 0.2);
-            mb.critMul = 10;
-          }
+          if (fg("ironfists")) mb.dmg *= 1.6;
+          if (fg("copperwire")) mb.speed *= 1.6;
+          if (fg("gravity")) mb.walk *= 0.8;
           if (fg("star")) {
-            mb.dmg *= 3;
-            mb.speed *= 2;
-            mb.coins *= 2;
+            mb.dmg *= 6;
+            mb.speed *= 3;
+            mb.coins *= 3;
+          }
+          // the crystal you have equipped (only one at a time)
+          const eq = ST.equip;
+          if (eq === "quartz") mb.speed *= 1.4;
+          if (eq === "obsidian") mb.dmg *= 1.6;
+          if (eq === "topaz") mb.coins *= 2;
+          if (eq === "opal") {
+            mb.dmg *= 1.25;
+            mb.speed *= 1.25;
+            mb.coins *= 1.25;
+          }
+          if (eq === "amethyst") {
+            mb.crit = Math.min(0.9, (mb.crit || 0) + 0.3);
+            mb.critMul = Math.max(mb.critMul, 12);
           }
           mb.range *= (1 + 0.05 * upLvl("range")) * (upSecret("range") ? 10 : 1);
           mb.crit = Math.min(0.9, (mb.crit || 0) + 0.02 * upLvl("luck"));
@@ -5531,10 +5571,32 @@
             for (const e of G.en) if (!e.dead) e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? 1.2 : 2.5);
             snd(300, 0.8, "sine", 0.1, 0.3);
           }
-          if (fg("void") && (G.vhcd = (G.vhcd ?? 8) - dt) <= 0 && G.en.some((e) => !e.dead)) {
-            G.vhcd = 15;
+          if (fg("anvil") && (G.anvcd = (G.anvcd ?? 10) - dt) <= 0 && G.en.some((e) => !e.dead)) {
+            G.anvcd = 20;
+            G.fx.push({ k: "big", s: "⏳ TIME ANVIL!", life: 1.2, max: 1.2 });
+            G.fx.push({ k: "ring", x: W / 2, y: H / 2, r: 900, c: "190,230,255", life: 1, max: 1 });
+            for (const e of G.en) if (!e.dead) e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? 1 : 3);
+            snd(300, 0.8, "sine", 0.1, 0.3);
+          }
+          if (ST.equip === "moonstone" && (G.moocd = (G.moocd ?? 8) - dt) <= 0 && G.en.some((e) => !e.dead)) {
+            G.moocd = 20;
+            G.fx.push({ k: "big", s: "🌙 MOONLIGHT!", life: 1.2, max: 1.2 });
+            G.fx.push({ k: "ring", x: W / 2, y: H / 2, r: 900, c: "200,200,255", life: 1, max: 1 });
+            for (const e of G.en) if (!e.dead && !power(e, "noslow")) { e.slowT = 5; e.slowF = 0.25; }
+            snd(500, 0.8, "sine", 0.08, 0.5);
+          }
+          if (ST.equip === "sunstone" && (G.suncd = (G.suncd ?? 6) - dt) <= 0 && G.en.some((e) => !e.dead)) {
+            G.suncd = 15;
+            G.fx.push({ k: "big", s: "🌞 SOLAR FLARE!", life: 1.2, max: 1.2 });
+            G.fx.push({ k: "ring", x: W / 2, y: H / 2, r: 900, c: "255,200,60", life: 1, max: 1 });
+            for (const e of [...G.en]) if (!e.dead) hit(e, e.max * (ET[e.type].boss ? 0.04 : 0.15));
+            G.shake = Math.max(G.shake, 0.4);
+            snd(120, 0.8, "sawtooth", 0.1, 0.4);
+          }
+          if (fg("void") && (G.vhcd = (G.vhcd ?? 6) - dt) <= 0 && G.en.some((e) => !e.dead)) {
+            G.vhcd = 10;
             G.fx.push({ k: "big", s: "🌌 EVENT HORIZON!", life: 1.2, max: 1.2 });
-            for (const e of G.en.filter((o) => !o.dead).sort((a, b) => b.d - a.d).slice(0, 6)) {
+            for (const e of G.en.filter((o) => !o.dead).sort((a, b) => b.d - a.d).slice(0, 10)) {
               G.fx.push({ k: "flash", x: e.x, y: e.y, r: 70, c: "#6a2bd6", life: 0.5, max: 0.5 });
               hit(e, ET[e.type].boss ? e.max * 0.1 : e.max * 1000);
             }
@@ -5597,28 +5659,53 @@
           const bank = Math.floor(ST.bank || 0),
             btn = "border:3px solid #2b211b;border-radius:12px;padding:8px 10px;font:inherit;font-weight:700;color:#2b211b;background:#ff9d3d;cursor:pointer;min-width:120px";
           const mats = MATS.map((m) => `<span style="display:inline-block;margin:3px;padding:4px 8px;border-radius:10px;background:#3a2a24;opacity:${ST.mats[m.id] ? 1 : 0.45}">${m.icon} ${m.name} <b>${ST.mats[m.id] || 0}</b></span>`).join("");
+          const crystals = CRYSTALS.map((c) => {
+            const m = MATS.find((x) => x.id === c.id),
+              have = !!ST.crystals[c.id],
+              on = ST.equip === c.id,
+              can = !have && bank >= c.cost && (ST.mats[c.id] || 0) >= CRYSTAL_GEMS;
+            const label = on ? "EQUIPPED ✔" : have ? "Equip" : "Craft<br>$" + c.cost + "<br>" + m.icon + CRYSTAL_GEMS;
+            return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${on ? "#5fe36a" : have ? "#ffd23f" : "#6b4a3a"};border-radius:14px;padding:8px;margin-top:8px;background:${on ? "#173a1f" : have ? "#4a3a12" : "#2a1b17"}"><span style="font-size:1.8em">${m.icon}</span><span style="flex:1"><b>${c.name}</b><br><small>${c.desc}</small></span><button ${have ? "data-equip" : "data-craft"}="${c.id}" style="${btn};opacity:${can || (have && !on) ? 1 : 0.5}" ${can || (have && !on) ? "" : "disabled"}>${label}</button></div>`;
+          }).join("");
           const rows = FORGE.map((f) => {
             const have = fg(f.id),
               can = !have && bank >= f.cost && hasMats(f.mats);
             return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${have ? "#ffd23f" : "#6b4a3a"};border-radius:14px;padding:8px;margin-top:8px;background:${have ? "#4a3a12" : "#2a1b17"}"><span style="font-size:1.8em">${f.icon}</span><span style="flex:1"><b>${f.name}</b><br><small>${f.desc}</small></span><button data-forge="${f.id}" style="${btn};opacity:${can || have ? 1 : 0.5}" ${can ? "" : "disabled"}>${have ? "FORGED ✔" : "$" + f.cost + "<br>" + matStr(f.mats)}</button></div>`;
           }).join("");
-          forgeDlg.innerHTML = `<h2 style="margin:0 0 4px">🔥 The Forge</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank · ascended: +50% damage and 2x bank money</p><p style="margin:8px 0">${mats}</p><p style="margin:0 0 4px"><small>Win games to find materials. 🔒 The <b>Iron Immobilizer</b> tower is in the gadget shop: $5000 + ${matStr(TT.immobilizer.mats)} each.</small></p>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
+          const eq = CRYSTALS.find((c) => c.id === ST.equip);
+          forgeDlg.innerHTML = `<h2 style="margin:0 0 4px">🔥 The Forge</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank · ascended: +50% damage and 2x bank money</p><p style="margin:8px 0">${mats}</p><p style="margin:0 0 4px"><small>Win games to find materials. 🔒 The <b>Iron Immobilizer</b> tower is in the gadget shop: $5000 + ${matStr(TT.immobilizer.mats)} each.</small></p><h3 style="margin:12px 0 0">💎 Crystals <small>(${CRYSTAL_GEMS} gems each, equip only one: ${eq ? eq.name : "none yet"})</small></h3>${crystals}<h3 style="margin:14px 0 0">🔨 Forge</h3>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
         }
         forgeDlg.addEventListener("click", (e) => {
           const b = e.target.closest("button");
           if (!b || b.disabled) return;
           if (b.dataset.close !== undefined) return forgeDlg.close();
-          const f = FORGE.find((x) => x.id === b.dataset.forge);
-          if (!f || fg(f.id) || (ST.bank || 0) < f.cost || !hasMats(f.mats)) return;
-          ST.bank -= f.cost;
-          for (const [k, n] of Object.entries(f.mats)) ST.mats[k] -= n;
-          ST.forge[f.id] = 1;
+          const keep = forgeDlg.scrollTop;
+          if (b.dataset.craft !== undefined) {
+            const c = CRYSTALS.find((x) => x.id === b.dataset.craft);
+            if (!c || ST.crystals[c.id] || (ST.bank || 0) < c.cost || (ST.mats[c.id] || 0) < CRYSTAL_GEMS) return;
+            ST.bank -= c.cost;
+            ST.mats[c.id] -= CRYSTAL_GEMS;
+            ST.crystals[c.id] = 1;
+            if (!ST.equip) ST.equip = c.id;
+            snd(990, 0.5, "triangle", 0.09, 2);
+          } else if (b.dataset.equip !== undefined) {
+            if (!ST.crystals[b.dataset.equip]) return;
+            ST.equip = b.dataset.equip;
+            snd(660, 0.2, "triangle", 0.07, 1.5);
+          } else {
+            const f = FORGE.find((x) => x.id === b.dataset.forge);
+            if (!f || fg(f.id) || (ST.bank || 0) < f.cost || !hasMats(f.mats)) return;
+            ST.bank -= f.cost;
+            for (const [k, n] of Object.entries(f.mats)) ST.mats[k] -= n;
+            ST.forge[f.id] = 1;
+            snd(220, 0.6, "sawtooth", 0.1, 3);
+          }
           saveStats();
           rebuildPerks();
-          modRecalc();
+          reset(); // so the new power is in place right away
           $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank);
-          snd(220, 0.6, "sawtooth", 0.1, 3);
           drawForge();
+          forgeDlg.scrollTop = keep;
         });
         $("hforge").addEventListener("click", () => {
           drawForge();
@@ -5773,9 +5860,9 @@
           if (!list.length) return;
           t.cd = s.rate;
           t.flash = 0.3;
-          const hold = 2.5 + (t.path === "power" ? 0.8 : 0.3) * t.lvl;
+          const hold = 3.5 + (t.path === "power" ? 1 : 0.4) * t.lvl;
           for (const e of list) {
-            e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? hold * 0.8 : hold);
+            e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? hold * 0.9 : hold);
             G.fx.push({ k: "zap", c: "#c9ced6", x1: t.x, y1: t.y - 6, x2: e.x, y2: e.y, life: 0.3, max: 0.3 });
             hit(e, s.dmg);
           }
@@ -6429,12 +6516,26 @@
               e.slowF = Math.min(e.slowT > 1.6 ? e.slowF || 1 : 1, 0.7);
             }
           }
-          if (ST.forge.ruby) ignite(e, Math.max(dmg * 0.4, 2 * G.hpMul), 3);
-          if (ST.forge.sapphire && !power(e, "noslow")) {
-            e.slowT = Math.max(e.slowT || 0, 1.6);
-            e.slowF = Math.min(e.slowT > 1.6 ? e.slowF || 1 : 1, 0.6);
+          if (ST.forge.bossbane && ET[e.type].boss) dmg *= 2;
+          const eq = ST.equip;
+          if (eq === "obsidian" && ET[e.type].boss) dmg *= 1.25;
+          if (eq === "ruby") {
+            if (e.burnT > 0) dmg *= 1.3;
+            ignite(e, Math.max(dmg * 0.8, 3 * G.hpMul), 4);
+          } else if (eq === "sapphire") {
+            if (e.slowT > 0) dmg *= 1.25;
+            if (!power(e, "noslow")) {
+              e.slowT = Math.max(e.slowT || 0, 2);
+              e.slowF = Math.min(e.slowT > 2 ? e.slowF || 1 : 1, 0.45);
+              if (Math.random() < 0.1 && !(e.stunCd > 0)) {
+                e.stunT = Math.max(e.stunT || 0, 1.5);
+                e.stunCd = 3;
+              }
+            }
+          } else if (eq === "emerald") {
+            if (e.sickT > 0) dmg *= 1.25;
+            infect(e, Math.max(dmg * 0.6, 3 * G.hpMul), 5);
           }
-          if (ST.forge.emerald) infect(e, Math.max(dmg * 0.3, 2 * G.hpMul), 4);
           e.hp -= dmg;
           if (perk("exec") && e.hp > 0 && e.hp < e.max * 0.1 && !ET[e.type].boss) e.hp = 0; // Executioner
           e.flash = 0.08;
