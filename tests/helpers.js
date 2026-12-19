@@ -1,5 +1,5 @@
 // Shared harness for browser tests. The only seam: the served game in a real browser.
-// GAME_DIR picks what is served (default: repo root). Randomness and time are
+// GAME_DIR picks what is served (default: the build in dist/). Randomness and time are
 // controlled from outside, so a scenario always plays out the same way.
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
@@ -10,7 +10,7 @@ const { after, before } = require("node:test");
 const { chromium } = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
-const GAME_DIR = path.resolve(ROOT, process.env.GAME_DIR || ".");
+const GAME_DIR = path.resolve(ROOT, process.env.GAME_DIR || "dist");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png" };
 
 let browser, server, baseUrl;
