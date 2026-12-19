@@ -3,8 +3,6 @@
     "allow": [
       "Bash(node check.js)",
       "Bash(npm run test:smoke)",
-      "Bash(npm test)",
-      "Bash(npm install)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",

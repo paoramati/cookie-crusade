@@ -27,8 +27,8 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq curl git tmux ca-certificates gnupg python3
 
-echo "==> Node.js (the game needs 22 or newer)"
-if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
+echo "==> Node.js (dev.js needs 20 or newer)"
+if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
   apt-get install -y -qq nodejs
 fi
@@ -73,7 +73,6 @@ if [ ! -d "$HOME_DIR/cookie-crusade/.git" ]; then
   as_user "git clone https://github.com/$REPO.git ~/cookie-crusade"
 fi
 as_user 'cd ~/cookie-crusade && git fetch -q origin +refs/heads/main:refs/remotes/origin/main'
-as_user 'cd ~/cookie-crusade && npm install --no-audit --no-fund'
 
 echo "==> Claude settings and start script (owned by root, so Claude can't change them)"
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -92,7 +91,6 @@ After=network.target
 [Service]
 User=$USER_NAME
 WorkingDirectory=$HOME_DIR/cookie-crusade
-ExecStartPre=$(command -v npm) install --no-audit --no-fund
 ExecStart=$(command -v node) dev.js
 Restart=always
 RestartSec=2
@@ -119,8 +117,7 @@ ExecStop=/usr/bin/tmux kill-session -t claude
 WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload
-systemctl enable cookie-dev.service
-systemctl restart cookie-dev.service
+systemctl enable --now cookie-dev.service
 systemctl enable cookie-claude.service   # started after the one-time sign-in below
 
 URL="$(tailscale status --json | python3 -c 'import json,sys; print("https://" + json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))' 2>/dev/null || echo '(see: tailscale serve status)')"
