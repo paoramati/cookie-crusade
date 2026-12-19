@@ -1,10 +1,20 @@
 {
-  "name": "cookie-crusade-smoke-tests",
+  "name": "cookie-crusade",
   "private": true,
   "scripts": {
-    "test:smoke": "node --test tests/smoke.test.js"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "node check.js",
+    "test": "vite build && node --test --test-concurrency=5 tests/*.test.js",
+    "test:smoke": "vite build && node --test tests/smoke.test.js",
+    "golden:record": "node tests/golden.js record",
+    "golden:compare": "node tests/golden.js compare",
+    "test:ci": "vite build && node --test tests/smoke.test.js tests/coop.test.js tests/offline.test.js tests/regressions.test.js"
   },
   "devDependencies": {
-    "playwright": "1.57.0"
+    "playwright": "1.57.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
   }
 }

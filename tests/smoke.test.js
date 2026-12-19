@@ -1,25 +1,11 @@
 const assert = require("node:assert/strict");
-const path = require("node:path");
-const { pathToFileURL } = require("node:url");
-const { after, before, test } = require("node:test");
-const { chromium } = require("playwright");
+const { test } = require("node:test");
+const { setup, url, newContext } = require("./helpers");
 
-const GAME_URL = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
-let browser;
-
-before(async () => {
-  browser = await chromium.launch({
-    headless: true,
-    channel: process.env.CI ? "chrome" : undefined,
-  });
-});
-
-after(async () => {
-  await browser?.close();
-});
+setup();
 
 async function openGame(options = {}) {
-  const context = await browser.newContext({
+  const context = await newContext({
     viewport: options.viewport || { width: 1280, height: 900 },
     isMobile: options.isMobile || false,
     hasTouch: options.hasTouch || false,
@@ -41,7 +27,7 @@ async function openGame(options = {}) {
     route.fulfill({ status: 200, body: "" }),
   );
 
-  await page.goto(GAME_URL);
+  await page.goto(url());
   await page.locator("#msg").waitFor({ state: "visible" });
   if (options.isMobile) {
     await page.locator("#hplay").tap();

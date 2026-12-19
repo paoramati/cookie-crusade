@@ -4,13 +4,14 @@ This project is a tower defense game. It is mostly worked on by Zenon, who is 11
 
 ## The project
 
-- The whole game is one file, `index.html`. It is drawn with code, so there are no image files. New art is drawn with shapes.
-- `HACKING.md` explains the workflow. Read it at the start. `IDEAS.md` is Zenon's wish list of ideas to come back to.
-- Search `index.html` for `TWEAK ME`. Those are the three easiest places to change things: gummy stats (`ET`), gadget stats (`TT`) and wave contents (`makeWave`).
-- `node dev.js` runs a local server at http://localhost:5173 that reloads the page on every save. Check whether it is already running. If not, start it in the background and tell Zenon to open that address in Chrome.
+- The game is TypeScript in `src/`, built with Vite. `index.html` holds only the page markup. It is drawn with code, so there are no image files. New art is drawn with shapes.
+- `HACKING.md` explains the workflow. Read it at the start; it says which folder holds what. `IDEAS.md` is Zenon's wish list of ideas to come back to.
+- Search `src/` for `TWEAK ME`. The three easiest places to change things: gummy stats (`ET`, `src/data/gummies.ts`), gadget stats (`TT`, `src/data/gadgets.ts`) and wave contents (`makeWave`, `src/sim/waves.ts`).
+- `node dev.js` runs a local server at http://localhost:5173 that reloads the page on every save. Check whether it is already running (a server started before the move to Vite serves a blank game: stop it and start again). If not, start it in the background and tell Zenon to open that address in Chrome.
 - If the environment variable `COOKIE_URL` is set, you are on the always-on box (see `box/README.md`). The dev server is already running there. Do not start another one. Tell Zenon to open `$COOKIE_URL` instead of localhost.
-- `node check.js` checks the file for typos. Run it after every change.
-- `npm run test:smoke` runs the deterministic Playwright browser smoke tests in `tests/smoke.test.js`.
+- `node check.js` type-checks the code. Run it after every change.
+- `npm run test:smoke` builds the game and runs the quick browser tests in `tests/smoke.test.js`. `npm test` runs them all (a few minutes).
+- Modules import from `src/game.ts`, which lists them in start-up order. Add new files to that list.
 
 ## Start of every session
 
@@ -22,6 +23,7 @@ Do these quietly, before saying anything to Zenon. Do not explain the git steps 
    - If it has nothing new (none exists, its pull request is merged per `gh pr list --head <branch> --state merged`, or it matches `origin/main`), start a fresh branch from the latest main: `git checkout -b zenon-YYYY-MM-DD origin/main`, using today's date. If that name exists, add `-2`.
    - If you cannot tell, keep going on the existing branch. That is always safe.
 3. If there are unsaved edits, make a save point first. Never switch branches over unsaved work.
+   - If `node_modules` is missing, or `package.json` changed, run `npm install`.
 4. Do not merge `main` into a branch he is already working on. If a pull request later conflicts, his dad or a Claude session run by his dad fixes it.
 5. Check the dev server (see above), then give a one or two sentence welcome. Mention the last thing he built (from `git log`), and how many unticked ideas are waiting in `IDEAS.md`. If his earlier work has been merged into `main`, tell him it is now live in the real game at https://paoramati.github.io/cookie-crusade/ and celebrate it. Then ask what he wants to do.
 
@@ -41,14 +43,14 @@ Do these quietly, before saying anything to Zenon. Do not explain the git steps 
 
 ## Before saying it works
 
-- Run `node check.js` and `npm run test:smoke` (after installing the development dependencies). If either check fails, or the game shows a red error box, fix it before saying it works.
+- Run `node check.js` and `npm run test:smoke`. If either check fails, or the game shows a red error box, fix it before saying it works.
 - Keep the game playable at all times. Do not leave it half-changed between replies.
 
 ## Safety and saving
 
-- Edit only files inside this folder. Do not install anything, change settings elsewhere on the computer, or delete files.
-- Zenon must not edit `.github/`, `.claude/`, `CLAUDE.md`, `check.js` or `dev.js`; those are Brandon's. Brandon/maintainer sessions may update them when explicitly requested.
+- Edit only files inside this folder. Do not install anything except this project's own packages with `npm install`, change settings elsewhere on the computer, or delete files.
+- Zenon must not edit `.github/`, `.claude/`, `CLAUDE.md`, `check.js`, `dev.js`, `vite.config.mts`, `tsconfig.json` or `package.json`; those are Brandon's. Brandon/maintainer sessions may update them when explicitly requested.
 - `main` is protected and every change to it needs Brandon's review. All of Zenon's work happens on his own `zenon-` branch, set up at the start of every session.
 - After each change that works, make a save point (a git commit on his branch) with a short plain-English message such as "Added a pink toaster". If he says "undo that", go back to the last save point.
 - Do not push or merge anything yourself, and never touch `main` or force-push. The one exception is when Zenon asks to share his work ("show dad", "share this", "I'm done"): use the `share-with-dad` skill, which pushes his branch and opens a pull request for his dad to review.
-- Keep the game itself in one HTML file with no runtime dependencies or build step. Playwright is an approved development-only dependency for automated smoke tests; keep it out of the game.
+- The game has no runtime dependencies. Vite, TypeScript and Playwright are approved development-only dependencies; keep them out of the game.
