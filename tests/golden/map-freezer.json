@@ -1,0 +1,47 @@
+{
+ "lives": "50",
+ "coins": "450",
+ "wave": "1",
+ "shown": [
+  "🔄 Restart",
+  "Gadgets",
+  "Pepper ShakerFast peppercorns$120",
+  "Toast PopperLobs splash toast$260",
+  "Ice TrayChills nearby gummies$200",
+  "MicrowaveZaps several at once$350",
+  "BakeryBakes coins$300",
+  "Fork MagnetYanks armor and coins$350",
+  "BlenderChops everything close$400",
+  "Laser PointerA weak little beam$200",
+  "Hose TowerA stream of water that leaves slowing puddles. Soaked gummies freeze solid when ice hits them!$220",
+  "Iron ImmobilizerSuper slow, but locks gummies in place. Stuns bosses too (not Omega)$5000 + ⚪2 🟤1",
+  "Wave 1 in progress",
+  "Wave 2:x10",
+  "🥛 Milk Flood (M)",
+  "⏩ 1x",
+  "🔁 Auto",
+  "🔊 On"
+ ],
+ "storage": {
+  "cookie-stats": {
+   "kills": 0,
+   "bossKills": 0,
+   "odysseys": 0,
+   "played": {
+    "freezer": 1
+   },
+   "announced": {},
+   "bank": 0,
+   "done": {},
+   "skills": {},
+   "treeV2": 1,
+   "crystals": {},
+   "equip": "",
+   "mats": {},
+   "forge": {},
+   "seen": {
+    "red": 1
+   }
+  }
+ }
+}

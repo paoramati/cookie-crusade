@@ -2,7 +2,8 @@
   "name": "cookie-crusade-smoke-tests",
   "private": true,
   "scripts": {
-    "test:smoke": "node --test tests/smoke.test.js"
+    "test:smoke": "node --test tests/smoke.test.js",
+    "test": "node --test --test-concurrency=5 tests/*.test.js"
   },
   "devDependencies": {
     "playwright": "1.57.0"

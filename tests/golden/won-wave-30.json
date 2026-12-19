@@ -1,0 +1,213 @@
+{
+ "lives": "100",
+ "coins": "502635",
+ "wave": "30",
+ "shown": [
+  "🔄 Restart",
+  "Gadgets",
+  "Pepper ShakerFast peppercorns$120",
+  "Toast PopperLobs splash toast$169",
+  "Ice TrayChills nearby gummies$200",
+  "MicrowaveZaps several at once$350",
+  "BakeryBakes coins$195",
+  "Fork MagnetYanks armor and coins$350",
+  "BlenderChops everything close$400",
+  "Laser PointerA weak little beam$200",
+  "Hose TowerA stream of water that leaves slowing puddles. Soaked gummies freeze solid when ice hits them!$220",
+  "Iron ImmobilizerSuper slow, but locks gummies in place. Stuns bosses too (not Omega)$5000 + ⚪2 🟤1",
+  "Wave 30 in progress",
+  "Wave 31:x2x13x12x9x13x22x24x11x5x4",
+  "🌪️ Tornado (M)",
+  "⏩ 1x",
+  "🔁 Auto",
+  "🔊 On"
+ ],
+ "storage": {
+  "cookie-crusade-save": {
+   "v": 1,
+   "mode": "normal",
+   "map": "kitchen",
+   "wave": 29,
+   "coins": 500000,
+   "lives": 100,
+   "superOn": false,
+   "won": false,
+   "wonSuper": false,
+   "lost": 0,
+   "pot": 0,
+   "cashed": false,
+   "safe": {},
+   "usedSecond": false,
+   "mods": [],
+   "modDue": 0,
+   "modShop": null,
+   "bads": [],
+   "badDue": 0,
+   "badCards": null,
+   "tw": [
+    {
+     "id": 0,
+     "type": "thunder",
+     "x": 60,
+     "y": 70,
+     "lvl": 4,
+     "path": "power",
+     "cd": -0.05,
+     "ang": 0,
+     "flash": 0,
+     "spent": 1000,
+     "owner": 0,
+     "fused": true
+    },
+    {
+     "id": 1,
+     "type": "bomber",
+     "x": 135,
+     "y": 70,
+     "lvl": 4,
+     "path": "power",
+     "cd": -0.05,
+     "ang": 0,
+     "flash": 0,
+     "spent": 1000,
+     "owner": 0,
+     "fused": true
+    },
+    {
+     "id": 2,
+     "type": "annihilator",
+     "x": 210,
+     "y": 70,
+     "lvl": 4,
+     "path": "nuke",
+     "cd": -0.05,
+     "ang": 0,
+     "flash": 0,
+     "spent": 1000,
+     "owner": 0,
+     "fused": true,
+     "beam": 0
+    },
+    {
+     "id": 3,
+     "type": "antarctica",
+     "x": 285,
+     "y": 70,
+     "lvl": 4,
+     "path": "ice",
+     "cd": -0.05,
+     "ang": 0,
+     "flash": 0,
+     "spent": 1000,
+     "owner": 0,
+     "fused": true,
+     "sm": {
+      "cd": -0.05,
+      "flash": 0,
+      "x": 325,
+      "y": 96,
+      "budd": true
+     }
+    },
+    {
+     "id": 4,
+     "type": "godthunder",
+     "x": 360,
+     "y": 70,
+     "lvl": 4,
+     "path": "storm",
+     "cd": -0.05,
+     "ang": 0,
+     "flash": 0,
+     "spent": 1000,
+     "owner": 0,
+     "fused": true,
+     "sw": 29
+    },
+    {
+     "id": 5,
+     "type": "wheatfarm",
+     "x": 435,
+     "y": 70,
+     "lvl": 4,
+     "path": "wheat",
+     "cd": -0.05,
+     "ang": 0,
+     "flash": 0,
+     "spent": 1000,
+     "owner": 0,
+     "fused": true,
+     "wcd": 0.95,
+     "tcd": 2.95,
+     "swp": 29.95
+    },
+    {
+     "id": 6,
+     "type": "megablender",
+     "x": 510,
+     "y": 70,
+     "lvl": 4,
+     "path": "blend",
+     "cd": -0.05,
+     "ang": 0,
+     "flash": 0,
+     "spent": 1000,
+     "owner": 0,
+     "fused": true
+    }
+   ]
+  },
+  "cookie-stats": {
+   "kills": 296,
+   "bossKills": 3,
+   "odysseys": 0,
+   "played": {
+    "kitchen": 1
+   },
+   "announced": {},
+   "bank": 70,
+   "done": {},
+   "skills": {},
+   "treeV2": 1,
+   "crystals": {},
+   "equip": "",
+   "mats": {},
+   "forge": {},
+   "seen": {
+    "zoom": 1,
+    "green": 1,
+    "sour": 1,
+    "bear": 1,
+    "rainbow": 1,
+    "orange": 1,
+    "purple": 1,
+    "red": 1,
+    "jaw": 1,
+    "iron": 1,
+    "mama": 1,
+    "diamond": 1,
+    "thief": 1,
+    "wizard": 1,
+    "king": 1
+   },
+   "daily": {
+    "day": "2026-1-15",
+    "ids": [
+     "kill_jaw",
+     "upgrades",
+     "place_bakery"
+    ],
+    "prog": {
+     "kill_jaw": 10
+    },
+    "done": {
+     "kill_jaw": 1
+    }
+   },
+   "combos": {
+    "INFERNO!": 6,
+    "STINK CLOUD!": 0
+   }
+  }
+ }
+}
