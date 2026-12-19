@@ -1,0 +1,23 @@
+// @ts-nocheck
+import {
+  shared,
+} from "../game";
+
+export const W = 960,
+  H = 600,
+  S = 2,
+  MAXL = 3;
+export const $ = (id) => document.getElementById(id);
+// True on touch-first devices (phones, tablets). Used for touch-only extras.
+export const COARSE = () => matchMedia("(hover: none) and (pointer: coarse)").matches;
+export const buzz = (pattern) => {
+  try {
+    if (COARSE() && navigator.vibrate) navigator.vibrate(pattern);
+  } catch (err) {}
+};
+shared.TS = 1;
+ // on small touch screens, text and health bars are drawn bigger
+export const cv = $("cv"),
+  cx = cv.getContext("2d");
+cv.width = W * S;
+cv.height = H * S;
