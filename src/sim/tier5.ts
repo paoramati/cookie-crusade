@@ -19,7 +19,7 @@ import {
 // Tier 5 special powers. Each one waits for its timer, then does something big.
 export function t5Tick(t: Tower, s: Stats, dt: number) {
   if (!shared.G.running) return;
-  t.t5cd = (t.t5cd ?? s.every * 0.5) - dt;
+  t.t5cd = (t.t5cd ?? s.every! * 0.5) - dt;
   if (t.t5cd > 0) return;
   const live = shared.G.en.filter((e) => !e.dead);
   if (!live.length) {
@@ -31,7 +31,7 @@ export function t5Tick(t: Tower, s: Stats, dt: number) {
   const mul = s.t5mul || 1,
     scale = shared.G.hpMul * mul, // later waves have tougher gummies, so these hit harder too
     pick = () => live[Math.floor(Math.random() * live.length)],
-    boom = (x: number, y: number, r: number, c: Ctx) => {
+    boom = (x: number, y: number, r: number, c: string) => {
       shared.G.fx.push({ k: "flash", x, y, r, c, life: 0.35, max: 0.35 });
       shared.G.fx.push({ k: "ring", x, y, r: r * 1.4, c: "255,215,64", life: 0.5, max: 0.5 });
     },

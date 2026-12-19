@@ -60,7 +60,7 @@ cv.addEventListener("pointercancel", (e) => {
   if (e.pointerType === "touch") endAim(e, true);
 });
 cv.addEventListener("dblclick", (e) => {
-  const p = toL(e);
+  const p = toL(e as PointerEvent);
   if (shared.G.paused || shared.G.fusing || shared.G.place) return;
   const t = shared.G.tw.find((o) => Math.hypot(o.x - p.x, o.y - p.y) < 24);
   if (t) openMenu(t);
@@ -71,7 +71,7 @@ cv.addEventListener("pointerleave", (e) => {
 cv.addEventListener("pointerdown", (e) => {
   audioInit();
   const touch = e.pointerType === "touch";
-  const p = toL(e);
+  const p = toL(e as PointerEvent);
   if (!touch) shared.ptr = p;
   if (shared.G.paused) return;
   if (shared.G.place) {
@@ -102,7 +102,7 @@ cv.addEventListener("pointerdown", (e) => {
     if (NET.role === "guest") {
       if (near && canFuseAny(a, near) && shared.G.coins >= fusePrice(a, near)) netSend({ t: "cmd", c: "fuse", id: a.id, b: near.id });
       else snd(120, 0.08, "square", 0.03);
-    } else doFuse(a, near);
+    } else doFuse(a, near!);
     shared.G.fusing = false;
     shared.lastKey = "";
     return;

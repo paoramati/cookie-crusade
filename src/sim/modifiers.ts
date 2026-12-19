@@ -65,7 +65,7 @@ const MODIFIERS: { r: number; name: string; desc: string; add?: Record<string, n
   { r: 3, name: "Caffeine Overdose", desc: "CURSED: shoot 4 times as fast, BUT gummies walk 40% faster", add: { speed: 3, faster: 0.4 } },
   { r: 3, name: "Nuclear Popcorn", desc: "WEIRD: nearly every second gummy you pop EXPLODES", add: { boom: 7 } },
 ];
-const modSum = (k: string) => (shared.G && shared.G.mods ? shared.G.mods.reduce((n, i) => n + (MODIFIERS[i]?.add[k] || 0), 0) : 0);
+const modSum = (k: string) => (shared.G && shared.G.mods ? shared.G.mods.reduce((n, i) => n + (MODIFIERS[i as any]?.add![k] || 0), 0) : 0);
 export function modRecalc() {
   shared.G.mb = {
     dmg: (1 + modSum("dmg")) * badCut("dmg"),
@@ -92,11 +92,11 @@ export function modRoll(force?: number) {
     r = 0;
   while (r < 3 && x >= odds[r]) x -= odds[r++];
   if (force !== undefined) r = force;
-  const pool = MODIFIERS.map((m, i) => i).filter((i) => MODIFIERS[i].r === r);
+  const pool = MODIFIERS.map((m, i) => i).filter((i) => MODIFIERS[i as any].r === r);
   return { i: pool[Math.floor(Math.random() * pool.length)], sold: false };
 }
 const modScale = () => Math.max(1, shared.G.modDue / MOD_EVERY);
-const modPrice = (i: number) => Math.round(RARITIES[MODIFIERS[i].r].price * modScale());
+const modPrice = (i: number) => Math.round(RARITIES[MODIFIERS[i as any].r].price * modScale());
 const rerollPrice = () => Math.round(rerollPrice0() * (perk("cheapreroll") ? 0.5 : 1));
 const rerollPrice0 = () => (perk("freereroll") ? (shared.G.modShop.rerolls ? Math.round(MOD_REROLL * modScale() * Math.pow(2, shared.G.modShop.rerolls - 1)) : 0) : Math.round(MOD_REROLL * modScale() * Math.pow(2, shared.G.modShop.rerolls)));
 export const modDlg = document.createElement("dialog");
@@ -118,7 +118,7 @@ function drawModShop() {
   const own: Record<number, number> = {};
   for (const i of shared.G.mods || []) own[i] = (own[i] || 0) + 1;
   const have = Object.entries(own)
-    .map(([i, n]) => RARITIES[MODIFIERS[i].r].icon + " " + MODIFIERS[i].name + (n > 1 ? " x" + n : ""))
+    .map(([i, n]) => RARITIES[MODIFIERS[i as any].r].icon + " " + MODIFIERS[i as any].name + (n > 1 ? " x" + n : ""))
     .join(" · ");
   modDlg.innerHTML = `<h2 style="margin:0 0 4px">🎁 Modifier Shop</h2><p style="margin:0 0 12px">Coins: <b>$${Math.floor(shared.G.coins)}</b>. ${picked ? "You picked one! The shop is closing..." : "Pick ONE. You keep it forever. Not happy with the cards? Reroll first."}</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0"><small>${have ? "You have: " + have : "You have no modifiers yet."}</small></p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-reroll style="${btn};opacity:${!picked && shared.G.coins >= rerollPrice() ? 1 : 0.5}" ${!picked && shared.G.coins >= rerollPrice() ? "" : "disabled"}>🎲 Reroll $${rerollPrice()}</button><button data-done style="${btn};background:#5fe36a">${picked ? "Continue ▶" : "Skip ▶"}</button></div>`;
 }
@@ -139,7 +139,7 @@ modDlg.addEventListener("click", (e) => {
     shared.G.coins -= modPrice(c.i);
     c.sold = true;
     setTimeout(() => {
-      if (modDlg.open && shared.G.modShop && shared.G.modShop.cards.some((x: any) => x.sold)) modDlg.querySelector<HTMLButtonElement>("[data-done]").click();
+      if (modDlg.open && shared.G.modShop && shared.G.modShop.cards.some((x: any) => x.sold)) modDlg.querySelector<HTMLButtonElement>("[data-done]")!.click();
     }, 1600);
     (shared.G.mods = shared.G.mods || []).push(c.i);
     modRecalc();

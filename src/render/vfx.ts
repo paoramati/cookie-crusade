@@ -56,8 +56,8 @@ function puff(kind: string, x: number, y: number, color: string, size: number, s
     rot: a,
   });
 }
-function burst(n: number, ...args) {
-  for (let i = 0; i < Math.round(n * SPARKS); i++) puff(...args);
+function burst(n: number, ...args: any[]) {
+  for (let i = 0; i < Math.round(n * SPARKS); i++) puff(...(args as Parameters<typeof puff>));
 }
 export function vfxUpdate() {
   if (vGame !== shared.G) {
@@ -333,7 +333,7 @@ export function vfxLight() {
   for (const l of shared.G.lava) add(l.x, l.y, l.r * 3.4, "#ff6a1f", 0.85, 0.18);
   for (const w of shared.G.waste) add(w.x, w.y, w.r * 3, "#7dff2f", 0.7, 0.14);
   for (const f of shared.G.fx) {
-    const a = Math.max(0, f.life / f.max);
+    const a = Math.max(0, f.life / f.max!);
     if (f.k === "flash") add(f.x, f.y, f.r * 3.2, f.c, a, 0.4 * a);
     else if (f.k === "ring")
       add(f.x, f.y, f.r * 2.2, "rgb(" + f.c + ")", a, 0.25 * a);

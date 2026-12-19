@@ -40,7 +40,7 @@ export const TT: Record<string, Gadget> = {
   },
 };
 // TWEAK ME: the Bakery makes money. income = coins it bakes every 3 seconds during a wave.
-TT.bakery = {
+TT.bakery = <Gadget>{
   name: "Bakery",
   cost: 300,
   range: 0,

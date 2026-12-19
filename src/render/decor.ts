@@ -1,4 +1,4 @@
-import type { Ctx } from "../types";
+import type { Ctx, Point } from "../types";
 import {
   rr,
 } from "../game";
@@ -136,11 +136,11 @@ export const MAP_DECOR: Record<string, (string | number)[][]> = {
     ["ripple", 6],
   ],
 };
-export const dE = (c: Ctx, x: number, y: number, rx: number, ry: number, fill: string, edge?: string, w = 1.2) => {
+export const dE = (c: Ctx, x: number, y: number, rx: number, ry: number, fill: string | CanvasGradient | null, edge?: string | null, w = 1.2) => {
   c.beginPath();
   c.ellipse(x, y, rx, ry, 0, 0, 7);
   if (fill) {
-    c.fillStyle = fill;
+    c.fillStyle = fill!;
     c.fill();
   }
   if (edge) {
@@ -149,13 +149,13 @@ export const dE = (c: Ctx, x: number, y: number, rx: number, ry: number, fill: s
     c.stroke();
   }
 };
-export const dC = (c: Ctx, x: number, y: number, r: number, fill: string, edge?: string, w?: number) => dE(c, x, y, r, r, fill, edge, w);
-export const dP = (c: Ctx, fill: string, edge: string, ...pts) => {
+export const dC = (c: Ctx, x: number, y: number, r: number, fill: string | CanvasGradient | null, edge?: string | null, w?: number) => dE(c, x, y, r, r, fill, edge, w);
+export const dP = (c: Ctx, fill: string | CanvasGradient | null, edge: string | null | undefined, ...pts: Point[]) => {
   c.beginPath();
   for (const [x, y] of pts) c.lineTo(x, y);
   c.closePath();
   if (fill) {
-    c.fillStyle = fill;
+    c.fillStyle = fill!;
     c.fill();
   }
   if (edge) {
@@ -164,7 +164,7 @@ export const dP = (c: Ctx, fill: string, edge: string, ...pts) => {
     c.stroke();
   }
 };
-export const dL = (c: Ctx, color: string, w: number, ...pts) => {
+export const dL = (c: Ctx, color: string, w: number, ...pts: Point[]) => {
   c.beginPath();
   pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   c.strokeStyle = color;
@@ -173,38 +173,38 @@ export const dL = (c: Ctx, color: string, w: number, ...pts) => {
   c.lineJoin = "round";
   c.stroke();
 };
-const dN = (c: Ctx, n: number, R: number, fill: string, edge: string, turn = 0) =>
+const dN = (c: Ctx, n: number, R: number, fill: string | CanvasGradient | null, edge: string | null, turn = 0) =>
   dP(
     c,
     fill,
     edge,
-    ...Array.from({ length: n }, (_, i) => [
+    ...Array.from({ length: n }, (_, i): Point => [
       Math.cos(turn + (i * 6.283) / n) * R,
       Math.sin(turn + (i * 6.283) / n) * R,
     ]),
   );
-export const dS = (c: Ctx, n: number, R: number, r2: number, fill: string, edge?: string, turn = -Math.PI / 2) =>
+export const dS = (c: Ctx, n: number, R: number, r2: number, fill: string | CanvasGradient | null, edge?: string | null, turn = -Math.PI / 2) =>
   dP(
     c,
     fill,
     edge,
-    ...Array.from({ length: n * 2 }, (_, i) => [
+    ...Array.from({ length: n * 2 }, (_, i): Point => [
       Math.cos(turn + (i * Math.PI) / n) * (i % 2 ? r2 : R),
       Math.sin(turn + (i * Math.PI) / n) * (i % 2 ? r2 : R),
     ]),
   );
-const pickOf = (r: (...args: any[]) => any, list: any[]) => list[Math.floor(r() * list.length)];
-const cap = (c: Ctx, rad: number, fill: string, edge: string) => {
+const pickOf = (r: () => number, list: any[]) => list[Math.floor(r() * list.length)];
+const cap = (c: Ctx, rad: number, fill: string | CanvasGradient | null, edge: string) => {
   c.beginPath();
   c.arc(0, 0, rad, Math.PI, 0);
   c.closePath();
-  c.fillStyle = fill;
+  c.fillStyle = fill!;
   c.fill();
   c.strokeStyle = edge;
   c.lineWidth = 1.2;
   c.stroke();
 };
-export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
+export const DECOR: Record<string, (c: Ctx, r?: any) => void> = {
   // kitchen
   tomato: (c: Ctx) => {
     dC(c, 0, 0, 9, "#e03b2f", "#8f1d16");
@@ -316,7 +316,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
       dC(c, x, y, 2.6, "#e9dcc3");
   },
   // candy
-  lollipop: (c: Ctx, r: number) => {
+  lollipop: (c: Ctx, r: any) => {
     dL(c, "#ffffff", 3, [0, 0], [0, 18]);
     const color = pickOf(r, ["#ff5fa2", "#4dc3ff", "#a56bff", "#7be36a"]);
     dC(c, 0, -8, 10, color, "rgba(0,0,0,.25)");
@@ -327,7 +327,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     c.lineWidth = 1.8;
     c.stroke();
   },
-  gumdrop: (c: Ctx, r: number) => {
+  gumdrop: (c: Ctx, r: any) => {
     const color = pickOf(r, [
       "#ff6b8b",
       "#7be36a",
@@ -381,7 +381,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     }
   },
   // space
-  planet: (c: Ctx, r: number) => {
+  planet: (c: Ctx, r: any) => {
     const color = pickOf(r, [
       "#e8a05a",
       "#7ab8e8",
@@ -394,7 +394,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     dL(c, "rgba(0,0,0,.2)", 3, [-11, 4], [11, 3]);
     dC(c, -4, -5, 3, "rgba(255,255,255,.4)");
   },
-  ringedPlanet: (c: Ctx, r: number) => {
+  ringedPlanet: (c: Ctx, r: any) => {
     DECOR.planet(c, r);
     c.beginPath();
     c.ellipse(0, 0, 24, 6, -0.3, 0, 7);
@@ -447,7 +447,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
       c.restore();
     }
   },
-  flower: (c: Ctx, r: number) => {
+  flower: (c: Ctx, r: any) => {
     const color = pickOf(r, ["#ff8fc4", "#ffffff", "#b58cff"]);
     for (let i = 0; i < 5; i++)
       dC(
@@ -511,7 +511,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     dP(c, "rgba(255,255,255,.18)", null, [-6, 6], [0, -10], [0, 6]);
   },
   // beach
-  shell: (c: Ctx, r: number) => {
+  shell: (c: Ctx, r: any) => {
     c.beginPath();
     c.moveTo(0, 8);
     c.arc(0, 8, 13, Math.PI * 1.15, Math.PI * 1.85);
@@ -575,7 +575,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     }
   },
   // circus
-  balloon: (c: Ctx, r: number) => {
+  balloon: (c: Ctx, r: any) => {
     dL(c, "rgba(60,40,40,.6)", 1, [0, 2], [2, 18]);
     dE(
       c,
@@ -610,7 +610,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     c.fill();
     dC(c, -3, -4, 2, "rgba(255,255,255,.6)");
   },
-  pennant: (c: Ctx, r: number) => {
+  pennant: (c: Ctx, r: any) => {
     dL(c, "#7a5a30", 2, [0, 10], [0, -14]);
     dP(
       c,
@@ -633,7 +633,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
       [5, -1, "#ffffff"],
       [-2, -8, "#ffd23f"],
       [2, -15, "#ff5a5a"],
-    ])
+    ] as [number, number, string][])
       dC(c, x, y, 1.6, col);
   },
   gingerman: (c: Ctx) => {
@@ -673,7 +673,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     dC(c, 0, -13, 4, "#fff0f6", "#e8b2cb");
     dC(c, 0, -17, 3, "#e03b3b", "#8f1d1d");
   },
-  donut: (c: Ctx, r: number) => {
+  donut: (c: Ctx, r: any) => {
     dC(c, 0, 0, 11, "#e8b074", "#a8743a");
     dC(c, 0, 0, 9.5, pickOf(r, ["#ff9fc8", "#9fe0ff", "#c8a0ff"]));
     dC(c, 0, 0, 3.5, "rgba(0,0,0,.28)", "rgba(0,0,0,.2)");
@@ -683,7 +683,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
       [7, 2, "#fff"],
       [-3, 6, "#7be36a"],
       [-7, 1, "#ffd23f"],
-    ])
+    ] as [number, number, string][])
       dC(c, x, y, 1.1, col);
   },
   cherry: (c: Ctx) => {
@@ -693,7 +693,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     dC(c, -5.5, 2.5, 1.2, "rgba(255,255,255,.7)");
     dC(c, 2.5, 2.5, 1.2, "rgba(255,255,255,.7)");
   },
-  macaron: (c: Ctx, r: number) => {
+  macaron: (c: Ctx, r: any) => {
     const color = pickOf(r, ["#ffb0d4", "#b8e8ff", "#c9f0b0", "#ffe08a"]);
     dE(c, 0, -3, 11, 5, color, "rgba(0,0,0,.2)");
     dE(c, 0, 0, 11, 3, "#ffffff");
@@ -845,7 +845,7 @@ export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
     dBox(c, "#7a5a30", -6, 6, 12, 4);
   },
   // galaxy and black hole
-  nebula: (c: Ctx, r: number) => {
+  nebula: (c: Ctx, r: any) => {
     const col = pickOf(r, ["170,90,255", "255,90,200", "90,160,255"]);
     const g = c.createRadialGradient(0, 0, 2, 0, 0, 42);
     g.addColorStop(0, "rgba(" + col + ",.35)");
@@ -967,14 +967,14 @@ function glowDot(c: Ctx, x: number, y: number, r: number, rgb: string, a: number
 }
 function dBox(c: Ctx, fill: string, x: number, y: number, w: number, h: number, rad = 2) {
   rr(c, x, y, w, h, rad);
-  c.fillStyle = fill;
+  c.fillStyle = fill!;
   c.fill();
   c.strokeStyle = "rgba(35,22,25,.6)";
   c.lineWidth = 1;
   c.stroke();
 }
 // things that stand up (so they are not turned around) and flat things (that cast no shadow)
-export const DECOR_UP: Record<string, number> = new Set([
+export const DECOR_UP: Set<string> = new Set([
   "pine",
   "tombstone",
   "candle",

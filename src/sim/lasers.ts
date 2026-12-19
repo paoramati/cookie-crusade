@@ -61,8 +61,8 @@ export function laserPath(x: number, y: number, ang: number, bounces: number, le
   return lines;
 }
 // Every gummy touching those lines, up to a limit.
-export function onLines(lines: any[], limit: number, wide: number) {
-  const found = new Set();
+export function onLines(lines: any[], limit: number, wide: number): Enemy[] {
+  const found = new Set<Enemy>();
   for (const [x1, y1, x2, y2] of lines) {
     const l = Math.hypot(x2 - x1, y2 - y1) || 1,
       dx = (x2 - x1) / l,
@@ -74,7 +74,7 @@ export function onLines(lines: any[], limit: number, wide: number) {
       if (along > 0 && along < l && side < ET[e.type].r + wide) found.add(e);
     }
   }
-  return found;
+  return found as unknown as Enemy[];
 }
 // TWEAK ME: the Laser Pointer was too strong, so every laser hit does 30% less. 1 means no nerf.
 const LASER_NERF = 0.7;
@@ -146,7 +146,7 @@ export function laserPointer(t: Tower, s: Stats) {
     ray = (x1: number, y1: number, x2: number, y2: number, width: number, color: string) =>
       shared.G.fx.push({ k: "ray", x1, y1, x2, y2, width, color, life: s.rate + 0.02, max: s.rate + 0.02 });
   const shoot = (lines: any[], limit: number, width: any, color: string) => {
-    for (const l of lines) ray(...l, width, color);
+    for (const l of lines) ray(...(l as [number, number, number, number]), width, color);
     return onLines(lines, limit, width);
   };
   if (s.directions && s.oneBeam) {
@@ -154,13 +154,13 @@ export function laserPointer(t: Tower, s: Stats) {
     const lines = laserPath(t.x, t.y, t.ang, s.bounces),
       RB = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
     RB.forEach((c, i) => {
-      for (const l of lines) ray(...l, 14 - i * 2, c);
+      for (const l of lines) ray(...(l as [number, number, number, number]), 14 - i * 2, c);
     });
     for (const e of onLines(lines, 99, 12)) laserHit(e, s, s.dmg);
   } else if (s.directions) {
     // Laser frenzy: every direction, all bouncing
     t.spin = (t.spin || 0) + 0.045;
-    const struck = new Set();
+    const struck = new Set<Enemy>();
     for (let i = 0; i < s.directions; i++) {
       const lines = laserPath(t.x, t.y, t.spin + (i * 6.283) / s.directions, s.bounces);
       for (const e of shoot(lines, 99, 3, s.color2 ? (i % 2 ? s.color2 : s.color) : i % 2 ? "#ff2b4e" : "#ff4fd8")) struck.add(e);

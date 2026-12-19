@@ -47,8 +47,8 @@ export const canFuse = (a: Tower, b: Tower) =>
   (isBigFreezer(a) && isBigFreezer(b)) ||
   (isBigMicro(a) && isBigMicro(b)) ||
     (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
-export const canFuseAny = (a: number, b: Tower) => canFuse(a, b) || canOdyssey(a, b);
-export const fusePrice = (a: number, b: Thing) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
+export const canFuseAny = (a: Tower, b: Tower) => canFuse(a, b) || canOdyssey(a, b);
+export const fusePrice = (a: Tower, b: Tower) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
 export function st(t: Tower): Stats {
   if (t.type === "odyssey" && t.parts) return odysseyStats(t);
   if (BAKE_UP[t.type]) t.path = "bake"; // (older saves had Power or Speed here)
@@ -118,7 +118,7 @@ export function st(t: Tower): Stats {
       }
     }
   }
-  if (t.type === "toaster") s.splash = b.splash * (1 + 0.2 * L);
+  if (t.type === "toaster") s.splash = b.splash! * (1 + 0.2 * L);
   // TWEAK ME: Toast Fortress and Toast Tornado.
   if (t.type === "toaster" && L >= 4) {
     if (t.path === "power") {
@@ -468,7 +468,7 @@ export function st(t: Tower): Stats {
   if (t.type === "micro" && !s.oven && !(t.path === "speed" && L >= 1))
     s.chains = 2 + 2 * L;
   if (t.type === "bakery") {
-    const p = PATHS[t.path];
+    const p = PATHS[t.path!];
     s.every = p ? p.every[L - 1] : 3;
     if (t.path === "cookie") {
       s.income = 0;
@@ -482,7 +482,7 @@ export function st(t: Tower): Stats {
   }
   if (L >= 4 && t.path === "speed") {
   }
-  if (L >= 5 && tier5Of(t)) tier5Of(t).stats(s);
+  if (L >= 5 && tier5Of(t)) tier5Of(t)!.stats(s);
   for (const { syn } of synergiesOf(t)) {
     syn.up[t5Key(t)](s);
     s.synergy = syn.name;

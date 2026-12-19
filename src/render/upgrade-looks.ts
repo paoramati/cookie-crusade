@@ -248,7 +248,7 @@ const MICRO_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
 };
 OWN_BEHIND.micro = MICRO_BEHIND;
 // BLENDER: its own upgrade looks (spinning blades and a fruit whirlwind)
-function bladeFan(x: Ctx, y: number, r: number, spin: number, color: string) {
+function bladeFan(x: number, y: number, r: number, spin: number, color: string) {
   for (let i = 0; i < 4; i++) {
     const a = spin + (i * Math.PI) / 2;
     shape(color, [x, y], [x + Math.cos(a - 0.35) * r, y + Math.sin(a - 0.35) * r * 0.5], [x + Math.cos(a + 0.25) * r, y + Math.sin(a + 0.25) * r * 0.5]);
@@ -256,7 +256,7 @@ function bladeFan(x: Ctx, y: number, r: number, spin: number, color: string) {
   circle(x, y, r * 0.18, "#4a2c6b");
 }
 const FRUIT = ["#ff3b5c", "#ffe14d", "#4d6bff", "#7be04a"];
-const fruit = (x: Ctx, y: number, r: number, i: number) => circle(x, y, r, FRUIT[i % 4], "rgba(35,22,25,.7)", 0.8);
+const fruit = (x: number, y: number, r: number, i: number) => circle(x, y, r, FRUIT[i % 4], "rgba(35,22,25,.7)", 0.8);
 const BLEND_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: giant spinning blades
   power: [
@@ -436,7 +436,7 @@ OWN_BEHIND.fork = FORK_BEHIND;
 // LASER TOWER: its own upgrade looks (red cannons and crystals, mirrors and prisms)
 const RAINBOW = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
 function prism(x: number, y: number, r: number, rot: number, color: string) {
-  const p = (k: number) => [x + Math.cos(rot + k * 2.094) * r, y + Math.sin(rot + k * 2.094) * r];
+  const p = (k: number): [number, number] => [x + Math.cos(rot + k * 2.094) * r, y + Math.sin(rot + k * 2.094) * r];
   shape(color, p(0), p(1), p(2));
 }
 function mirror(x: number, y: number, w: number, rot: number) {
@@ -537,13 +537,13 @@ function tidalWave(x: number, y: number, w: number, h: number, s: number) {
   cx.fillStyle = "#ffffff";
   cx.fill();
 }
-function duck(x: Ctx, y: number, r: number) {
+function duck(x: number, y: number, r: number) {
   circle(x, y, r, "#ffd21f", "#b8860b", 1);
   circle(x - r * 0.55, y - r * 0.9, r * 0.6, "#ffd21f", "#b8860b", 1);
   shape("#ff8a1f", [x - r * 1.1, y - r * 0.95], [x - r * 1.7, y - r * 0.8], [x - r * 1.1, y - r * 0.65]);
   circle(x - r * 0.6, y - r * 1.05, r * 0.14, "#1c0a02");
 }
-const bubble = (x: Ctx, y: number, r: number) => circle(x, y, r, "rgba(200,235,255,.45)", "#ffffff", 1.2);
+const bubble = (x: number, y: number, r: number) => circle(x, y, r, "rgba(200,235,255,.45)", "#ffffff", 1.2);
 const SINK_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: tidal waves
   power: [
@@ -624,7 +624,7 @@ const SINK_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
 };
 OWN_BEHIND.sink = SINK_BEHIND;
 // PEPPER SHAKER: its own upgrade looks (peppercorns, catapults, a pepper castle, a plasma accelerator)
-const corn = (x: Ctx, y: number, r: number) => {
+const corn = (x: number, y: number, r: number) => {
   circle(x, y, r, "#2f2d33", "#111", 0.8);
   circle(x - r * 0.3, y - r * 0.3, r * 0.25, "rgba(255,255,255,.6)");
 };

@@ -19,12 +19,12 @@ let treePick: [any, number] | null = null;
 const SVGNS = "http://www.w3.org/2000/svg";
 const svgEl = (tag: string, attrs: Record<string, string | number>, parent: Element, text?: string) => {
   const e = document.createElementNS(SVGNS, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v as string);
   if (text !== undefined) e.textContent = text;
   if (parent) parent.appendChild(e);
   return e;
 };
-const skillState = (p: Thing, i: number) => (ST.skills[p.id + i] ? "owned" : i === 0 || ST.skills[p.id + (i - 1)] ? "avail" : "locked");
+const skillState = (p: any, i: number) => (ST.skills[p.id + i] ? "owned" : i === 0 || ST.skills[p.id + (i - 1)] ? "avail" : "locked");
 function drawTree() {
   const svg = $("treesvg");
   svg.innerHTML = "";

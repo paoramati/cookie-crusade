@@ -99,7 +99,7 @@ export interface Tower {
   temp?: number;
   stolen?: number;
   hose?: { x: number; y: number }[];
-  dragon?: { d: number; mul: number; seen: Set<number> } | null;
+  dragon?: { d: number; mul: number; seen: Set<Enemy> } | null;
   slots?: { time: number; win: boolean; mul: number; reels: string[]; [k: string]: any } | null;
   flood?: { time: number; [k: string]: any } | null;
   sm?: { cd: number; flash: number; [k: string]: any };
@@ -125,16 +125,19 @@ export interface Fx {
   k?: string;
   life: number;
   max?: number;
-  x?: number;
-  y?: number;
+  x?: any;
+  y?: any;
+  r?: any;
+  s?: any;
+  c?: any;
   [extra: string]: any;
 }
 
 /** Something flying: a peppercorn, a piece of toast, a puddle, an orb. */
 export interface Thing {
-  x: number;
-  y: number;
-  life: number;
+  x?: any;
+  y?: any;
+  life?: any;
   [extra: string]: any;
 }
 
@@ -232,7 +235,7 @@ export interface UpgradeStep {
 }
 
 /** A tap or click on one of the menus. */
-export type TapEvent = MouseEvent & { target: HTMLButtonElement };
+export type TapEvent = Event & { target: any };
 
 /** One straight piece of the track the gummies walk along. */
 export interface Segment {

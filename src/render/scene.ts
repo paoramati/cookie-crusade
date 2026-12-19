@@ -66,7 +66,7 @@ function bossesIn(n: number) {
   }
   return warnNames;
 }
-function words(text: string, y: number, size: string, color: string) {
+function words(text: string, y: number, size: number, color: string) {
   cx.font = size + 'px "Lilita One", sans-serif';
   cx.textAlign = "center";
   cx.lineWidth = 5;
@@ -126,7 +126,7 @@ export function render() {
   drawAntarctica();
   for (const w of shared.G.waste) {
     cx.globalAlpha = Math.min(0.75, w.life);
-    for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]]) {
+    for (const [color, size] of [["#2f6b14", 1], ["#6fd321", 0.7]] as [string, number][]) {
       cx.fillStyle = color;
       cx.beginPath();
       cx.ellipse(w.x, w.y, w.r * size, w.r * size * 0.65, 0, 0, 7);
@@ -158,7 +158,7 @@ export function render() {
   }
   for (const l of shared.G.lava) {
     cx.globalAlpha = Math.min(0.85, l.life);
-    for (const [color, size] of [["#b3260f", 1], ["#ff6a1f", 0.72], ["#ffd23f", 0.3 + Math.sin(shared.G.t * 8 + l.x) * 0.08]]) {
+    for (const [color, size] of [["#b3260f", 1], ["#ff6a1f", 0.72], ["#ffd23f", 0.3 + Math.sin(shared.G.t * 8 + l.x) * 0.08]] as [string, number][]) {
       cx.fillStyle = color;
       cx.beginPath();
       cx.ellipse(l.x, l.y, l.r * size, l.r * size * 0.65, 0, 0, 7);
@@ -212,12 +212,12 @@ export function render() {
     drawParts(t);
     drawDetail(t);
     cx.restore();
-    if (t.temp > 0) {
+    if (t.temp! > 0) {
       // a free Pepper Shaker: a ring that shrinks as its time runs out
       cx.strokeStyle = "#b6ff3b";
       cx.lineWidth = 3;
       cx.beginPath();
-      cx.arc(t.x, t.y, 24, -Math.PI / 2, -Math.PI / 2 + (6.283 * t.temp) / CORN_LIFE);
+      cx.arc(t.x, t.y, 24, -Math.PI / 2, -Math.PI / 2 + (6.283 * t.temp!) / CORN_LIFE);
       cx.stroke();
     }
     if (t.stolen) {
@@ -280,7 +280,7 @@ export function render() {
       if (t.id > other.id) continue;
       cx.save();
       cx.lineCap = "round";
-      for (const [color, width, alpha] of [["#ffd23f", 9, 0.35], ["#ffffff", 2.5, 0.9]]) {
+      for (const [color, width, alpha] of [["#ffd23f", 9, 0.35], ["#ffffff", 2.5, 0.9]] as [string, number, number][]) {
         cx.globalAlpha = alpha;
         cx.strokeStyle = color;
         cx.lineWidth = width;
@@ -402,7 +402,7 @@ export function render() {
   vfxParticles();
   vfxScreen();
   for (const f of shared.G.fx) {
-    const a = Math.max(0, f.life / f.max);
+    const a = Math.max(0, f.life / f.max!);
     if (f.k === "drop") {
       if (f.r >= 3) glow(f.x, f.y, f.r * 2.6, f.c, a * 0.5);
       cx.globalAlpha = a;
@@ -437,7 +437,7 @@ export function render() {
     } else if (f.k === "ray") {
       cx.globalAlpha = 1;
       cx.lineCap = "round";
-      for (const [color, width] of [["rgba(255,90,60,.3)", f.width * 2.5], [f.color || "#ff2b4e", f.width], ["#fff", f.width * 0.35]]) {
+      for (const [color, width] of [["rgba(255,90,60,.3)", f.width * 2.5], [f.color || "#ff2b4e", f.width], ["#fff", f.width * 0.35]] as [string, number][]) {
         cx.strokeStyle = color;
         cx.lineWidth = width;
         cx.beginPath();
@@ -455,7 +455,7 @@ export function render() {
         [f.toxic ? "rgba(110,255,40,.45)" : "rgba(165,61,255,.45)", (f.toxic ? 28 : 18) + Math.random() * 6],
         [f.toxic ? "#8dff2f" : "#d58cff", f.toxic ? 15 : 10],
         ["#fff", 4],
-      ]) {
+      ] as [string, number][]) {
         cx.strokeStyle = color;
         cx.lineWidth = width;
         cx.beginPath();
@@ -499,7 +499,7 @@ export function render() {
     } else if (f.k === "slots") {
       drawSlots(f);
     } else if (f.k === "dragon") {
-      drawDragon(f);
+      drawDragon(f as any);
     } else if (f.k === "big") {
       cx.globalAlpha = Math.min(1, a * 2);
       cx.font = '52px "Lilita One", sans-serif';

@@ -24,7 +24,7 @@ export const blocked = (x: number, y: number) =>
   shared.OBST.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 20);
 function drawDecor(c: Ctx) {
   shared.OBST = [];
-  const set = (MAP_DECOR[shared.mapKey] || []).map(([n, c]) => [n, Math.round(c * SMALL_DECOR)]);
+  const set = (MAP_DECOR[shared.mapKey] || []).map(([n, c]) => [n, Math.round((c as number) * SMALL_DECOR)]);
   if (!set) return;
   let seed = 11;
   for (const ch of shared.mapKey) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
@@ -42,7 +42,7 @@ function drawDecor(c: Ctx) {
     };
   // the big ones first, close to the road so they take up good gadget spots
   for (const [name, count, scale] of MAP_BIG[shared.mapKey] || [])
-    for (let n = 0; n < count; n++) {
+    for (let n = 0; n < (count as number); n++) {
       const rad = (DECOR_SIZE[name] || 12) * scale * 0.9;
       for (let tries = 0; tries < 120; tries++) {
         const edge = rad * 0.5 + 20,
@@ -63,7 +63,7 @@ function drawDecor(c: Ctx) {
     }
   // then the little ones fill the gaps
   for (const [name, count] of set)
-    for (let n = 0; n < count; n++)
+    for (let n = 0; n < (count as number); n++)
       for (let tries = 0; tries < 50; tries++) {
         const x = 22 + r() * (W - 44),
           y = 22 + r() * (H - 44);
@@ -74,7 +74,7 @@ function drawDecor(c: Ctx) {
         )
           continue;
         placed.push([x, y]);
-        put(name, x, y, 0.85 + r() * 0.4);
+        put(name as string, x, y, 0.85 + r() * 0.4);
         break;
       }
 }

@@ -61,7 +61,7 @@ function openBadPick() {
   const own: Record<number, number> = {};
   for (const i of shared.G.bads || []) own[i] = (own[i] || 0) + 1;
   const have = Object.entries(own)
-    .map(([i, n]) => BADS[i].name + (n > 1 ? " x" + n : ""))
+    .map(([i, n]) => BADS[i as any].name + (n > 1 ? " x" + n : ""))
     .join(" · ");
   const cards = shared.G.badCards
     .map((i: number) => {
@@ -75,9 +75,9 @@ function openBadPick() {
 }
 badDlg.addEventListener("cancel", (e) => e.preventDefault());
 badDlg.addEventListener("click", (e) => {
-  const b = (e as TapEvent).target.closest<HTMLButtonElement>("button[data-bad]")!;
+  const b = (e as TapEvent).target.closest("button[data-bad]") as HTMLButtonElement;
   if (!b || !shared.G.badDue) return;
-  const i = +b.dataset.bad;
+  const i = +b.dataset.bad!;
   shared.G.coins += badPay(i);
   (shared.G.bads = shared.G.bads || []).push(i);
   shared.G.badCards = null;

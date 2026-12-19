@@ -17,7 +17,7 @@ export function audioInit() {
     return;
   }
   try {
-    AC = new (window.AudioContext || window.webkitAudioContext)();
+    AC = new (window.AudioContext || (window as any).webkitAudioContext)();
   } catch (e) {}
 }
 export function snd(f: number, d = 0.08, type = "square", v = 0.05, slide = 0) {
@@ -26,7 +26,7 @@ export function snd(f: number, d = 0.08, type = "square", v = 0.05, slide = 0) {
     const t = AC.currentTime,
       o = AC.createOscillator(),
       g = AC.createGain();
-    o.type = type;
+    o.type = type as OscillatorType;
     o.frequency.setValueAtTime(f, t);
     if (slide)
       o.frequency.exponentialRampToValueAtTime(

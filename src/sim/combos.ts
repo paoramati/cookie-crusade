@@ -91,10 +91,10 @@ export function combosOf(t: Tower) {
 export function comboNote(t: Tower) {
   if (t.parts || TT[t.type].mix) return "";
   const c = combosOf(t),
-    on = c.buddies.map(({ b, other }) => `<p class="upn">${b.icon} <b>${b.name}</b> with ${TT[other.type].name}<br><small>${b.note}</small></p>`);
+    on = c.buddies.map(({ b, other }: any) => `<p class="upn">${b.icon} <b>${b.name}</b> with ${TT[other.type].name}<br><small>${b.note}</small></p>`);
   if (c.squad) on.push(`<p class="upn">👥 <b>Squad of ${c.squad}</b><br><small>All ${TT[t.type].name}s nearby shoot ${Math.round((1 - Math.max(0.7, 1 - 0.08 * (c.squad - 1))) * 100)}% faster</small></p>`);
   if (on.length) return on.join("");
-  const ideas = BUDDIES.filter((b) => b.pair.includes(t.type)).map((b) => TT[b.pair.find((k) => k !== t.type)].name + " (" + b.name + ")");
+  const ideas = BUDDIES.filter((b) => b.pair.includes(t.type)).map((b) => TT[b.pair.find((k) => k !== t.type)!].name + " (" + b.name + ")");
   return t.lvl < 1 ? "" : `<p class="hint">🤝 Combo ideas: put it within a few steps of ${ideas.join(", ")}, or 3 ${TT[t.type].name}s together.</p>`;
 }
 export function applyCombos(t: Tower, s: Stats) {
@@ -187,7 +187,7 @@ export function reactions(e: Enemy) {
   if (!r) return;
   e.reactCd = shared.G.t + 2.5;
   const s: Record<string, any> = {};
-  r.fx(e, s);
+  r.fx(e, s as Stats);
   // TWEAK ME: coins you win for every combo (triple combos give 5 times more!)
   const bonus = Math.round(COMBO_COINS * (r.big ? 5 : 1) * moneyMult());
   payAll(bonus);
@@ -239,7 +239,7 @@ export function synergiesOf(t: Tower) {
 export const synNote = (key: string) => {
   const syn = SYNERGIES.find((x) => x.pair.includes(key));
   if (!syn) return "";
-  const [type, path] = syn.pair.find((k) => k !== key).split(" ");
+  const [type, path] = syn.pair.find((k) => k !== key)!.split(" ");
   return " ⭐ Put it within " + SYN_RANGE + "px of " + TIER5[type][path].name + " to make " + syn.name + "!";
 };
 export const tier5Of = (t: Tower) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);

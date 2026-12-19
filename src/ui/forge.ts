@@ -40,8 +40,8 @@ export function drawForge() {
       have = !!ST.crystals[c.id],
       on = ST.equip === c.id,
       can = !have && bank >= c.cost && (ST.mats[c.id] || 0) >= CRYSTAL_GEMS;
-    const label = on ? "EQUIPPED ✔" : have ? "Equip" : "Craft<br>$" + c.cost + "<br>" + m.icon + CRYSTAL_GEMS;
-    return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${on ? "#5fe36a" : have ? "#ffd23f" : "#6b4a3a"};border-radius:14px;padding:8px;margin-top:8px;background:${on ? "#173a1f" : have ? "#4a3a12" : "#2a1b17"}"><span style="font-size:1.8em">${m.icon}</span><span style="flex:1"><b>${c.name}</b><br><small>${c.desc}</small></span><button ${have ? "data-equip" : "data-craft"}="${c.id}" style="${btn};opacity:${can || (have && !on) ? 1 : 0.5}" ${can || (have && !on) ? "" : "disabled"}>${label}</button></div>`;
+    const label = on ? "EQUIPPED ✔" : have ? "Equip" : "Craft<br>$" + c.cost + "<br>" + m!.icon + CRYSTAL_GEMS;
+    return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${on ? "#5fe36a" : have ? "#ffd23f" : "#6b4a3a"};border-radius:14px;padding:8px;margin-top:8px;background:${on ? "#173a1f" : have ? "#4a3a12" : "#2a1b17"}"><span style="font-size:1.8em">${m!.icon}</span><span style="flex:1"><b>${c.name}</b><br><small>${c.desc}</small></span><button ${have ? "data-equip" : "data-craft"}="${c.id}" style="${btn};opacity:${can || (have && !on) ? 1 : 0.5}" ${can || (have && !on) ? "" : "disabled"}>${label}</button></div>`;
   }).join("");
   const rows = FORGE.map((f) => {
     const have = fg(f.id),
@@ -49,7 +49,7 @@ export function drawForge() {
     return `<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${have ? "#ffd23f" : "#6b4a3a"};border-radius:14px;padding:8px;margin-top:8px;background:${have ? "#4a3a12" : "#2a1b17"}"><span style="font-size:1.8em">${f.icon}</span><span style="flex:1"><b>${f.name}</b><br><small>${f.desc}</small></span><button data-forge="${f.id}" style="${btn};opacity:${can || have ? 1 : 0.5}" ${can ? "" : "disabled"}>${have ? "FORGED ✔" : "$" + f.cost + "<br>" + matStr(f.mats)}</button></div>`;
   }).join("");
   const eq = CRYSTALS.find((c) => c.id === ST.equip);
-  forgeDlg.innerHTML = `<h2 style="margin:0 0 4px">🔥 The Forge</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank · ascended ${ST.asc} time${ST.asc > 1 ? "s" : ""}: +${50 * ST.asc}% damage and ${ascMul()}x bank money</p><p style="margin:8px 0">${mats}</p><p style="margin:0 0 4px"><small>Win games to find materials. 🔒 The <b>Iron Immobilizer</b> tower is in the gadget shop: ${matsFor("immobilizer") ? "$5000 + " + matStr(TT.immobilizer.mats) + " the first time, then just $5000" : "unlocked forever ✔ $5000 each"}.</small></p><h3 style="margin:12px 0 0">💎 Crystals <small>(${CRYSTAL_GEMS} gems each, equip only one: ${eq ? eq.name : "none yet"})</small></h3>${crystals}<h3 style="margin:14px 0 0">🔨 Forge</h3>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
+  forgeDlg.innerHTML = `<h2 style="margin:0 0 4px">🔥 The Forge</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank · ascended ${ST.asc} time${ST.asc > 1 ? "s" : ""}: +${50 * ST.asc}% damage and ${ascMul()}x bank money</p><p style="margin:8px 0">${mats}</p><p style="margin:0 0 4px"><small>Win games to find materials. 🔒 The <b>Iron Immobilizer</b> tower is in the gadget shop: ${matsFor("immobilizer") ? "$5000 + " + matStr(TT.immobilizer.mats!) + " the first time, then just $5000" : "unlocked forever ✔ $5000 each"}.</small></p><h3 style="margin:12px 0 0">💎 Crystals <small>(${CRYSTAL_GEMS} gems each, equip only one: ${eq ? eq.name : "none yet"})</small></h3>${crystals}<h3 style="margin:14px 0 0">🔨 Forge</h3>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
 }
 forgeDlg.addEventListener("click", (e) => {
   const b = (e as TapEvent).target.closest("button");

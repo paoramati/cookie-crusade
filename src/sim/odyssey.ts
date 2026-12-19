@@ -1,4 +1,4 @@
-import type { Stats } from "../types";
+import type { Fx, Stats } from "../types";
 import type { Enemy, Thing, Tower } from "../types";
 import {
   ET,
@@ -38,12 +38,12 @@ export function odyTick(t: Tower, dt: number) {
   if (rc.own === "sun" && t.path === "power" && t.lvl >= 3) s.meteors = 16;
   if (rc === ODY_RECIPES["ice ice"]) {
     if (t.path === "power" && t.lvl >= 3) s.t5mul *= 1.4;
-    if (speed && t.lvl >= 3) s.every *= 0.5;
+    if (speed && t.lvl >= 3) s.every! *= 0.5;
     permafrostTick(t, dt);
   }
   if (rc === ODY_RECIPES["zap zap"]) {
     if (t.path === "power" && t.lvl >= 3) s.t5mul *= 1.5;
-    if (speed && t.lvl >= 3) s.every *= 0.5;
+    if (speed && t.lvl >= 3) s.every! *= 0.5;
     teslaTick(t, dt);
   }
   t5Tick(t, s, dt);
@@ -101,21 +101,21 @@ function teslaTick(t: Tower, dt: number) {
 // Plasma Dragon: flies from the end of the path back to the start, melting each gummy it passes once
 function dragonTick(t: Tower, dt: number) {
   const g = t.dragon;
-  g.d -= (shared.PLEN / 3.2) * dt;
-  if (g.d < -120) {
+  g!.d -= (shared.PLEN / 3.2) * dt;
+  if (g!.d < -120) {
     t.dragon = null;
     return;
   }
-  const [x, y] = posAt(Math.max(0, g.d));
+  const [x, y] = posAt(Math.max(0, g!.d));
   for (const o of [...shared.G.en]) {
-    if (o.dead || g.seen.has(o) || o.d < g.d - 40) continue;
-    g.seen.add(o);
+    if (o.dead || g!.seen.has(o) || o.d < g!.d - 40) continue;
+    g!.seen.add(o);
     o.meltT = 3;
     shared.G.fx.push({ k: "flash", x: o.x, y: o.y, r: 55, c: "#d14dff", life: 0.35, max: 0.35 });
     ignite(o, 15 * shared.G.hpMul, 3);
-    hit(o, o.max * Math.min(0.6, 0.25 * g.mul) * (ET[o.type].boss ? 0.4 : 1));
+    hit(o, o.max * Math.min(0.6, 0.25 * g!.mul) * (ET[o.type].boss ? 0.4 : 1));
   }
-  shared.G.fx.push({ k: "dragon", x, y, d: Math.max(0, g.d), life: 0.07, max: 0.07 });
+  shared.G.fx.push({ k: "dragon", x, y, d: Math.max(0, g!.d), life: 0.07, max: 0.07 });
 }
 export function drawDragon(f: Enemy) {
   cx.save();
@@ -187,26 +187,26 @@ export function drawDragon(f: Enemy) {
 // Jackpot: the reels spin, stop one by one, and three 7s blows up every gummy
 function slotsTick(t: Tower, dt: number) {
   const m = t.slots;
-  m.time += dt;
-  if (m.time > 3.6) {
+  m!.time += dt;
+  if (m!.time > 3.6) {
     t.slots = null;
     return;
   }
-  if (!m.done && m.time >= 2.3) {
-    m.done = true;
-    shared.G.fx.push({ k: "big", s: m.win ? "🎰 JACKPOT!!!" : "🎰 So close!", life: 1.2, max: 1.2 });
+  if (!m!.done && m!.time >= 2.3) {
+    m!.done = true;
+    shared.G.fx.push({ k: "big", s: m!.win ? "🎰 JACKPOT!!!" : "🎰 So close!", life: 1.2, max: 1.2 });
     for (const o of [...shared.G.en]) {
       if (o.dead) continue;
-      shared.G.fx.push({ k: "flash", x: o.x, y: o.y, r: m.win ? 75 : 35, c: "#ffcf1f", life: 0.4, max: 0.4 });
-      hit(o, m.win ? (ET[o.type].boss ? o.max * 0.3 : o.max * 10) : o.max * (ET[o.type].boss ? 0.03 : 0.08));
+      shared.G.fx.push({ k: "flash", x: o.x, y: o.y, r: m!.win ? 75 : 35, c: "#ffcf1f", life: 0.4, max: 0.4 });
+      hit(o, m!.win ? (ET[o.type].boss ? o.max * 0.3 : o.max * 10) : o.max * (ET[o.type].boss ? 0.03 : 0.08));
     }
-    shared.G.coins += (m.win ? 777 : 77) * moneyMult();
-    shared.G.shake = Math.max(shared.G.shake, m.win ? 0.9 : 0.3);
-    snd(m.win ? 880 : 220, 0.7, "square", 0.08, m.win ? 3 : 0.5);
+    shared.G.coins += (m!.win ? 777 : 77) * moneyMult();
+    shared.G.shake = Math.max(shared.G.shake, m!.win ? 0.9 : 0.3);
+    snd(m!.win ? 880 : 220, 0.7, "square", 0.08, m!.win ? 3 : 0.5);
   }
-  shared.G.fx.push({ k: "slots", time: m.time, reels: m.reels, life: 0.07, max: 0.07 });
+  shared.G.fx.push({ k: "slots", time: m!.time, reels: m!.reels, life: 0.07, max: 0.07 });
 }
-export function drawSlots(f: Thing) {
+export function drawSlots(f: Fx) {
   const spin = ["7", "🍒", "🍋", "🔔", "🍪"],
     x = W / 2 - 135,
     y = 46;
@@ -259,14 +259,14 @@ export function sickTick(e: Enemy, dt: number) {
     }
 }
 function floodTick(t: Tower, dt: number) {
-  t.flood.time += dt;
-  if (t.flood.time > 3.5) {
+  t.flood!.time += dt;
+  if (t.flood!.time > 3.5) {
     t.flood = null;
     return;
   }
-  shared.G.fx.push({ k: "flood", time: t.flood.time, life: 0.07, max: 0.07 });
+  shared.G.fx.push({ k: "flood", time: t.flood!.time, life: 0.07, max: 0.07 });
 }
-export function drawFlood(f: Thing) {
+export function drawFlood(f: Fx) {
   const rise = Math.min(1, f.time / 0.6, (3.5 - f.time) / 0.8),
     top = H * (1 - rise);
   cx.save();

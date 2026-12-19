@@ -56,7 +56,7 @@ function usePower(k: string) {
 }
 $("powers").addEventListener("click", (e) => {
   const b = (e as TapEvent).target.closest("button");
-  if (b) usePower(b.dataset.p);
+  if (b) usePower(b.dataset.p!);
 });
 let powerKey = "";
 export function powersUi() {
@@ -69,8 +69,8 @@ export function powersUi() {
   }
   for (const b of box.children as HTMLCollectionOf<HTMLButtonElement>) {
     const k = b.dataset.p,
-      left = Math.ceil(shared.G.pcd[k] || 0),
-      text = POWERS[k].icon + (left > 0 ? " " + left + "s" : "");
+      left = Math.ceil(shared.G.pcd[k!] || 0),
+      text = POWERS[k!].icon + (left > 0 ? " " + left + "s" : "");
     if (b.textContent !== text) b.textContent = text;
     b.disabled = left > 0 || !shared.G.running || shared.G.paused || shared.G.over;
   }

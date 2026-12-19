@@ -99,7 +99,7 @@ export function iceBlock(e: Enemy) {
 export const CORN_LIFE = 35; // TWEAK ME: seconds a free Pepper Shaker lasts
 const CORN_MAX = 12; // TWEAK ME: most free shakers at once (so the game does not slow down)
 function cornShaker(e: Enemy) {
-  if (shared.G.tw.filter((o) => o.temp > 0).length >= CORN_MAX) return;
+  if (shared.G.tw.filter((o) => o.temp! > 0).length >= CORN_MAX) return;
   shared.G.tw.push({ id: shared.G.nid++, type: "pepper", x: e.x, y: e.y, lvl: 0, cd: 0, ang: 0, flash: 0, spent: 0, owner: shared.G.turn || 0, temp: CORN_LIFE });
   shared.G.fx.push({ k: "txt", x: e.x, y: e.y - 26, s: "🌶️", life: 0.8, max: 0.8 });
 }
@@ -242,7 +242,7 @@ export function kill(e: Enemy) {
     max: 0.7,
   });
   if (T.split && !e.fried)
-    for (let i = 0; i < (e.type === "boss" && shared.G.wave <= 10 ? FIRST_BOSS_BABIES : T.n); i++)
+    for (let i = 0; i < (e.type === "boss" && shared.G.wave <= 10 ? FIRST_BOSS_BABIES : T.n)!; i++)
       shared.G.add.push(mk(T.split, Math.max(0, e.d - i * 14)));
   if (e.type === "omega") {
     for (let i = 0; i < 4; i++) shared.G.fx.push({ k: "ring", x: e.x, y: e.y, r: 200 + i * 120, c: "255,215,64", life: 1 + i * 0.3, max: 1 + i * 0.3 });

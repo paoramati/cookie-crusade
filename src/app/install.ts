@@ -33,7 +33,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:" && !location.
 const fsBtn = $("fs");
 if (COARSE() && document.fullscreenEnabled) {
   fsBtn.hidden = false;
-  fsBtn.parentElement.classList.add("four");
+  fsBtn.parentElement!.classList.add("four");
   fsBtn.addEventListener("click", () => {
     try {
       const r = document.fullscreenElement

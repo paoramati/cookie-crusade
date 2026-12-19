@@ -136,16 +136,16 @@ upDlg.addEventListener("click", (e) => {
     return drawUps();
   }
   const k = b.dataset.up,
-    l = (ST.up && ST.up[k]) || 0,
+    l = (ST.up && ST.up[k!]) || 0,
     cost = l < 10 ? UP_COSTS[l] : UP_SECRET;
-  if (!UPGRADES[k] || l > 10 || (ST.bank || 0) < cost) return;
+  if (!UPGRADES[k!] || l > 10 || (ST.bank || 0) < cost) return;
   if (l === 10 && upArm !== k) {
-    upArm = k; // the secret is pricey, so it takes two taps
+    upArm = k!; // the secret is pricey, so it takes two taps
     return drawUps();
   }
   upArm = null;
   ST.bank -= cost;
-  (ST.up = ST.up || {})[k] = l + 1;
+  (ST.up = ST.up || {})[k!] = l + 1;
   saveStats();
   modRecalc();
   $("bank").textContent = "🏦 Cookie bank: $" + Math.floor(ST.bank);

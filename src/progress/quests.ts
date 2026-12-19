@@ -34,7 +34,7 @@ export const QUESTS: Record<string, { text: string; goal: number; pay: number }>
   place_micro: { text: "Place {n} Microwaves", goal: 3, pay: 60 },
 };
 const QUESTS_PER_DAY = 3; // TWEAK ME: how many quests each day
-export const questText = (id: string) => QUESTS[id].text.replace("{n}", QUESTS[id].goal);
+export const questText = (id: string) => QUESTS[id].text.replace("{n}", QUESTS[id].goal as unknown as string);
 // today's quests. A new day brings new quests (the same ones for everybody on that day).
 export function dailyQuests() {
   const d = new Date(),
@@ -73,7 +73,7 @@ export function questMax(id: string, v: number) {
   if (n > 0) questTick(id, n);
 }
 // pay for a win and say how much. Returns the coins won (0 in Sandbox).
-export function payWin(kind: number) {
+export function payWin(kind: string) {
   const pay = modePay();
   if (!pay || shared.G.pc && NET.role === "guest") return 0;
   const id = shared.modeKey + "|" + shared.mapKey + "|" + kind,
@@ -85,4 +85,4 @@ export function payWin(kind: number) {
   if (shared.G.pc && NET.role === "host") netSend({ t: "pay", id, amount }); // player 2 gets paid too
   return amount;
 }
-export const bankNote = (n: string, times?: number) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");
+export const bankNote = (n: number, times?: number) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");

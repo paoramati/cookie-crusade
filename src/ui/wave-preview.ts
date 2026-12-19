@@ -14,8 +14,8 @@ export const NAMES: Record<string, string> = { dummy: "Test Gummy (1 million hea
 let peeked = 0;
 export function drawPeek() {
   const n = shared.G.wave + 1;
-  if (n + shared.modeKey === peeked) return; // the mode matters too: Boss Rush has different waves
-  peeked = n + shared.modeKey;
+  if (((n + shared.modeKey) as unknown) === peeked) return; // the mode matters too: Boss Rush has different waves
+  peeked = (n + shared.modeKey) as unknown as number;
   const count: Record<string, number> = {};
   for (const q of makeWave(n)) count[q.type] = (count[q.type] || 0) + 1;
   $("peek").innerHTML =
@@ -31,14 +31,14 @@ export function drawPeek() {
   // little gummy faces: draw each gummy on the board for a moment, copy it, then put the board back
   for (const c of $("peek").querySelectorAll<HTMLCanvasElement>("canvas.pk")) {
     try {
-      const r = ET[c.dataset.t].r,
+      const r = ET[c.dataset.t!].r,
         half = r + 12,
         px = Math.round((half + 4) * S),
         size = Math.round(half * 2 * S),
         keep = cx.getImageData(px - size / 2, px - size / 2, size, size);
       cx.save();
       cx.setTransform(S, 0, 0, S, 0, 0);
-      drawGummy({ type: c.dataset.t, x: half + 4, y: half + 4, id: 1, dx: 1, hp: 1, max: 1, flash: 0 });
+      drawGummy({ type: c.dataset.t!, x: half + 4, y: half + 4, id: 1, dx: 1, hp: 1, max: 1, flash: 0 } as any);
       cx.restore();
       const g = c.getContext("2d")!;
       g.clearRect(0, 0, 40, 40);

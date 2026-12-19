@@ -63,7 +63,7 @@ export const CUSTOM_UP: Record<string, Record<string, UpgradeStep[]>> = {
     power: [
       { name: "Cluster Bombs", desc: () => "Hits 20% harder, and every bomb splits into 4 little bombs when it lands", fn: (s) => { s.dmg *= 1.2; s.cluster = 4; } },
       { name: "Napalm", desc: () => "Bombs leave burning ground for 4 seconds and set gummies on fire", fn: (s) => { s.dmg *= 1.3; s.lava = s.dmg * 0.5; s.burn = s.dmg * 0.4; } },
-      { name: "Armor Buster", desc: () => "Bombs are 40% bigger and hit armored gummies (like Jawbreakers and bosses) for double damage", fn: (s) => { s.armorBust = 2; s.splash *= 1.4; } },
+      { name: "Armor Buster", desc: () => "Bombs are 40% bigger and hit armored gummies (like Jawbreakers and bosses) for double damage", fn: (s) => { s.armorBust = 2; s.splash! *= 1.4; } },
       { name: "Mega Kaboom", desc: () => "Hits 2.5 times harder and throws 30% faster, and every 6 seconds a giant Kaboom drops on the gummy closest to the cookie jar and hits 10 times harder", fn: (s) => { s.dmg *= 2.5; s.rate *= 0.7; s.kaboom = 6; } },
     ],
     // SPEED path: Air Raid. Quick fuses, twin bombs, explosions that go off twice, and a bombing run along the track.
@@ -77,7 +77,7 @@ export const CUSTOM_UP: Record<string, Record<string, UpgradeStep[]>> = {
   icecube: {
     // POWER path: Cold Storage. Big cubes, a shock when gummies thaw, frozen gummies take extra damage from EVERYTHING, and a falling glacier.
     power: [
-      { name: "Big Cubes", desc: () => "Hits 20% harder, cubes are 40% bigger, and gummies stay frozen for 1.6 seconds", fn: (s) => { s.dmg *= 1.2; s.splash *= 1.4; s.stun = 1.6; } },
+      { name: "Big Cubes", desc: () => "Hits 20% harder, cubes are 40% bigger, and gummies stay frozen for 1.6 seconds", fn: (s) => { s.dmg *= 1.2; s.splash! *= 1.4; s.stun = 1.6; } },
       { name: "Thermal Shock", desc: () => "Hits 20% harder, and a gummy takes a big hit (6 times the cube's damage) the moment it thaws out", fn: (s) => { s.dmg *= 1.2; s.thaw = 6; } },
       { name: "Freezer Burn", desc: () => "Throws 20% faster, and frozen gummies take 50% more damage from EVERY gadget you own", fn: (s) => { s.rate *= 0.8; s.amp = 0.5; } },
       { name: "Glacier Drop", desc: () => "Hits 2.5 times harder and throws 30% faster, and every 8 seconds a giant glacier crushes the biggest crowd of gummies and freezes everything near it for 3 seconds", fn: (s) => { s.dmg *= 2.5; s.rate *= 0.7; s.glacier = 8; } },
@@ -95,7 +95,7 @@ export const CUSTOM_UP: Record<string, Record<string, UpgradeStep[]>> = {
     power: [
       { name: "Crumb Trail", desc: () => "Every slice leaves crumbs on the ground for 4 seconds that hurt any gummy standing in them", fn: (s) => { s.crumbs = { r: 45, time: 4, dps: s.dmg * 1.2 }; } },
       { name: "Toast Stack", desc: () => "Every slice that hits the same gummy stacks up: +20% damage for each slice, up to 5 stacks", fn: (s) => { s.stack = 0.2; s.dmg *= 1.2; } },
-      { name: "Warm Up", desc: () => "The longer it keeps firing, the faster it gets, up to 3 times faster", fn: (s) => { s.warm = 3; s.splash *= 1.2; } },
+      { name: "Warm Up", desc: () => "The longer it keeps firing, the faster it gets, up to 3 times faster", fn: (s) => { s.warm = 3; s.splash! *= 1.2; } },
       { name: "Bread Apocalypse", desc: () => "Hits twice as hard, and every 7 seconds 18 slices of toast rain down on gummies anywhere on the map", fn: (s) => { s.dmg *= 2; s.rainToast = 7; s.crumbs = { ...s.crumbs, dps: s.dmg * 1.2 }; } },
     ],
     // SPEED path: Skipping Toast. Fast pops, toast that skips along the track, lucky golden slices that pay coins, and a blizzard of toast.
@@ -125,7 +125,7 @@ export const CUSTOM_UP: Record<string, Record<string, UpgradeStep[]>> = {
   fire: {
     // POWER path: Inferno. Fire that spreads, flaming pizzas, dragon breath, and a river of lava.
     power: [
-      { name: "Chili Oil", desc: () => "Hits 20% harder with a 30% bigger splash, and fire spreads: burning gummies set fire to the gummies right next to them", fn: (s) => { s.dmg *= 1.2; s.splash *= 1.3; s.burn = s.dmg; s.spread = 75; } },
+      { name: "Chili Oil", desc: () => "Hits 20% harder with a 30% bigger splash, and fire spreads: burning gummies set fire to the gummies right next to them", fn: (s) => { s.dmg *= 1.2; s.splash! *= 1.3; s.burn = s.dmg; s.spread = 75; } },
       { name: "Pizza Oven", desc: () => "Hits 20% harder, and every 5th shot is a FLAMING PIZZA: 4 times the damage, a huge splash and burning ground", fn: (s) => { s.dmg *= 1.2; s.burn = s.dmg; s.pizza = 5; } },
       { name: "Dragon Breath", desc: () => "Every 1.5 seconds it also breathes a cone of fire at the closest gummy that burns and hurts everything in it", fn: (s) => { s.breath = 1.5; } },
       { name: "Volcano Oven", desc: () => "Hits 2.5 times harder and shoots 30% faster, and every 9 seconds the volcano erupts: a river of lava flows down the track in front of the gummies closest to the cookie jar", fn: (s) => { s.dmg *= 2.5; s.burn = s.dmg; s.rate *= 0.7; s.volcano = 9; } },
@@ -149,7 +149,7 @@ export const CUSTOM_UP: Record<string, Record<string, UpgradeStep[]>> = {
     // SPEED path: Strobe Storm. Faster toast, lasers that split, lasers that spin, and a storm of toast.
     speed: [
       { name: "Quick Toast", desc: () => "Pops toast 40% faster, with 4 lasers", fn: (s) => { s.rate *= 0.6; s.rays = 4; } },
-      { name: "Prism Split", desc: () => "Every laser splits in two at its tip", fn: (s: string) => { s.split = true; } },
+      { name: "Prism Split", desc: () => "Every laser splits in two at its tip", fn: (s: Stats) => { s.split = true; } },
       { name: "Laser Sweep", desc: () => "After a crash the lasers spin around in a full circle, sweeping the ground, with 5 lasers", fn: (s) => { s.sweep = true; s.rays = 5; } },
       { name: "Strobe Storm", desc: () => "Pops toast 70% faster, 2 toasts at once, with 6 lasers each", fn: (s) => { s.rate *= 0.6; s.catapults = 2; s.rays = 6; } },
     ],
@@ -410,7 +410,7 @@ export function customStats(t: Tower, s: Stats, b: Gadget, L: number) {
   if (t.type === "hydrolaser") ((s.heat = 2), (s.color = "#35b8ff"), (s.beams = 1), (s.wet = true), (s.wetBonus = 1.3), (s.slow = 0.75));
   if (t.type === "frostlaser") ((s.heat = 2), (s.color = "#9fe8ff"), (s.beams = 1), (s.slow = 0.7), (s.stunChance = 0.02), (s.shatter = 1.5));
   if (t.type === "steamoven") ((s.soak = true), (s.splash = 70), (s.burn = s.dmg * 0.5), (s.steam = 2), (s.slow = 0.7), (s.puddleR = 28), (s.puddleLife = 4));
-  const steps = CUSTOM_UP[t.type][t.path];
+  const steps = CUSTOM_UP[t.type][t.path!];
   if (steps) for (let i = 0; i < L && i < 4; i++) steps[i].fn(s, b);
   if (s.interest && shared.G) {
     // Interest: paid at the end of every wave, as a share of your coins

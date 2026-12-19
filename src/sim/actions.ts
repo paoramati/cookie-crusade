@@ -63,7 +63,7 @@ export function doFuse(a: Tower, near: Tower) {
       return;
     }
     const third = a.type === "blender" && near.type === "blender" && thirdBlender(a, near);
-    a.type = resultOf(a, near.type);
+    a.type = resultOf(a, near.type)!;
     a.cd = 0;
     a.spent += near.spent + price;
     if (near.lvl > a.lvl) a.path = near.path;

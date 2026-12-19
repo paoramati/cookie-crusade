@@ -49,18 +49,18 @@ export const DECOR_SIZE: Record<string, number> = { wormhole: 30, ringedPlanet: 
 // the little decorations: 0 = none, 1 = all of them, 2 = double
 export const SMALL_DECOR = 0;
 // ---------- realistic giants: better shapes, then light and shadow are added to every giant
-const lin = (c: Ctx, x1: number, y1: number, x2: number, y2: number, ...stops) => {
+const lin = (c: Ctx, x1: number, y1: number, x2: number, y2: number, ...stops: [number, string][]) => {
   const g = c.createLinearGradient(x1, y1, x2, y2);
   stops.forEach(([at, col]) => g.addColorStop(at, col));
   return g;
 };
-const rad = (c: Ctx, x1: number, y1: number, r1: number, x2: number, y2: number, r2: number, ...stops) => {
+const rad = (c: Ctx, x1: number, y1: number, r1: number, x2: number, y2: number, r2: number, ...stops: [number, string][]) => {
   const g = c.createRadialGradient(x1, y1, r1, x2, y2, r2);
   stops.forEach(([at, col]) => g.addColorStop(at, col));
   return g;
 };
 DECOR.rock = (c: Ctx, r: (...args: any[]) => any) => {
-  const pts = Array.from({ length: 9 }, (_, i) => {
+  const pts = Array.from({ length: 9 }, (_, i): [number, number] => {
     const a = i * 0.698 + r() * 0.3,
       d = 9 + r() * 4;
     return [Math.cos(a) * d, Math.sin(a) * d * 0.85];
@@ -383,7 +383,7 @@ export function putGiant(c: Ctx, name: string, x: number, y: number, size: numbe
     oc.fillStyle = rad_(oc, rad);
     all();
     oc.globalAlpha = 0.5;
-    oc.fillStyle = grainPattern(oc);
+    oc.fillStyle = grainPattern(oc)!;
     all();
     oc.globalAlpha = 1;
   }

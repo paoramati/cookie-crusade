@@ -23,7 +23,7 @@ export function clearSave() {
 }
 export function loadSave() {
   try {
-    const sv = JSON.parse(localStorage.getItem(SAVE_KEY));
+    const sv = JSON.parse(localStorage.getItem(SAVE_KEY)!);
     return sv && sv.v === 1 && Array.isArray(sv.tw) && MODES[sv.mode] && sv.mode !== "coop" && MAPS[sv.map] ? sv : null;
   } catch (e) {
     return null;
@@ -33,7 +33,7 @@ export function loadSave() {
 export function starNote() {
   if (shared.modeKey !== "super") return "";
   try {
-    const n = +localStorage.getItem("cookie-stars-super") || 0;
+    const n = +localStorage.getItem("cookie-stars-super")! || 0;
     return n ? "  Best: " + "⭐".repeat(n) : "";
   } catch (e) {
     return "";

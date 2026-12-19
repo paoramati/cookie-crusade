@@ -18,7 +18,7 @@ export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number,
     c.arc(a, b, r, 0, 7);
     c.fill();
   };
-  const spike = (color: string, ...p) => {
+  const spike = (color: string, ...p: number[]) => {
     c.fillStyle = color;
     c.beginPath();
     c.moveTo(p[0], p[1]);
@@ -128,7 +128,7 @@ export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number,
     dot("#1f2418", 0, 0, 2.5);
   } else if (TT[type].base === "fork") {
     // all magnet fusions: a big horseshoe, plus their own extra bits
-    const color = TT[type].orb;
+    const color = TT[type].orb!;
     const fork = (a: number, b: number, turn: number, long = 18) => {
       c.save();
       c.translate(a, b);

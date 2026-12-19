@@ -81,7 +81,7 @@ export const REGULAR_NERF = 0.85; // regular gadgets hit this much as hard...
 export const REGULAR_SLOW = 1.1; // ...and shoot this much slower (bigger = slower)
 export const isRegular = (type: string) => !TT[type].mix && type !== "bakery";
 export const isFusion = (type: string) => !!TT[type].mix && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(type);
-const priceOf = (a: number, b: string) => Math.round(PRICES[mixOf(a, b)] * FUSE_PRICE);
+const priceOf = (a: string, b: string) => Math.round(PRICES[mixOf(a, b)!] * FUSE_PRICE);
 export const cheapest = (t: Tower) =>
   Math.min(
     ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
@@ -121,10 +121,10 @@ const upCostBase = (t: Tower) =>
       : t.type === "megablender"
         ? BLEND_UP[Math.min(t.lvl, 2)]
         : t.lvl === 4 && tier5Of(t)
-        ? tier5Of(t).cost
-        : ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path]
-      ? ULTIMATE[t.type][t.path]
-      : (t.lvl === 2 && TIER3[t.type]?.[t.path]) || Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
+        ? tier5Of(t)!.cost
+        : ULTIMATE[t.type] && t.lvl === 3 && ULTIMATE[t.type][t.path!]
+      ? ULTIMATE[t.type][t.path!]
+      : (t.lvl === 2 && TIER3[t.type]?.[t.path!]) || Math.round(TT[t.type].cost * (0.75 + 0.5 * t.lvl)),
     t.x,
     t.y,
   );
@@ -133,6 +133,6 @@ export const upCost = (t: Tower) =>
 shared.best = 0;
 
 try {
-  shared.best = +localStorage.getItem("pantry-best") || 0;
+  shared.best = +localStorage.getItem("pantry-best")! || 0;
 } catch (e) {}
 shared.ptr = null;

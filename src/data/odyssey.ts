@@ -12,7 +12,7 @@ export const ODY_ELEMENT: Record<string, string> = {
   stormmag: "zap", hydrolaser: "zap", steamoven: "poison", lasershaker: "zap", prismoven: "plasma", plasma: "plasma", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
 };
 export const ODY_ICON: Record<string, string> = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞", plasma: "🟣", coin: "💰", poison: "☠️" };
-export const ODY_RECIPES: Record<string, { name: string; t5: string; every: number; desc: string; own?: string }> = {
+export const ODY_RECIPES: Record<string, { name: string; t5: string; every: number; desc: string; own?: string; [power: string]: any }> = {
   "fire fire": { name: "Sun Core", t5: "meteor", every: 9, desc: "A blazing sun that lobs exploding fireballs, plus meteors", own: "sun" },
   "ice ice": { name: "Permafrost", t5: "shatter", every: 12, desc: "The ice shatters, hurting every gummy" },
   "zap zap": { name: "Tesla Titan", t5: "orbital", every: 9, desc: "A space laser blasts the toughest gummy" },
@@ -52,7 +52,7 @@ export const ODY_RECIPES: Record<string, { name: string; t5: string; every: numb
 };
 for (const r of Object.values(ODY_RECIPES)) r.own = r.own || "ody"; // every recipe fights with its own shot
 // TWEAK ME: Odyssey upgrades. A recipe listed here gets its own Power and Speed paths, with a tier 4 each.
-export const ODY_UP: Record<string, Record<string, UpgradeStep[]>> = {
+export const ODY_UP: Record<string, Record<string, { name: string; desc: string }[]>> = {
   "fire fire": {
     // POWER path: Supernova. Hotter fireballs, giant flares, more meteors, and an exploding star.
     power: [
@@ -103,9 +103,9 @@ export const ODY_UP: Record<string, Record<string, UpgradeStep[]>> = {
   },
 };
 export const odyUp = (t: Tower) => (t.parts ? ODY_UP[odyKey(t.parts[0], t.parts[1])] : null);
-export const odyKey = (a: number, b: string) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
+export const odyKey = (a: string, b: string) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
 export const odyRecipe = (t: Tower) => (t.parts ? ODY_RECIPES[odyKey(t.parts[0], t.parts[1])] : null);
-export const odyIcons = (t: Tower) => t.parts.map((p) => ODY_ICON[ODY_ELEMENT[p]]).join("");
+export const odyIcons = (t: Tower) => t.parts!.map((p) => ODY_ICON[ODY_ELEMENT[p]]).join("");
 // two Odysseys close together, with different recipes, power each other up (Resonance)
 export const odyResonance = (t: Tower) =>
   shared.G.tw.some((o) => o !== t && o.parts && Math.hypot(o.x - t.x, o.y - t.y) <= SYN_RANGE && odyRecipe(o) !== odyRecipe(t));

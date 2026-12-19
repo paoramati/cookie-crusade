@@ -38,19 +38,19 @@ export function milkFlood() {
 export function drawMilk() {
   for (const f of shared.G.fx) {
     if (f.k !== "milk") continue;
-    const gone = 1 - f.life / f.max,
+    const gone = 1 - f.life / f.max!,
       front = shared.PLEN * (1 - Math.min(1, gone * 1.7)),
-      fade = Math.min(1, (f.life / f.max) * 2.2);
+      fade = Math.min(1, (f.life / f.max!) * 2.2);
     cx.save();
     cx.lineCap = "round";
     cx.lineJoin = "round";
-    for (const [color, width] of [["#cfe6ff", 56], ["#ffffff", 40]]) {
+    for (const [color, width] of [["#cfe6ff", 56], ["#ffffff", 40]] as [string, number][]) {
       cx.globalAlpha = fade * 0.85;
       cx.strokeStyle = color;
       cx.lineWidth = width;
       cx.beginPath();
-      for (let d = front; d < shared.PLEN; d += 10) cx.lineTo(...posAt(d));
-      cx.lineTo(...posAt(shared.PLEN));
+      for (let d = front; d < shared.PLEN; d += 10) cx.lineTo(...(posAt(d) as [number, number]));
+      cx.lineTo(...(posAt(shared.PLEN) as [number, number]));
       cx.stroke();
     }
     cx.globalAlpha = fade;

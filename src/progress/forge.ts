@@ -51,7 +51,7 @@ export const CRYSTALS = [
   { id: "sunstone", name: "Sunstone Crystal", cost: 80000, desc: "Every 15 seconds a solar flare burns EVERY gummy on the map for 15% of its health (bosses 4%)" },
 ];
 // TWEAK ME: what you can forge. cost = bank money, mats = materials it uses up. You can only forge each once.
-export const FORGE = [
+export const FORGE: { id: string; name: string; cost: number; mats: Materials; [extra: string]: any }[] = [
   { id: "ironfists", icon: "👊", name: "Iron Fists", cost: 3000, mats: { iron: 5 }, desc: "All gadgets hit 60% harder" },
   { id: "copperwire", icon: "🔌", name: "Copper Wiring", cost: 3000, mats: { copper: 5 }, desc: "All gadgets shoot 60% faster" },
   { id: "coppercoins", icon: "🪙", name: "Copper Coins", cost: 8000, mats: { copper: 8 }, desc: "Start every game with 2000 more coins", perk: { startCoins: 2000 } },
@@ -105,7 +105,7 @@ ST.mats = ST.mats || {};
 ST.forge = ST.forge || {};
 export const fg = (id: string) => !!ST.forge[id];
 export const ascMul = () => 1 + (ST.asc || 0); // ascending doubles the bank money you earn
-export const matStr = (m: Materials) => Object.entries(m).map(([k, n]) => MATS.find((x) => x.id === k).icon + n).join(" ");
+export const matStr = (m: Materials) => Object.entries(m).map(([k, n]) => MATS.find((x) => x.id === k)!.icon + n).join(" ");
 export const hasMats = (m: Materials) => Object.entries(m).every(([k, n]) => (ST.mats[k] || 0) >= n);
 function rollMat() {
   const boost = fg("luckyminer") ? 3 : 1,
@@ -140,17 +140,17 @@ let PERKS: Record<string, number> = {};
 export const perk = (k: string) => PERKS[k] || 0;
 export function rebuildPerks() {
   PERKS = {};
-  for (const f of [...FORGE, ...CRYSTALS]) if (f.perk && (fg(f.id) || ST.equip === f.id)) for (const [k, v] of Object.entries(f.perk)) PERKS[k] = (PERKS[k] || 0) + v;
+  for (const f of [...FORGE, ...CRYSTALS]) if (f.perk && (fg(f.id) || ST.equip === f.id)) for (const [k, v] of Object.entries(f.perk)) PERKS[k] = (PERKS[k] || 0) + (v as number);
   for (const p of SKILL_PATHS)
     p.nodes.forEach((n, i) => {
-      if (ST.skills[p.id + i]) for (const [k, v] of Object.entries(n.perk)) PERKS[k] = (PERKS[k] || 0) + v;
+      if (ST.skills[p.id + i]) for (const [k, v] of Object.entries(n.perk)) PERKS[k] = (PERKS[k] || 0) + (v as number);
     });
 }
 rebuildPerks();
 export const sellRate = () => 0.7 + perk("sell");
 export const superStars = () => {
   try {
-    return +localStorage.getItem("cookie-stars-super") || 0;
+    return +localStorage.getItem("cookie-stars-super")! || 0;
   } catch (e) {
     return 0;
   }

@@ -9,7 +9,7 @@ import {
 
 // TWEAK ME: upgrade colours. First upgrade, second, third.
 export const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928", "#7df0ff", "#ff5fd0"];
-export const auraColor = (t: Tower) => (THEME[t.path] ? THEME[t.path].color : TT[t.type].orb || "#ffd740");
+export const auraColor = (t: Tower) => (THEME[t.path!] ? THEME[t.path!].color : TT[t.type].orb || "#ffd740");
 export function star(x: number, y: number, points: number, outer: number, inner: number, turn: number) {
   cx.beginPath();
   for (let i = 0; i < points * 2; i++) {
@@ -34,7 +34,7 @@ export const TRIM: Record<string, string> = {
   lasertower: "#ff2b4e",
   sink: "#4db8ff",
 };
-export function circle(x: number, y: number, r: number, fill: string, stroke?: string, width = 1) {
+export function circle(x: number, y: number, r: number, fill: string | null, stroke?: string, width = 1) {
   cx.beginPath();
   cx.arc(x, y, r, 0, 7);
   if (fill) {
@@ -55,7 +55,7 @@ export function line(x1: number, y1: number, x2: number, y2: number, color: stri
   cx.lineTo(x2, y2);
   cx.stroke();
 }
-export function shape(fill: string, ...points) {
+export function shape(fill: string, ...points: [number, number][]) {
   cx.beginPath();
   for (const [x, y] of points) cx.lineTo(x, y);
   cx.closePath();
@@ -74,7 +74,7 @@ export function box(fill: string, x: number, y: number, w: number, h: number, r 
   cx.stroke();
 }
 // TWEAK ME: the look of each upgrade path. color = its glow, dark/mid/light = its base.
-export const THEME: Record<string, Record<string, string>> = {
+export const THEME: Record<string, any> = {
   power: {
     color: "#ff3a1f",
     dark: "#2a1210",
@@ -114,7 +114,7 @@ function flame(x: number, y: number, wide: number, tall: number, phase: number) 
     ["#d4200a", 1],
     ["#ff8a1f", 0.68],
     ["#ffe45c", 0.38],
-  ]) {
+  ] as [string, number][]) {
     cx.beginPath();
     cx.moveTo(x - wide * k, y);
     cx.quadraticCurveTo(
@@ -128,11 +128,11 @@ function flame(x: number, y: number, wide: number, tall: number, phase: number) 
     cx.fill();
   }
 }
-export function coinDisc(x: Ctx, y: number, r: number) {
+export function coinDisc(x: number, y: number, r: number) {
   circle(x, y, r, "#ffc800", "#8a5c00", 1.2);
   circle(x, y, r * 0.6, null, "#fff3a8", 1);
 }
-function cookieDisc(x: Ctx, y: number, r: number) {
+function cookieDisc(x: number, y: number, r: number) {
   circle(x, y, r, "#c98a44", "#5a3417", 1.2);
   for (const [a, b] of [
     [-0.4, -0.3],

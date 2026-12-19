@@ -6,7 +6,7 @@ import {
   shared,
 } from "../game";
 
-export function show(t: Tower, p: string, b: string) {
+export function show(t: string, p: string, b: string) {
   if (NET.role === "host" && NET.ready) netSend({ t: "show", a: [t, p, b], over: !!shared.G.over });
   $("msg").classList.remove("main", "home");
   $("cont").hidden = true;

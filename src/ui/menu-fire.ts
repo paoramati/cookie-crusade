@@ -14,7 +14,7 @@ fireCv.id = "menufire";
 $("msg").insertBefore(fireCv, $("msg").firstChild);
 const fireCx = fireCv.getContext("2d")!;
 // soft glowing sprites, from white-hot blue in the middle to dark purple at the tips
-const makeSprites = (cols: string[][]) =>
+const makeSprites = (cols: number[][]) =>
   cols.map(([r, g, b]) => {
     const sp = document.createElement("canvas");
     sp.width = sp.height = 64;

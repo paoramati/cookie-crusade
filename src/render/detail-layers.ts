@@ -43,7 +43,7 @@ export function drawDetail(t: Tower) {
   cx.restore();
 }
 export function drawPlate(t: Tower) {
-  cx.fillStyle = THEME[t.path] && t.lvl > 1 ? THEME[t.path].color : PLATE[t.lvl - 1];
+  cx.fillStyle = THEME[t.path!] && t.lvl > 1 ? THEME[t.path!].color : PLATE[t.lvl - 1];
   cx.strokeStyle = "#4a2c17";
   cx.lineWidth = 2;
   // More spikes on the plate for every level.

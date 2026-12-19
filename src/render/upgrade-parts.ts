@@ -22,18 +22,18 @@ function D(color: string, x: number, y: number, r: number) {
   shared.pc.arc(x, y, r, 0, 7);
   shared.pc.fill();
 }
-function trace(p: Thing) {
+function trace(p: number[]) {
   shared.pc.beginPath();
   shared.pc.moveTo(p[0], p[1]);
   for (let i = 2; i < p.length; i += 2) shared.pc.lineTo(p[i], p[i + 1]);
 }
-function P(color: string, ...p) {
+function P(color: string, ...p: number[]) {
   trace(p);
   shared.pc.closePath();
   shared.pc.fillStyle = color;
   shared.pc.fill();
 }
-function L(color: string, width: number, ...p) {
+function L(color: string, width: number, ...p: number[]) {
   trace(p);
   shared.pc.strokeStyle = color;
   shared.pc.lineWidth = width;

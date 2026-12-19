@@ -88,7 +88,7 @@ export function endWave() {
   if (shared.G.wave > shared.best && shared.modeKey !== "sandbox") {
     shared.best = shared.G.wave;
     try {
-      localStorage.setItem("pantry-best", shared.best);
+      localStorage.setItem("pantry-best", shared.best as unknown as string);
     } catch (e) {}
   }
   questTick("waves");
@@ -107,7 +107,7 @@ export function endWave() {
     const lost = Math.round(shared.G.lost || 0),
     stars = lost === 0 ? 3 : lost <= 20 ? 2 : 1;
   try {
-    if (stars > (+localStorage.getItem("cookie-stars-super") || 0)) localStorage.setItem("cookie-stars-super", stars);
+    if (stars > (+localStorage.getItem("cookie-stars-super")! || 0)) localStorage.setItem("cookie-stars-super", stars as unknown as string);
   } catch (e) {}
   checkUnlocks();
   const prize = payWin("super");

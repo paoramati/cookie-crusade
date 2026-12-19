@@ -55,7 +55,7 @@ function setNextWave(n: number) {
 for (const b of $("jump").querySelectorAll<HTMLElement>("[data-jump]"))
   b.addEventListener("click", () => setNextWave(shared.G.wave + 1 + Number(b.dataset.jump)));
 $("jumpto").addEventListener("click", () => {
-  const answer = prompt("Which wave do you want next?", shared.G.wave + 1);
+  const answer = prompt("Which wave do you want next?", (shared.G.wave + 1) as unknown as string);
   if (answer && answer.trim()) setNextWave(Number(answer));
 });
 // Sandbox only: spawn any gummy or boss right now. You do not need to start a wave.

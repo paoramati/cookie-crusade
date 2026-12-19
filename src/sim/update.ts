@@ -109,8 +109,8 @@ export function update(dt: number) {
     for (const j of due) j.fn();
   }
   // free Pepper Shakers run out of time
-  if (shared.G.tw.some((t) => t.temp > 0)) {
-    for (const t of shared.G.tw) if (t.temp > 0) t.temp -= dt;
+  if (shared.G.tw.some((t) => t.temp! > 0)) {
+    for (const t of shared.G.tw) if (t.temp! > 0) t.temp! -= dt;
     if (shared.G.tw.some((t) => t.temp !== undefined && t.temp <= 0)) {
       if (shared.G.sel && shared.G.sel.temp !== undefined && shared.G.sel.temp <= 0) shared.G.sel = null;
       shared.G.tw = shared.G.tw.filter((t) => !(t.temp !== undefined && t.temp <= 0));
@@ -818,7 +818,7 @@ export function update(dt: number) {
             if (!alive.length) return;
             const o = alive[Math.floor(Math.random() * alive.length)],
               bx = o.x + (Math.random() - 0.5) * 50;
-            shared.G.pr.push({ k: "toast", kind: t.type, sx: bx, sy: o.y - 330, x: bx, y: o.y - 330, tx: o.x, ty: o.y, t: 0, dur: 0.5, dmg: s.dmg * 0.8, splash: s.splash * 0.8, rot: 0 });
+            shared.G.pr.push({ k: "toast", kind: t.type, sx: bx, sy: o.y - 330, x: bx, y: o.y - 330, tx: o.x, ty: o.y, t: 0, dur: 0.5, dmg: s.dmg * 0.8, splash: s.splash! * 0.8, rot: 0 });
           });
       }
     }
@@ -1040,7 +1040,7 @@ export function update(dt: number) {
           drop,
           gold,
           stack: s.stack,
-          splash: pizza ? Math.max(s.splash, 140) : s.splash,
+          splash: pizza ? Math.max(s.splash!, 140) : s.splash,
           rot: 0,
         });
         // extra castle catapults aim at the next gummies in line
@@ -1313,7 +1313,7 @@ export function update(dt: number) {
           list.unshift(rodTarget);
         }
       }
-      if (s.coil) plantCoil(list[0], s.coil); // Tesla Coils
+      if (s.coil) plantCoil(list[0] as any, s.coil); // Tesla Coils
       t.cd = s.rate;
       t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
       // Vortex Toaster: suck everything near the front gummy into one clump

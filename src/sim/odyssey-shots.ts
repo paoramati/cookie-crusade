@@ -1,4 +1,4 @@
-import type { Thing, Tower } from "../types";
+import type { Enemy, Thing, Tower } from "../types";
 import {
   ET,
   ODY_UP,
@@ -30,12 +30,12 @@ export function odyShoot(t: Tower, dt: number) {
   const s = st(t),
     e = firstIn(t.x, t.y, Math.max(s.range || 0, 150));
   if (!e) return;
-  const key = odyKey(t.parts[0], t.parts[1]),
+  const key = odyKey(t.parts![0], t.parts![1]),
     upP = ODY_UP[key] && t.path === "power" ? t.lvl : 0,
     upS = ODY_UP[key] && t.path === "speed" ? t.lvl : 0;
   t.cd = t.path === "speed" ? (upS >= 1 ? 0.195 : 0.3) : 0.55;
   t.flash = 0.2;
-  const els = odyKey(t.parts[0], t.parts[1]).split(" "),
+  const els = odyKey(t.parts![0], t.parts![1]).split(" "),
     n = (el: string) => els.filter((x) => x === el).length,
     dmg = s.dmg * 3.5 * (upP >= 1 ? 1.6 : 1) * (upP >= 4 ? 2 : 1);
   const land = (p: Thing) => {
@@ -65,7 +65,7 @@ export function odyShoot(t: Tower, dt: number) {
         });
     }
     if (n("plasma")) {
-      const melt = (o: Thing) => {
+      const melt = (o: Enemy) => {
         ignite(o, dmg * 0.3 * n("plasma"), 3);
         o.meltT = 3;
       };
@@ -127,14 +127,14 @@ export function odyShoot(t: Tower, dt: number) {
 // the two halves of an Odyssey are hidden gadgets that stand in the same spot
 export function subsOf(t: Tower) {
   if (!t.sub)
-    t.sub = t.parts.map((p, i: number) => ({ id: t.id + 0.31 * (i + 1), type: p, lvl: 3, ang: 0, cd: 0, flash: 0, spent: 0, fused: true, x: t.x, y: t.y, owner: t.owner || 0 }));
+    t.sub = t.parts!.map((p, i: number) => ({ id: t.id + 0.31 * (i + 1), type: p, lvl: 3, ang: 0, cd: 0, flash: 0, spent: 0, fused: true, x: t.x, y: t.y, owner: t.owner || 0 }));
   const L = t.lvl,
     speed = t.path === "speed";
   t.sub.forEach((v: Tower, i: number) => {
     v.x = t.x;
     v.y = t.y;
     v.lvl = 3;
-    v.path = t.partPaths[i];
+    v.path = t.partPaths![i];
     v.target = t.target;
     v.hush = !!odyRecipe(t)?.own; // an Odyssey with its own shot: the two halves only lend their numbers
     v.boostD = speed ? 1.6 + 0.3 * L : 2.5 + 1.0 * L;

@@ -20,7 +20,7 @@ import {
 export function drawStand(t: Tower) {
   const tier = tierOf(t);
   if (!tier) return;
-  const theme = THEME[t.path],
+  const theme = THEME[t.path!],
     color = theme ? theme.color : TRIM[baseOf(t.type)] || "#ffd740",
     skin = theme || {
       dark: "#2b2448",
@@ -35,7 +35,7 @@ export function drawStand(t: Tower) {
   const spin =
     t.path === "speed" ? shared.G.t * (1 + tier) : t.path === "power" ? 0 : shared.G.t * 0.5;
   const jagged = (r: number, turn: number) =>
-    Array.from({ length: skin.points * 2 }, (_, i) => {
+    Array.from({ length: skin.points * 2 }, (_, i): [number, number] => {
       const d = i % 2 ? r * skin.deep : r,
         a = (i * Math.PI) / skin.points + turn;
       return [Math.cos(a) * d, Math.sin(a) * d];
@@ -63,7 +63,7 @@ export function drawStand(t: Tower) {
   const pair = t.parts ? [baseOf(t.parts[0]), baseOf(t.parts[1])] : TT[t.type].mix;
   if (pair)
     pair.forEach((g, side) => {
-      const behind = (OWN_BEHIND[g] || BEHIND)[t.path];
+      const behind = (OWN_BEHIND[g] || BEHIND)[t.path!];
       if (!behind) return;
       cx.save();
       cx.beginPath();
@@ -73,7 +73,7 @@ export function drawStand(t: Tower) {
       cx.restore();
     });
   else {
-    const behind = (OWN_BEHIND[baseOf(t.type)] || BEHIND)[t.path];
+    const behind = (OWN_BEHIND[baseOf(t.type)] || BEHIND)[t.path!];
     if (behind) {
       cx.save();
       for (let i = tier - 1; i >= 0; i--) behind[i](t);
@@ -392,7 +392,7 @@ export const EXTRAS: Record<string, ((...args: any[]) => void)[]> = {
     // spinning saw blades
     () => {
       for (const s of [-1, 1]) {
-        const points = Array.from({ length: 16 }, (_, i) => {
+        const points = Array.from({ length: 16 }, (_, i): [number, number] => {
           const r = i % 2 ? 6 : 11,
             a = (i * 6.283) / 16 + shared.G.t * 9 * s;
           return [s * 27 + Math.cos(a) * r, 11 + Math.sin(a) * r];

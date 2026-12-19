@@ -71,8 +71,8 @@ export const pathsOf = (type: string) =>
         },
       };
 export const upNames = (t: Tower, path = t.path) => {
-  const names = odyUp(t) ? odyUp(t)[path].map((u: any) => u.name) : pathsOf(t.type)[path].up,
-    top = isSuper() && TIER5[t.type] && TIER5[t.type][path];
+  const names = odyUp(t) ? odyUp(t)![path!].map((u: any) => u.name) : pathsOf(t.type)[path!].up,
+    top = isSuper() && TIER5[t.type] && TIER5[t.type][path!];
   return top ? [...names, top.name] : names;
 };
 export const KEYS = Object.keys(TT);

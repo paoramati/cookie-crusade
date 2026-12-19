@@ -50,9 +50,9 @@ shop.innerHTML = KEYS.map(
 shop.insertAdjacentHTML("beforeend", `<button data-t="immobilizer" hidden title="${TT.immobilizer.desc}"><canvas width="104" height="104"></canvas>${TT.immobilizer.name}<small>${TT.immobilizer.desc}</small><span class="p"></span></button>`);
 const shopBtns = [...shop.querySelectorAll("button")];
 for (const b of shopBtns) {
-  const c = b.querySelector("canvas").getContext("2d")!;
+  const c = b.querySelector("canvas")!.getContext("2d")!;
   c.scale(2, 2);
-  drawTower(c, b.dataset.t, 0, -0.6, 26, 24, true);
+  drawTower(c, b.dataset.t!, 0, -0.6, 26, 24, true);
 }
 export function pick(k: string) {
   if (!shared.G || shared.G.over) return;
@@ -66,7 +66,7 @@ shop.addEventListener("click", (e) => {
   const b = (e as TapEvent).target.closest("button");
   if (b) {
     audioInit();
-    pick(b.dataset.t);
+    pick(b.dataset.t!);
   }
 });
 shared.lastKey = "";
@@ -77,25 +77,25 @@ export function ui() {
   if (cv.style.touchAction !== ta) cv.style.touchAction = ta;
   modeRules();
   const endless = shared.modeKey === "sandbox";
-  $("lives").textContent = endless ? "∞" : Math.max(0, shared.G.lives);
-  $("coins").textContent = endless ? "∞" : Math.floor(shared.G.coins);
+  $("lives").textContent = (endless ? "∞" : Math.max(0, shared.G.lives)) as string;
+  $("coins").textContent = (endless ? "∞" : Math.floor(shared.G.coins)) as string;
   $("who").hidden = !shared.G.pc;
   if (shared.G.pc) {
     const w = $("who");
     w.style.borderColor = PLAYER[me()].c;
     w.textContent = PLAYER[me()].e + " You are " + PLAYER[me()].name + " · friend has $" + Math.floor(shared.G.pc[1 - me()]);
   }
-  $("wave").textContent = shared.G.wave;
-  $("best").textContent = shared.best;
+  $("wave").textContent = shared.G.wave as unknown as string;
+  $("best").textContent = shared.best as unknown as string;
   for (const b of shopBtns) {
     // the shop shows the price after a Fiery Forge discount
-    const cost = cheaper(TT[b.dataset.t].cost, -9999, -9999, b.dataset.t),
-      need = matsFor(b.dataset.t),
+    const cost = cheaper(TT[b.dataset.t!].cost, -9999, -9999, b.dataset.t),
+      need = matsFor(b.dataset.t!),
       label = b.querySelector(".p"),
       text = "$" + cost + (need ? " + " + matStr(need) : "");
-    if (TT[b.dataset.t].mats && b.hidden !== !ST.asc) b.hidden = !ST.asc;
-    if (label.textContent !== text) label.textContent = text;
-    b.disabled = (shared.G.coins < cost || (need && !hasMats(need))) && shared.G.place !== b.dataset.t;
+    if (TT[b.dataset.t!].mats && b.hidden !== !ST.asc) b.hidden = !ST.asc;
+    if (label!.textContent !== text) label!.textContent = text;
+    b.disabled = <boolean>(shared.G.coins < cost || (need && !hasMats(need))) && shared.G.place !== b.dataset.t;
     b.classList.toggle("on", shared.G.place === b.dataset.t);
   }
   const go = $<HTMLButtonElement>("go");
@@ -164,7 +164,7 @@ export function ui() {
             "",
           )}</div><div class="row" style="margin-top:8px"><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`
       : (t.lvl < maxLvl(t)
-          ? `<p class="upn">Next: ${upNames(t)[t.lvl]}<br><small>${upDesc(t.type, t.path, t.lvl, t)}</small></p>`
+          ? `<p class="upn">Next: ${upNames(t)[t.lvl]}<br><small>${upDesc(t.type, t.path!, t.lvl, t)}</small></p>`
           : '<p class="upn">Fully upgraded</p>') +
         `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || shared.G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one allowed!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
     (t.parts

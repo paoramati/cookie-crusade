@@ -62,7 +62,7 @@ function upList(t: Tower, path: string) {
   const items = upNames(t, path)
     .map((name: string, i: number) => {
       const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
-      const price = upCost({ type: t.type, parts: t.parts, lvl: i, path, x: t.x, y: t.y });
+      const price = upCost({ type: t.type, parts: t.parts, lvl: i, path, x: t.x, y: t.y } as Tower);
       return `<li><span>${mark} ${name}<small>${upDesc(t.type, path, i, t)}</small></span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
     })
     .join("");
@@ -240,7 +240,7 @@ Object.assign(UP_DESC, {
   "odyssey speed 3": "Both halves shoot 3.1x faster",
 });
 export function upDesc(type: string, path: string, i: number, t: Tower) {
-  if (t && odyUp(t) && odyUp(t)[path][i]) return odyUp(t)[path][i].desc;
+  if (t && odyUp(t) && odyUp(t)![path][i]) return odyUp(t)![path][i].desc;
   if (type === "bakery") {
     const p = PATHS[path];
     return `Bakes ${path === "cookie" ? p.amount[i] + (p.amount[i] === 1 ? " cookie" : " cookies") : "$" + p.amount[i]} every ${p.every[i]}s`;
@@ -249,8 +249,8 @@ export function upDesc(type: string, path: string, i: number, t: Tower) {
   if (CUSTOM_UP[type] && CUSTOM_UP[type][path] && CUSTOM_UP[type][path][i]) return CUSTOM_UP[type][path][i].desc(TT[type]);
   const special = UP_DESC[`${type} ${path} ${i + 1}`];
   if (special) return special;
-  const a = st({ type, path, lvl: i }),
-    b = st({ type, path, lvl: i + 1 }),
+  const a = st({ type, path, lvl: i } as Tower),
+    b = st({ type, path, lvl: i + 1 } as Tower),
     more = (x: number, y: number) => Math.round((y / x - 1) * 100) + "%",
     list = [
       "+" + more(a.dmg, b.dmg) + " damage",
@@ -258,7 +258,7 @@ export function upDesc(type: string, path: string, i: number, t: Tower) {
       "more range",
     ];
   if (b.pierce > a.pierce) list.push("goes through more gummies");
-  if (b.splash > a.splash) list.push("bigger splash");
+  if (b.splash! > a.splash!) list.push("bigger splash");
   if (b.chains > a.chains) list.push("+" + (b.chains - a.chains) + " targets");
   if (b.slow < a.slow) list.push("slows more");
   if (b.stun > a.stun) list.push("longer stun");
@@ -272,7 +272,7 @@ export function upDesc(type: string, path: string, i: number, t: Tower) {
 const menu = document.createElement("dialog");
 menu.className = "gmenu";
 document.body.appendChild(menu);
-let menuT: Tower = null,
+let menuT: Tower = null!,
   wasPaused = false;
 function drawMenu() {
   const t = menuT,
@@ -281,9 +281,9 @@ function drawMenu() {
     .map((k) => upList(t, k))
     .join("");
   const fusions = t.parts
-    ? `<p>🌌 ${odyRecipe(t) ? odyIcons(t) + " <b>" + odyRecipe(t).name + "</b>: " + odyRecipe(t).desc + "." : "Odyssey"}<br><small>${t.parts.map((k: string) => TT[k].name).join(" + ")}${odyResonance(t) ? " · ⭐ Resonance: powers up faster and stronger!" : " · Put another Odyssey with a different recipe close by for Resonance"}</small></p>`
+    ? `<p>🌌 ${odyRecipe(t) ? odyIcons(t) + " <b>" + odyRecipe(t)!.name + "</b>: " + odyRecipe(t)!.desc + "." : "Odyssey"}<br><small>${t.parts.map((k: string) => TT[k].name).join(" + ")}${odyResonance(t) ? " · ⭐ Resonance: powers up faster and stronger!" : " · Put another Odyssey with a different recipe close by for Resonance"}</small></p>`
     : t.fused
-    ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : T.mix).map((k) => TT[k].name).join(" + ")}</p>`
+    ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : T.mix)!.map((k) => TT[k].name).join(" + ")}</p>`
     : !partners(t).length
       ? "<p>This gadget can't be fused.</p>"
       : "<ul>" +
@@ -292,7 +292,7 @@ function drawMenu() {
             const have = shared.G.tw.some(
               (o) => o.type === k && canFuse(t, o),
             );
-            return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) || isBigFreezer(t) || isBigMicro(t) ? TT[resultOf(t, k)].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+            return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)!].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)!].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) || isBigFreezer(t) || isBigMicro(t) ? TT[resultOf(t, k)!].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
           })
           .join("") +
         `</ul><button data-act="fuse" ${shared.G.tw.some((o) => canFuse(t, o) && shared.G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;
@@ -320,7 +320,7 @@ function drawMenu() {
     `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
     `<section><h3>Upgrades</h3>${ups}</section>` +
     `<section><h3>Fusions</h3>${fusions}${more}</section></div>`;
-  const icon = menu.querySelector("canvas").getContext("2d")!;
+  const icon = menu.querySelector("canvas")!.getContext("2d")!;
   icon.scale(2, 2);
   drawTower(icon, t.type, t.lvl, -0.6, 40, 48, true);
   icon.translate(40, 48);
@@ -347,7 +347,7 @@ menu.addEventListener("click", (e) => {
   const b = (e as TapEvent).target.closest("button");
   if (!b) return;
   if (b.dataset.act === "up") {
-    upgrade(menuT, b.dataset.path);
+    upgrade(menuT, b.dataset.path as any);
     drawMenu();
   }
   if (b.dataset.act === "fuse") {
@@ -360,14 +360,14 @@ menu.addEventListener("click", (e) => {
 export const noCookies = (path: string) => shared.modeKey === "one" && path === "cookie";
 export function upgrade(t: Tower, path?: number) {
   if (NET.role === "guest") {
-    if (t.lvl < maxLvl(t) && !castleTaken(t) && shared.G.coins >= upCost(t) && !noCookies(path || t.path)) netSend({ t: "cmd", c: "up", id: t.id, path });
+    if (t.lvl < maxLvl(t) && !castleTaken(t) && shared.G.coins >= upCost(t) && !noCookies((path || t.path) as string)) netSend({ t: "cmd", c: "up", id: t.id, path });
     return;
   }
-  if (noCookies(path || t.path)) return;
+  if (noCookies((path || t.path) as string)) return;
   if (t.lvl >= maxLvl(t) || castleTaken(t) || shared.G.coins < upCost(t)) return;
   if (needsPath(t)) {
     if (!path) return;
-    t.path = path;
+    t.path = path as unknown as string;
   }
   const c = upCost(t);
   shared.G.coins -= c;
@@ -397,7 +397,7 @@ $("info").addEventListener("click", (e) => {
     shared.G.sel = null;
     shared.G.fusing = false;
   }
-  if ((e as TapEvent).target.id.startsWith("up-")) upgrade(t, (e as TapEvent).target.id.slice(3));
+  if ((e as TapEvent).target.id.startsWith("up-")) upgrade(t, (e as TapEvent).target.id.slice(3) as any);
   if ((e as TapEvent).target.id === "fuse" && (t.fused ? odysseyOk(t) && shared.G.coins >= odysseyPrice(t) : shared.G.coins >= cheapest(t))) {
     shared.G.fusing = true;
     shared.G.place = null;

@@ -18,10 +18,10 @@ document.body.appendChild(bigPage);
 bigPage.addEventListener("click", (e) => {
   if (e.target === bigPage || (e as TapEvent).target.closest("[data-closepage]")) bigPage.close(); // tapping outside the page closes it too
 });
-function openPage(title: string, body: number) {
+function openPage(title: string, body: string) {
   bigPage.innerHTML = '<header><h2>' + title + '</h2><button data-closepage type="button">✕ Close</button></header><div class="bpbody">' + body + "</div>";
   if (!bigPage.open) bigPage.showModal();
-  bigPage.querySelector(".bpbody").scrollTop = 0;
+  bigPage.querySelector(".bpbody")!.scrollTop = 0;
 }
 $("hhow").addEventListener("click", () => openPage("❓ How to play", INTRO));
 $("hbook").addEventListener("click", () => {

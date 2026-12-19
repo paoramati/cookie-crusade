@@ -3,7 +3,7 @@ import type { Records } from "../types";
 // Every path should end at [905, 110], where the cookie jar is.
 // Progress that unlocks new maps. It is remembered on this computer.
 const STAT_KEY = "cookie-stats";
-export const ST: Records = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {}, bank: 0, done: {}, skills: {} };
+export const ST: Records = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {}, bank: 0, done: {}, skills: {} } as unknown as Records;
 try {
   Object.assign(ST, JSON.parse(localStorage.getItem(STAT_KEY) || "{}"));
 } catch (e) {}
@@ -13,8 +13,8 @@ let LB: Record<string, number> = {};
 try {
   LB = JSON.parse(localStorage.getItem(LB_KEY) || "{}") || {};
 } catch (e) {}
-export const lbGet = (mode: string, map: number) => LB[mode + "|" + map] || 0;
-export function lbSave(mode: string, map: number, wave: number) {
+export const lbGet = (mode: string, map: string) => LB[mode + "|" + map] || 0;
+export function lbSave(mode: string, map: string, wave: number) {
   if (mode === "sandbox" || wave <= lbGet(mode, map)) return false;
   LB[mode + "|" + map] = wave;
   try {

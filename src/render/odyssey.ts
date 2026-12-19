@@ -193,7 +193,7 @@ function odyEmblem(el: string) {
   }
 }
 function drawOdyFusion(t: Tower, rc: any) {
-  const [e1, e2] = odyKey(t.parts[0], t.parts[1]).split(" "),
+  const [e1, e2] = odyKey(t.parts![0], t.parts![1]).split(" "),
     [c1] = ODY_LOOK[e1],
     [c2, c3] = ODY_LOOK[e2],
     pulse = Math.sin(shared.G.t * 4) * 2;
@@ -243,7 +243,7 @@ export function drawOdyssey(t: Tower) {
   }
 }
 export const baseOf = (type: string) => TT[type].base || type;
-export const mixOf = (a: number, b: string) =>
+export const mixOf = (a: string, b: string) =>
   Object.keys(TT).find(
     (k) =>
       TT[k].mix &&

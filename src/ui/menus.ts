@@ -85,9 +85,9 @@ function drawMapButtons() {
     b.type = "button";
     b.dataset.map = key;
     b.setAttribute("aria-pressed", String(key === chosen));
-    b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}${fresh ? " 🆕" : ""}</b><small>${open ? m.level + (obstacleCount(key) ? " · " + obstacleCount(key) + " giant things" : "") : "🔒 " + m.unlock.text}</small>`;
+    b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}${fresh ? " 🆕" : ""}</b><small>${open ? m.level + (obstacleCount(key) ? " · " + obstacleCount(key) + " giant things" : "") : "🔒 " + m.unlock!.text}</small>`;
     loadMap(key);
-    const preview = b.querySelector("canvas").getContext("2d")!;
+    const preview = b.querySelector("canvas")!.getContext("2d")!;
     preview.drawImage(bg, 0, 0, 320, 200);
     if (!open) {
       preview.fillStyle = "rgba(15,10,30,.72)";
@@ -98,7 +98,7 @@ function drawMapButtons() {
     }
     b.addEventListener("click", () => {
       if (!open) {
-        $("modeabout").textContent = "🔒 " + m.name + " is locked: " + m.unlock.text + "!";
+        $("modeabout").textContent = "🔒 " + m.name + " is locked: " + m.unlock!.text + "!";
         return;
       }
       loadMap(key);
@@ -119,7 +119,7 @@ function drawLeaderboard() {
     return;
   }
   const rows = Object.keys(MAPS)
-    .map((k) => [k, lbGet(shared.modeKey, k)])
+    .map((k) => [k, lbGet(shared.modeKey, k)] as [string, number])
     .filter((r) => r[1] > 0)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);

@@ -34,7 +34,7 @@ const NTFY = "https://ntfy.sh/";
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] };
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I to mix up
 const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
-const topic = (code: string, end: number) => NTFY + "cookiecrusade-" + code.toLowerCase() + "-" + end;
+const topic = (code: string, end: string) => NTFY + "cookiecrusade-" + code.toLowerCase() + "-" + end;
 export const netSend = (m: any) => {
   if (NET.ch && NET.ch.readyState === "open" && NET.ch.bufferedAmount < 400000) NET.ch.send(JSON.stringify(m));
 };
@@ -47,7 +47,7 @@ export function netClose() {
   NET.ready = false;
 }
 const waitIce = (pc: RTCPeerConnection) =>
-  new Promise((done) => {
+  new Promise<void>((done) => {
     if (pc.iceGatheringState === "complete") return done();
     pc.addEventListener("icegatheringstatechange", () => pc.iceGatheringState === "complete" && done());
     setTimeout(done, 4000);
@@ -84,7 +84,7 @@ function netWire(ch: RTCDataChannel) {
       saveStats();
     }
     if (m.t === "show" && NET.role === "guest") {
-      show(...m.a);
+      show(...(m.a as [string, string, string]));
       if (m.over) shared.G.over = true;
     }
   };
@@ -183,9 +183,9 @@ function netCmd(m: any) {
 }
 // host: tell the guest what the game looks like (15 times a second)
 export function netSnap() {
-  const drop = (k: string, v: number) => (v instanceof Set || (k === "target" && typeof v === "object") || k === "sub" ? undefined : v);
+  const drop = (k: string, v: number) => ((v as unknown) instanceof Set || (k === "target" && typeof v === "object") || k === "sub" ? undefined : v);
   const base: Record<string, any> = { t: "s", pc: shared.G.pc, lives: shared.G.lives, wave: shared.G.wave, running: shared.G.running, over: shared.G.over, won: shared.G.won, milk: shared.G.milk, hpMul: shared.G.hpMul, lost: shared.G.lost || 0, speed: shared.G.speed, auto: shared.G.auto, superOn: !!shared.G.superOn, tw: shared.G.tw, en: shared.G.en };
-  const fresh = shared.G.fx.filter((f) => !f.sent && NETFX.has(f.k)).slice(0, 40);
+  const fresh = shared.G.fx.filter((f) => !f.sent && NETFX.has(f.k!)).slice(0, 40);
   for (const f of fresh) f.sent = true;
   base.fx = fresh;
   try {
