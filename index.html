@@ -12660,7 +12660,7 @@
         ART.sugarlaser = { bake: ART.lasertower.power };
         ART.syrupfountain = { bake: ART.sink.power };
         function drawParts(t, c = cx) {
-          if (!t.path) return;
+          if (!t.path || !ART[t.type]) return;
           pc = c;
           pc.save();
           for (const part of ART[t.type][t.path].slice(0, t.lvl)) part();
