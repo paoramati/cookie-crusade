@@ -16,7 +16,7 @@ Zenon's changes only reach the real game after his dad reviews and merges a pull
 
 ## 2. Check he has not touched his dad's files
 
-Run `git diff --name-only origin/main...HEAD`. If any path starts with `.github/` or `.claude/`, or is `CLAUDE.md`, `check.js` or `dev.js`, stop. Do not push. Tell Zenon: "I changed a file that belongs to your dad, so let's ask him first." Tell Brandon which file and why. Only continue if Brandon himself says it is fine.
+Run `git diff --name-only origin/main...HEAD`. If any path starts with `.github/` or `.claude/`, or is `CLAUDE.md`, `check.js`, `dev.js`, `vite.config.mts`, `tsconfig.json` or `package.json`, stop. Do not push. Tell Zenon: "I changed a file that belongs to your dad, so let's ask him first." Tell Brandon which file and why. Only continue if Brandon himself says it is fine.
 
 ## 3. Push his branch
 
@@ -35,11 +35,11 @@ Write the title and body for his dad, in plain language, based only on what real
 - **Title:** short, such as "Zenon: pink toaster and faster gummies".
 - **What Zenon changed:** one bullet per save point, from `git log origin/main..HEAD --format=%s`.
 - **Ideas ticked off:** any boxes ticked in `IDEAS.md` on this branch.
-- **How to try it:** `git fetch`, `git checkout <branch>`, `node dev.js`, then open http://localhost:5173.
-- **Checks:** the syntax check runs automatically on the PR.
+- **How to try it:** `git fetch`, `git checkout <branch>`, `npm install`, `node dev.js`, then open http://localhost:5173.
+- **Checks:** the type check and browser tests run automatically on the PR.
 
 ## 5. Check the result and tell Zenon
 
-If `gh` is available, wait about 30 seconds and run `gh pr checks`. If the syntax check failed, fix the typo, make a save point and push again.
+If `gh` is available, wait about 30 seconds and run `gh pr checks`. If a check failed, fix the problem, make a save point and push again.
 
 Then tell Zenon, in a sentence or two, that it is sent and that the next step is to show his dad. Do not say it is live. It only goes into the real game after his dad merges it, plus a minute or two for the website to update.

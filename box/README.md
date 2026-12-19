@@ -25,7 +25,7 @@ It is the same loop as on the laptop (ask for a change, the page reloads by itse
    curl -fsSLO https://raw.githubusercontent.com/paoramati/cookie-crusade/main/box/setup.sh
    sudo bash setup.sh
    ```
-   It installs Node, the GitHub CLI, Tailscale and Claude Code, makes a `crusade` user, clones the game, and sets up two services (`cookie-dev` for the live-reload page, `cookie-claude` for Claude in a tmux session). It asks you to sign in to Tailscale (a link) and to paste the GitHub token. Safe to run again.
+   It installs Node and the game's packages, the GitHub CLI, Tailscale and Claude Code, makes a `crusade` user, clones the game, and sets up two services (`cookie-dev` for the live-reload page, `cookie-claude` for Claude in a tmux session). It asks you to sign in to Tailscale (a link) and to paste the GitHub token. Safe to run again.
 3. Sign Claude in, once, by hand (this needs a person):
    ```sh
    sudo -iu crusade
@@ -49,7 +49,7 @@ It is the same loop as on the laptop (ask for a change, the page reloads by itse
 
 - Claude runs in a tmux session. Look at it with `sudo -iu crusade tmux attach -t claude` (detach with Ctrl+b then d). If Remote Control stops, `start.sh` starts it again after 15 seconds. After a reboot both services come back by themselves.
 - Remote Control gives up after about 10 minutes with no network; the loop handles that. Sessions come back for about four hours after a restart, after that a fresh session starts.
-- Updates: Claude Code updates itself. To update the game files' helper scripts, re-run `setup.sh`.
+- Updates: Claude Code updates itself. To update the game files' helper scripts, re-run `setup.sh` (also needed once after the move to Vite).
 
 ## Accounts and safety
 

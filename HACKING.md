@@ -1,25 +1,54 @@
 # Working on Cookie Crusade
 
-The whole game is `index.html`. There is nothing to install except Node.
+The game is TypeScript, built with Vite. You need Node 22 or newer. Run `npm install` once.
 
 ## The loop
 
 1. In the project folder, run `node dev.js`
 2. Open http://localhost:5173
-3. Edit `index.html` and save. The page reloads by itself.
-4. If you make a mistake, a red box appears at the bottom of the game with the error and the line number. The terminal shows the same thing.
-
-No Node? Double-click `index.html` and press F5 after each save. You won't get the red error box, but press F12 and open Console to see errors.
+3. Edit a file in `src/` and save. The page reloads by itself.
+4. If you make a mistake, a red box appears at the bottom of the game with the error.
 
 ## Good things to change first
 
-Search `index.html` for `TWEAK ME`. There are three spots:
+Search `src/` for `TWEAK ME`. The three easiest:
 
-- **Gummies** (`ET`): speed, toughness, coins, how many cookies they steal.
-- **Gadgets** (`TT`): cost, range, fire rate, damage. Copy one to invent a new gadget.
-- **Waves** (`makeWave`): what shows up and when.
+- **Gummies** (`ET`, in `src/data/gummies.ts`): speed, toughness, coins, how many cookies they steal.
+- **Gadgets** (`TT`, in `src/data/gadgets.ts`): cost, range, fire rate, damage. Copy one to invent a new gadget.
+- **Waves** (`makeWave`, in `src/sim/waves.ts`): what shows up and when.
 
 Change one number, save, and watch what happens. Pause with the speed button set to 3x to test late waves quickly.
+
+## Where things are
+
+| Folder | What is in it |
+|---|---|
+| `src/data/` | numbers and names: gadgets, gummies, maps, modes, upgrades |
+| `src/sim/` | how the game plays |
+| `src/render/` | drawing |
+| `src/ui/` | menus, buttons, pointer and keyboard |
+| `src/net/` | online co-op |
+| `src/storage/`, `src/progress/` | saved games, cookie bank, quests, skills, forge |
+| `src/types.ts` | what a gadget, gummy, game and so on look like |
+
+`src/game.ts` lists every module in start-up order. Modules import from it, not from each other, so
+add a new file to that list. A variable that more than one module changes goes on `shared`
+(`src/state.ts`), because an imported variable is read-only.
+
+## Checks
+
+```sh
+node check.js          # type check
+npm test               # build, then the browser tests (npx playwright install chromium, once)
+```
+
+When reorganising code without meaning to change how the game plays, record what it does first and
+compare afterwards. This includes screen pixels, so use the same computer for both:
+
+```sh
+npm run golden:record    # before
+npm run golden:compare   # after
+```
 
 ## Sharing a change
 
@@ -32,28 +61,8 @@ git commit -m "What I changed"
 git push -u origin my-changes
 ```
 
-When it works, merge it to `main`. The public game at https://paoramati.github.io/cookie-crusade/ updates a minute or two after `main` changes.
-
-Every push runs the syntax check (`node check.js`) and the Playwright smoke suite. A red cross on GitHub means a check failed; run the matching command locally to find the cause.
-
-## Automated browser checks
-
-The game still runs directly from `index.html` with no build step or runtime dependencies. The Playwright suite is development-only and opens that file through `file://`.
-
-Install the test dependency and Chromium once:
-
-```sh
-npm install
-npx playwright install chromium
-```
-
-Run the smoke tests with:
-
-```sh
-npm run test:smoke
-```
-
-The suite checks startup, mouse placement and invalid placement, gadget upgrade/sell, wave startup, touch drag-and-drop in portrait and landscape, off-board drops, and the desktop layout.
+When it works, merge it to `main` through a pull request. GitHub builds the game and publishes it to
+https://paoramati.github.io/cookie-crusade/ a few minutes later.
 
 ## Working from a tablet
 

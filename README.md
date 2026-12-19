@@ -4,7 +4,7 @@ A browser tower defense game. Kitchen gadgets defend the cookie jar from waves o
 
 Play it: https://paoramati.github.io/cookie-crusade/
 
-It is a single `index.html` with no build step and no dependencies apart from Google Fonts. It plays with a mouse and keyboard on a computer, and with touch on a phone or tablet.
+It is written in TypeScript and built with Vite, with no runtime dependencies apart from Google Fonts. It plays with a mouse and keyboard on a computer, and with touch on a phone or tablet.
 
 ## Gadgets
 
@@ -67,16 +67,17 @@ The game can be installed so it has its own icon and plays fullscreen, even offl
 - **Android:** open the game in Chrome, then menu, "Install app" (or "Add to Home screen").
 - **iPhone or iPad:** open it in Safari, tap Share, then "Add to Home Screen".
 
-If an update ever looks stale, change the `CACHE` name in `sw.js`.
+The build names the offline cache after the files in it, so updates are picked up by themselves.
 
 ## Play locally
 
 ```sh
 git clone https://github.com/paoramati/cookie-crusade.git
 cd cookie-crusade
-open index.html   # or just double-click it
+npm install
+node dev.js       # then open http://localhost:5173
 ```
 
 ## Working on it
 
-See [HACKING.md](HACKING.md) for the edit-and-reload workflow (`node dev.js`) and the three `TWEAK ME` spots that are the easiest places to change things. [IDEAS.md](IDEAS.md) is the wish list. Changes go on a branch and are merged to `main` through a pull request that needs review.
+See [HACKING.md](HACKING.md) for the edit-and-reload workflow (`node dev.js`), where the code lives and the three `TWEAK ME` spots that are the easiest places to change things. [IDEAS.md](IDEAS.md) is the wish list. Changes go on a branch and are merged to `main` through a pull request that needs review.
