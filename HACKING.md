@@ -40,7 +40,8 @@ add a new file to that list. A variable that more than one module changes goes o
 
 ```sh
 node check.js          # type check
-npm test               # build, then the browser tests (npx playwright install chromium, once)
+npm test               # build, then every browser test (npx playwright install chromium, once)
+npm run test:ci        # build, then the quick ones GitHub runs on each pull request
 ```
 
 When reorganising code without meaning to change how the game plays, record what it does first and
