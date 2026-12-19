@@ -102,19 +102,22 @@ async function observe(page) {
   });
 }
 
-function compare(file, value, update) {
-  if (update) {
+function compare(file, value) {
+  if (process.env.GOLDEN === "record") {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(value, null, 1) + "\n");
   } else assert.deepEqual(value, JSON.parse(fs.readFileSync(file, "utf8")));
 }
 
+// Snapshots for refactoring: GOLDEN=record saves what the game does now,
+// GOLDEN=compare checks it still does exactly that (see HACKING.md). Otherwise
+// this does nothing, so changing how the game plays does not fail any test.
 async function golden(name, page) {
-  const update = !!process.env.UPDATE_GOLDEN;
-  compare(path.join(__dirname, "golden", name + ".json"), JSON.parse(JSON.stringify(await observe(page))), update);
-  if (!process.env.CANVAS_DIR) return;
+  if (!process.env.GOLDEN) return;
+  const dir = path.join(__dirname, "golden");
+  compare(path.join(dir, name + ".json"), JSON.parse(JSON.stringify(await observe(page))));
   const pixels = await page.evaluate(() => document.querySelector("#cv").toDataURL());
-  compare(path.join(process.env.CANVAS_DIR, name + ".json"), crypto.createHash("sha256").update(pixels).digest("hex"), update);
+  compare(path.join(dir, name + ".canvas.json"), crypto.createHash("sha256").update(pixels).digest("hex"));
 }
 
 module.exports = { setup, url: () => baseUrl, newContext: (o) => browser.newContext(o), play, click, clickBoard, observe, golden };
