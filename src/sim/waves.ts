@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BOSSES,
   ST,
@@ -13,11 +12,11 @@ const RUSH_START = 0.3; // wave 1 bosses have this much of their toughness (0.3 
 const RUSH_RAMP = 0.07; // ... and every wave adds this much, until they are at full strength
 export const rushEase = () => (shared.modeKey === "bossrush" ? Math.min(1, RUSH_START + RUSH_RAMP * (shared.G.wave - 1)) : 1);
 export const winWave = () => (shared.modeKey === "bossrush" ? RUSH_WIN : 30);
-function bossRushWave(n) {
+function bossRushWave(n: number) {
   const q = [],
     kinds = ["boss", "queen", "wizard", "dragon"];
   let t = 0;
-  const add = (type, c, g) => {
+  const add = (type: string, c: number, g: number) => {
     for (let i = 0; i < Math.round(c); i++) {
       q.push({ type, at: t });
       t += g;
@@ -33,16 +32,16 @@ function bossRushWave(n) {
   return q;
 }
 // TWEAK ME: what shows up in each wave. n is the wave number.
-export function makeWave(n) {
+export function makeWave(n: number) {
   if (shared.modeKey === "bossrush") return bossRushWave(n);
   const q = [];
   let t = 0;
   // TWEAK ME: late waves squeeze together. gap = seconds between gummies, it keeps shrinking every wave.
   const gap = Math.max(0.09, 0.85 * Math.pow(0.95, n));
   // weak gummies fade out: full until wave "start", gone by wave "end" (like BTD6, the weak ones stop showing up)
-  const fade = (start, end) => (n <= start ? 1 : n >= end ? 0 : (end - n) / (end - start));
+  const fade = (start: number, end: number) => (n <= start ? 1 : n >= end ? 0 : (end - n) / (end - start));
   const boost = n >= 20 ? 1.3 : 1; // the monster gummies come in bigger crowds late
-  const add = (type, c, g = gap) => {
+  const add = (type: string, c: number, g = gap) => {
     c = Math.round(c);
     if (c <= 0) return;
     for (let i = 0; i < c; i++) {

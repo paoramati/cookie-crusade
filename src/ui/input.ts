@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   KEYS,
   LIFT,
@@ -20,7 +19,7 @@ import {
   tryPlace,
 } from "../game";
 
-function endDrag(e, cancelled) {
+function endDrag(e: PointerEvent, cancelled) {
   if (!shared.drag || e.pointerId !== shared.drag.id) return;
   const d = shared.drag;
   shared.drag = null;
@@ -44,7 +43,7 @@ cv.addEventListener("pointermove", (e) => {
   }
   shared.ptr = toL(e);
 });
-function endAim(e, cancelled) {
+function endAim(e: PointerEvent, cancelled) {
   if (!shared.aim || e.pointerId !== shared.aim.id) return;
   const a = shared.aim;
   shared.aim = null;

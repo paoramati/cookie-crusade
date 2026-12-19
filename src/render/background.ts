@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx } from "../types";
 import {
   DECOR,
   DECOR_FLAT,
@@ -20,9 +20,9 @@ import {
 } from "../game";
 
 // is this spot covered by something big?
-export const blocked = (x, y) =>
+export const blocked = (x: number, y: number) =>
   shared.OBST.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 20);
-function drawDecor(c) {
+function drawDecor(c: Ctx) {
   shared.OBST = [];
   const set = (MAP_DECOR[shared.mapKey] || []).map(([n, c]) => [n, Math.round(c * SMALL_DECOR)]);
   if (!set) return;
@@ -30,7 +30,7 @@ function drawDecor(c) {
   for (const ch of shared.mapKey) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
   const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280,
     placed = [],
-    put = (name, x, y, size) => {
+    put = (name: string, x: number, y: number, size: number) => {
       c.save();
       c.translate(x, y);
       if (!DECOR_FLAT.has(name))
@@ -153,7 +153,7 @@ function drawBg() {
   }
   drawDecor(c);
 }
-export function loadMap(key) {
+export function loadMap(key: string) {
   shared.mapKey = key;
   shared.PATH = MAPS[key].path;
   buildPath();

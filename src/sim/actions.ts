@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   BAKERY_FUSIONS,
   LIFT,
@@ -31,7 +31,7 @@ import {
 } from "../game";
 
 // Fuse gadget a with gadget near (the host does it for both players).
-export function doFuse(a, near) {
+export function doFuse(a: Tower, near: Tower) {
   if (!(near && canFuseAny(a, near) && shared.G.coins >= fusePrice(a, near))) {
     snd(120, 0.08, "square", 0.03);
     return false;
@@ -120,7 +120,7 @@ export function doFuse(a, near) {
   return true;
 }
 // Puts a gadget down if the spot is free and there are enough coins.
-export function tryPlace(type, x, y, keep, say) {
+export function tryPlace(type: string, x: number, y: number, keep, say) {
   const T = TT[type],
     mats = matsFor(type);
   const cost = cheaper(T.cost, x, y, type);

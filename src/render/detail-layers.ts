@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   EXTRAS,
   PLATE,
@@ -14,7 +14,7 @@ import {
 } from "../game";
 
 // tier 5: a rainbow crown of light
-function drawSuper(t) {
+function drawSuper(t: Tower) {
   const hues = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
   glow(0, -10, 74, "#ffffff", 0.35);
   for (let i = 0; i < 6; i++) {
@@ -31,7 +31,7 @@ function drawSuper(t) {
   }
 }
 // the parts bolted on top
-export function drawDetail(t) {
+export function drawDetail(t: Tower) {
   const tier = tierOf(t);
   if (!tier) return;
   const parts = EXTRAS[baseOf(t.type)];
@@ -42,7 +42,7 @@ export function drawDetail(t) {
   if (t.lvl >= 5) drawSuper(t);
   cx.restore();
 }
-export function drawPlate(t) {
+export function drawPlate(t: Tower) {
   cx.fillStyle = THEME[t.path] && t.lvl > 1 ? THEME[t.path].color : PLATE[t.lvl - 1];
   cx.strokeStyle = "#4a2c17";
   cx.lineWidth = 2;
@@ -51,7 +51,7 @@ export function drawPlate(t) {
   cx.fill();
   cx.stroke();
 }
-export function drawAura(t) {
+export function drawAura(t: Tower) {
   const pulse = Math.sin(shared.G.t * 5) * 4;
   cx.save();
   cx.fillStyle = auraColor(t);
@@ -64,7 +64,7 @@ export function drawAura(t) {
   cx.fill();
   cx.restore();
 }
-export function drawSparks(t) {
+export function drawSparks(t: Tower) {
   for (let i = 0; i < 4; i++) {
     const a = shared.G.t * 3 + (i * Math.PI) / 2;
     cx.fillStyle = "#fff";

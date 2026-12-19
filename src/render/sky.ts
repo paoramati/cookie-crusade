@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   cx,
   shared,
@@ -65,7 +65,7 @@ export function drawSky() {
   }
   cx.globalAlpha = 1;
 }
-export function drawSnowman(t) {
+export function drawSnowman(t: Tower) {
   const m = t.sm;
   if (!m || m.x === undefined) return;
   const k = m.budd ? 1.35 : 1;

@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy, Thing, Tower } from "../types";
 import {
   ET,
   H,
@@ -24,7 +24,7 @@ import {
 } from "../game";
 
 // the Odyssey's own special power, using the same tools as the tier 5 powers
-export function odyTick(t, dt) {
+export function odyTick(t: Tower, dt: number) {
   const rc = odyRecipe(t);
   if (!rc) return;
   const speed = t.path === "speed",
@@ -54,7 +54,7 @@ export function odyTick(t, dt) {
   else if (rc.own) odyShoot(t, shootDt);
 }
 // Permafrost's tier 4 powers: Ice Age and Avalanche
-function permafrostTick(t, dt) {
+function permafrostTick(t: Tower, dt: number) {
   if (t.lvl < 4 || !shared.G.running || !shared.G.en.some((e) => !e.dead)) return;
   const age = t.path === "power";
   if ((t.icecd = (t.icecd ?? 5) - dt) > 0) return;
@@ -76,7 +76,7 @@ function permafrostTick(t, dt) {
   snd(110, 0.7, "sawtooth", 0.1, 0.4);
 }
 // Tesla Titan's tier 4 powers: Titan's Wrath and Satellite Storm
-function teslaTick(t, dt) {
+function teslaTick(t: Tower, dt: number) {
   if (t.lvl < 4 || !shared.G.running || !shared.G.en.some((e) => !e.dead)) return;
   const wrath = t.path === "power";
   if ((t.zapcd = (t.zapcd ?? 5) - dt) > 0) return;
@@ -98,7 +98,7 @@ function teslaTick(t, dt) {
   snd(200, 0.6, "sawtooth", 0.1, 4);
 }
 // Plasma Dragon: flies from the end of the path back to the start, melting each gummy it passes once
-function dragonTick(t, dt) {
+function dragonTick(t: Tower, dt: number) {
   const g = t.dragon;
   g.d -= (shared.PLEN / 3.2) * dt;
   if (g.d < -120) {
@@ -116,7 +116,7 @@ function dragonTick(t, dt) {
   }
   shared.G.fx.push({ k: "dragon", x, y, d: Math.max(0, g.d), life: 0.07, max: 0.07 });
 }
-export function drawDragon(f) {
+export function drawDragon(f: Enemy) {
   cx.save();
   cx.globalAlpha = 1;
   cx.lineWidth = 3;
@@ -184,7 +184,7 @@ export function drawDragon(f) {
   cx.restore();
 }
 // Jackpot: the reels spin, stop one by one, and three 7s blows up every gummy
-function slotsTick(t, dt) {
+function slotsTick(t: Tower, dt: number) {
   const m = t.slots;
   m.time += dt;
   if (m.time > 3.6) {
@@ -205,7 +205,7 @@ function slotsTick(t, dt) {
   }
   shared.G.fx.push({ k: "slots", time: m.time, reels: m.reels, life: 0.07, max: 0.07 });
 }
-export function drawSlots(f) {
+export function drawSlots(f: Thing) {
   const spin = ["7", "🍒", "🍋", "🔔", "🍪"],
     x = W / 2 - 135,
     y = 46;
@@ -232,18 +232,18 @@ export function drawSlots(f) {
   cx.restore();
 }
 // Poison: sick gummies lose health and pass it on. Dizzy gummies walk backwards for a bit.
-export function infect(e, dps, time) {
+export function infect(e: Enemy, dps: number, time: number) {
   if (e.dead || !dps) return;
   if (!(e.sickT > 0)) e.sickD = 0;
   e.sickT = Math.max(time, e.sickT || 0);
   e.sickD = Math.max(dps, e.sickD);
 }
-export function confuse(e, time) {
+export function confuse(e: Enemy, time: number) {
   if (e.dead || e.dizzyCd > shared.G.t || power(e, "noslow")) return;
   e.dizzyCd = shared.G.t + 6; // then they get a break, so they can't be dizzy forever
   e.dizzyT = ET[e.type].boss ? time * 0.4 : time;
 }
-export function sickTick(e, dt) {
+export function sickTick(e: Enemy, dt: number) {
   if (e.dizzyT > 0) e.dizzyT -= dt;
   if (!(e.sickT > 0)) return;
   e.sickT -= dt;
@@ -257,7 +257,7 @@ export function sickTick(e, dt) {
       shared.G.fx.push({ k: "zap", c: "#9dff3d", x1: e.x, y1: e.y, x2: o.x, y2: o.y, life: 0.25, max: 0.25 });
     }
 }
-function floodTick(t, dt) {
+function floodTick(t: Tower, dt: number) {
   t.flood.time += dt;
   if (t.flood.time > 3.5) {
     t.flood = null;
@@ -265,7 +265,7 @@ function floodTick(t, dt) {
   }
   shared.G.fx.push({ k: "flood", time: t.flood.time, life: 0.07, max: 0.07 });
 }
-export function drawFlood(f) {
+export function drawFlood(f: Thing) {
   const rise = Math.min(1, f.time / 0.6, (3.5 - f.time) / 0.8),
     top = H * (1 - rise);
   cx.save();
@@ -288,7 +288,7 @@ export function drawFlood(f) {
   cx.restore();
 }
 // Sun Core's own shot: a big fireball that explodes and leaves a fire puddle
-function sunShoot(t, dt) {
+function sunShoot(t: Tower, dt: number) {
   const L = t.lvl,
     pow = t.path === "power",
     spd = t.path === "speed";

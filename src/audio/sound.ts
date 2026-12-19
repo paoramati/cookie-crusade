@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   shared,
 } from "../game";
@@ -21,7 +20,7 @@ export function audioInit() {
     AC = new (window.AudioContext || window.webkitAudioContext)();
   } catch (e) {}
 }
-export function snd(f, d = 0.08, type = "square", v = 0.05, slide = 0) {
+export function snd(f: number, d = 0.08, type = "square", v = 0.05, slide = 0) {
   if (!AC || shared.mute) return;
   try {
     const t = AC.currentTime,

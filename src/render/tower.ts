@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx, Tower } from "../types";
 import {
   ART,
   TT,
@@ -8,14 +8,14 @@ import {
   shared,
 } from "../game";
 
-export function drawParts(t, c = cx) {
+export function drawParts(t: Tower, c = cx) {
   if (!t.path || !ART[t.type]) return;
   shared.pc = c;
   shared.pc.save();
   for (const part of ART[t.type][t.path].slice(0, t.lvl)) part();
   shared.pc.restore();
 }
-export function drawTower(c, type, lvl, ang, x, y, hot) {
+export function drawTower(c: Ctx, type: string, lvl: number, ang: number, x: number, y: number, hot) {
   if (type === "immobilizer") {
     c.save();
     c.translate(x, y);

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   $,
   ST,
@@ -29,8 +28,8 @@ export const UPGRADES = {
   luck: { icon: "🍀", name: "Luck", each: "Per level: +2% crits, +0.5% chance a gummy bursts into coins, and better modifier cards", secret: "😇 The Chosen One", secretDesc: "Every modifier shop has a GUARANTEED Legendary, and your crits hit 10 times harder instead of 5" },
   range: { icon: "🎯", name: "Range", each: "Gadgets reach 5% further per level", secret: "🦅 Eagle Eye", secretDesc: "Every gadget can see the WHOLE MAP" },
 };
-export const upLvl = (k) => Math.min(10, (ST.up && ST.up[k]) || 0);
-export const upSecret = (k) => ((ST.up && ST.up[k]) || 0) > 10;
+export const upLvl = (k: string) => Math.min(10, (ST.up && ST.up[k]) || 0);
+export const upSecret = (k: string) => ((ST.up && ST.up[k]) || 0) > 10;
 export function applyUps(mb) {
   mb.dmg *= 1 + 0.1 * upLvl("dmg");
   mb.speed *= (1 + 0.06 * upLvl("speed")) * (upSecret("speed") ? 1.4 : 1);

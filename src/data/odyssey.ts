@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   SYN_RANGE,
   shared,
@@ -102,10 +102,10 @@ export const ODY_UP = {
     ],
   },
 };
-export const odyUp = (t) => (t.parts ? ODY_UP[odyKey(t.parts[0], t.parts[1])] : null);
-export const odyKey = (a, b) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
-export const odyRecipe = (t) => (t.parts ? ODY_RECIPES[odyKey(t.parts[0], t.parts[1])] : null);
-export const odyIcons = (t) => t.parts.map((p) => ODY_ICON[ODY_ELEMENT[p]]).join("");
+export const odyUp = (t: Tower) => (t.parts ? ODY_UP[odyKey(t.parts[0], t.parts[1])] : null);
+export const odyKey = (a: number, b) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
+export const odyRecipe = (t: Tower) => (t.parts ? ODY_RECIPES[odyKey(t.parts[0], t.parts[1])] : null);
+export const odyIcons = (t: Tower) => t.parts.map((p) => ODY_ICON[ODY_ELEMENT[p]]).join("");
 // two Odysseys close together, with different recipes, power each other up (Resonance)
-export const odyResonance = (t) =>
+export const odyResonance = (t: Tower) =>
   shared.G.tw.some((o) => o !== t && o.parts && Math.hypot(o.x - t.x, o.y - t.y) <= SYN_RANGE && odyRecipe(o) !== odyRecipe(t));

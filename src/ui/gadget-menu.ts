@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   $,
   AIMS,
@@ -56,11 +56,11 @@ import {
 } from "../game";
 
 // One list of upgrades for the big menu. The Bakery shows one list per path.
-function upList(t, path) {
+function upList(t: Tower, path: string) {
   const locked = t.path && t.path !== path;
   const lvl = locked ? -1 : t.lvl;
   const items = upNames(t, path)
-    .map((name, i) => {
+    .map((name: string, i: number) => {
       const mark = i < lvl ? "✅" : i === lvl ? "👉" : "🔒";
       const price = upCost({ type: t.type, parts: t.parts, lvl: i, path, x: t.x, y: t.y });
       return `<li><span>${mark} ${name}<small>${upDesc(t.type, path, i, t)}</small></span><b>${i < lvl ? "Done" : "$" + price}</b></li>`;
@@ -239,7 +239,7 @@ Object.assign(UP_DESC, {
   "odyssey speed 2": "Both halves shoot 2.6x faster",
   "odyssey speed 3": "Both halves shoot 3.1x faster",
 });
-export function upDesc(type, path, i, t) {
+export function upDesc(type: string, path: string, i: number, t: Tower) {
   if (t && odyUp(t) && odyUp(t)[path][i]) return odyUp(t)[path][i].desc;
   if (type === "bakery") {
     const p = PATHS[path];
@@ -251,7 +251,7 @@ export function upDesc(type, path, i, t) {
   if (special) return special;
   const a = st({ type, path, lvl: i }),
     b = st({ type, path, lvl: i + 1 }),
-    more = (x, y) => Math.round((y / x - 1) * 100) + "%",
+    more = (x: number, y: number) => Math.round((y / x - 1) * 100) + "%",
     list = [
       "+" + more(a.dmg, b.dmg) + " damage",
       "+" + more(b.rate, a.rate) + " shooting speed",
@@ -281,7 +281,7 @@ function drawMenu() {
     .map((k) => upList(t, k))
     .join("");
   const fusions = t.parts
-    ? `<p>🌌 ${odyRecipe(t) ? odyIcons(t) + " <b>" + odyRecipe(t).name + "</b>: " + odyRecipe(t).desc + "." : "Odyssey"}<br><small>${t.parts.map((k) => TT[k].name).join(" + ")}${odyResonance(t) ? " · ⭐ Resonance: powers up faster and stronger!" : " · Put another Odyssey with a different recipe close by for Resonance"}</small></p>`
+    ? `<p>🌌 ${odyRecipe(t) ? odyIcons(t) + " <b>" + odyRecipe(t).name + "</b>: " + odyRecipe(t).desc + "." : "Odyssey"}<br><small>${t.parts.map((k: string) => TT[k].name).join(" + ")}${odyResonance(t) ? " · ⭐ Resonance: powers up faster and stronger!" : " · Put another Odyssey with a different recipe close by for Resonance"}</small></p>`
     : t.fused
     ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : T.mix).map((k) => TT[k].name).join(" + ")}</p>`
     : !partners(t).length
@@ -326,7 +326,7 @@ function drawMenu() {
   icon.translate(40, 48);
   drawParts(t, icon);
 }
-export function openMenu(t) {
+export function openMenu(t: Tower) {
   if (menu.open) return;
   menuT = shared.G.sel = t;
   wasPaused = shared.G.paused;
@@ -357,8 +357,8 @@ menu.addEventListener("click", (e) => {
   }
   if (b.dataset.act === "close") menu.close();
 });
-export const noCookies = (path) => shared.modeKey === "one" && path === "cookie";
-export function upgrade(t, path) {
+export const noCookies = (path: string) => shared.modeKey === "one" && path === "cookie";
+export function upgrade(t: Tower, path: number) {
   if (NET.role === "guest") {
     if (t.lvl < maxLvl(t) && !castleTaken(t) && shared.G.coins >= upCost(t) && !noCookies(path || t.path)) netSend({ t: "cmd", c: "up", id: t.id, path });
     return;

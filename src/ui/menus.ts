@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   $,
   MAPS,
@@ -45,7 +44,7 @@ export function pickMenu() {
 // The map slider: one page for each difficulty.
 const MAP_PAGES = [["Easy", "😊 Easy"], ["Normal", "🍪 Normal"], ["Hard", "🔥 Hard"], ["Insane", "💀 Insane"], ["Special", "✨ Special"]];
 const mapDiff = (m) => (m.level || "Normal").split(":")[0];
-const pageOfMap = (key) => Math.max(0, MAP_PAGES.findIndex(([d]) => d === mapDiff(MAPS[key])));
+const pageOfMap = (key: string) => Math.max(0, MAP_PAGES.findIndex(([d]) => d === mapDiff(MAPS[key])));
 let mapPage = 0;
 function drawMapButtons() {
   const box = $("maps"),
@@ -53,7 +52,7 @@ function drawMapButtons() {
   box.innerHTML = "";
   const pager = document.createElement("div");
   pager.className = "pager";
-  const go = (n) => {
+  const go = (n: number) => {
     mapPage = (mapPage + n + MAP_PAGES.length) % MAP_PAGES.length;
     drawMapButtons();
   };

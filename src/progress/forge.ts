@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   SKILL_PATHS,
   ST,
@@ -103,7 +102,7 @@ for (const id of ["ruby", "sapphire", "emerald", "amethyst", "topaz", "diamond"]
   }
 ST.mats = ST.mats || {};
 ST.forge = ST.forge || {};
-export const fg = (id) => !!ST.forge[id];
+export const fg = (id: string) => !!ST.forge[id];
 export const ascMul = () => 1 + (ST.asc || 0); // ascending doubles the bank money you earn
 export const matStr = (m) => Object.entries(m).map(([k, n]) => MATS.find((x) => x.id === k).icon + n).join(" ");
 export const hasMats = (m) => Object.entries(m).every(([k, n]) => (ST.mats[k] || 0) >= n);
@@ -137,7 +136,7 @@ export function grantMat() {
   return " ⛏️ You found: " + text + "!";
 }
 let PERKS = {};
-export const perk = (k) => PERKS[k] || 0;
+export const perk = (k: string) => PERKS[k] || 0;
 export function rebuildPerks() {
   PERKS = {};
   for (const f of [...FORGE, ...CRYSTALS]) if (f.perk && (fg(f.id) || ST.equip === f.id)) for (const [k, v] of Object.entries(f.perk)) PERKS[k] = (PERKS[k] || 0) + v;

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   H,
   W,
@@ -7,7 +6,7 @@ import {
   shared,
 } from "../game";
 
-export function valid(x, y) {
+export function valid(x: number, y: number) {
   if (x < 22 || x > W - 22 || y < 22 || y > H - 22) return false;
   if (x > 870 && y < 175) return false;
   if (distToPath(x, y) < 38) return false;

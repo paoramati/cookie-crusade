@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   BAD_EVERY,
   H,

@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx } from "../types";
 import {
   rr,
 } from "../game";
@@ -136,7 +136,7 @@ export const MAP_DECOR = {
     ["ripple", 6],
   ],
 };
-export const dE = (c, x, y, rx, ry, fill, edge, w = 1.2) => {
+export const dE = (c: Ctx, x: number, y: number, rx: number, ry: number, fill: string, edge: string, w = 1.2) => {
   c.beginPath();
   c.ellipse(x, y, rx, ry, 0, 0, 7);
   if (fill) {
@@ -149,8 +149,8 @@ export const dE = (c, x, y, rx, ry, fill, edge, w = 1.2) => {
     c.stroke();
   }
 };
-export const dC = (c, x, y, r, fill, edge, w) => dE(c, x, y, r, r, fill, edge, w);
-export const dP = (c, fill, edge, ...pts) => {
+export const dC = (c: Ctx, x: number, y: number, r: number, fill: string, edge: string, w: number) => dE(c, x, y, r, r, fill, edge, w);
+export const dP = (c: Ctx, fill: string, edge: string, ...pts) => {
   c.beginPath();
   for (const [x, y] of pts) c.lineTo(x, y);
   c.closePath();
@@ -164,7 +164,7 @@ export const dP = (c, fill, edge, ...pts) => {
     c.stroke();
   }
 };
-export const dL = (c, color, w, ...pts) => {
+export const dL = (c: Ctx, color: string, w: number, ...pts) => {
   c.beginPath();
   pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   c.strokeStyle = color;
@@ -173,7 +173,7 @@ export const dL = (c, color, w, ...pts) => {
   c.lineJoin = "round";
   c.stroke();
 };
-const dN = (c, n, R, fill, edge, turn = 0) =>
+const dN = (c: Ctx, n: number, R: number, fill: string, edge: string, turn = 0) =>
   dP(
     c,
     fill,
@@ -183,7 +183,7 @@ const dN = (c, n, R, fill, edge, turn = 0) =>
       Math.sin(turn + (i * 6.283) / n) * R,
     ]),
   );
-export const dS = (c, n, R, r2, fill, edge, turn = -Math.PI / 2) =>
+export const dS = (c: Ctx, n: number, R: number, r2: number, fill: string, edge: string, turn = -Math.PI / 2) =>
   dP(
     c,
     fill,
@@ -193,8 +193,8 @@ export const dS = (c, n, R, r2, fill, edge, turn = -Math.PI / 2) =>
       Math.sin(turn + (i * Math.PI) / n) * (i % 2 ? r2 : R),
     ]),
   );
-const pickOf = (r, list) => list[Math.floor(r() * list.length)];
-const cap = (c, rad, fill, edge) => {
+const pickOf = (r: () => void, list) => list[Math.floor(r() * list.length)];
+const cap = (c: Ctx, rad: number, fill: string, edge: string) => {
   c.beginPath();
   c.arc(0, 0, rad, Math.PI, 0);
   c.closePath();
@@ -206,7 +206,7 @@ const cap = (c, rad, fill, edge) => {
 };
 export const DECOR = {
   // kitchen
-  tomato: (c) => {
+  tomato: (c: Ctx) => {
     dC(c, 0, 0, 9, "#e03b2f", "#8f1d16");
     dC(c, -3, -3, 2.5, "rgba(255,255,255,.5)");
     c.save();
@@ -214,28 +214,28 @@ export const DECOR = {
     dS(c, 5, 5, 2, "#3f9b3f");
     c.restore();
   },
-  egg: (c) => {
+  egg: (c: Ctx) => {
     dE(c, 0, 0, 13, 10, "#ffffff", "#d9d4c7");
     dC(c, 1, 0, 5.5, "#ffc83a", "#e0a000");
     dC(c, -0.5, -1.5, 1.5, "rgba(255,255,255,.7)");
   },
-  spoon: (c) => {
+  spoon: (c: Ctx) => {
     dL(c, "#aab3bf", 3, [0, 0], [0, 18]);
     dE(c, 0, -6, 6, 8, "#cfd6df", "#8a93a0");
   },
-  mushroom: (c) => {
+  mushroom: (c: Ctx) => {
     dE(c, 0, 4, 3.5, 6, "#f1e6d2", "#b8a98c");
     c.save();
     c.translate(0, 1);
     cap(c, 10, "#c98a6a", "#8a5a3a");
     c.restore();
   },
-  plate: (c) => {
+  plate: (c: Ctx) => {
     dC(c, 0, 0, 15, "#f4f6fa", "#b9c0cc");
     dC(c, 0, 0, 10, null, "#d6dbe4");
   },
   // freezer
-  iceCube: (c) => {
+  iceCube: (c: Ctx) => {
     rr(c, -9, -9, 18, 18, 4);
     c.fillStyle = "rgba(190,230,255,.9)";
     c.fill();
@@ -246,7 +246,7 @@ export const DECOR = {
     c.fillStyle = "rgba(255,255,255,.8)";
     c.fill();
   },
-  snowflake: (c) => {
+  snowflake: (c: Ctx) => {
     for (let i = 0; i < 3; i++)
       dL(
         c,
@@ -257,7 +257,7 @@ export const DECOR = {
       );
     dC(c, 0, 0, 2.5, "#bfe6fb");
   },
-  fishStick: (c) => {
+  fishStick: (c: Ctx) => {
     rr(c, -12, -5, 24, 10, 3);
     c.fillStyle = "#e0a43a";
     c.fill();
@@ -272,7 +272,7 @@ export const DECOR = {
     ])
       dC(c, x, y, 1, "#c98a22");
   },
-  pea: (c) => {
+  pea: (c: Ctx) => {
     for (const [x, y] of [
       [-6, 0],
       [1, 2],
@@ -283,11 +283,11 @@ export const DECOR = {
     }
   },
   // volcano
-  rock: (c) => {
+  rock: (c: Ctx) => {
     dP(c, "#5a4440", "#2f2220", [-10, 6], [-7, -6], [0, -9], [9, -4], [11, 6]);
     dP(c, "rgba(255,255,255,.12)", null, [-7, -6], [0, -9], [2, -2], [-5, 0]);
   },
-  crack: (c) => {
+  crack: (c: Ctx) => {
     dL(
       c,
       "rgba(255,106,31,.5)",
@@ -300,12 +300,12 @@ export const DECOR = {
     );
     dL(c, "#ffb02e", 2.5, [-14, 0], [-6, -4], [0, 2], [7, -3], [14, 1]);
   },
-  lavaPool: (c) => {
+  lavaPool: (c: Ctx) => {
     dE(c, 0, 0, 14, 8, "#b3260f");
     dE(c, 0, 0, 9, 5, "#ff6a1f");
     dE(c, 0, 0, 4, 2, "#ffd23f");
   },
-  bone: (c) => {
+  bone: (c: Ctx) => {
     dL(c, "#e9dcc3", 4, [-10, 0], [10, 0]);
     for (const [x, y] of [
       [-11, -2],
@@ -316,7 +316,7 @@ export const DECOR = {
       dC(c, x, y, 2.6, "#e9dcc3");
   },
   // candy
-  lollipop: (c, r) => {
+  lollipop: (c: Ctx, r: number) => {
     dL(c, "#ffffff", 3, [0, 0], [0, 18]);
     const color = pickOf(r, ["#ff5fa2", "#4dc3ff", "#a56bff", "#7be36a"]);
     dC(c, 0, -8, 10, color, "rgba(0,0,0,.25)");
@@ -327,7 +327,7 @@ export const DECOR = {
     c.lineWidth = 1.8;
     c.stroke();
   },
-  gumdrop: (c, r) => {
+  gumdrop: (c: Ctx, r: number) => {
     const color = pickOf(r, [
       "#ff6b8b",
       "#7be36a",
@@ -356,7 +356,7 @@ export const DECOR = {
     ])
       dC(c, x, y, 1, "rgba(255,255,255,.85)");
   },
-  candyCane: (c) => {
+  candyCane: (c: Ctx) => {
     c.beginPath();
     c.moveTo(-6, 12);
     c.lineTo(-6, -4);
@@ -370,7 +370,7 @@ export const DECOR = {
     c.stroke();
     c.setLineDash([]);
   },
-  peppermint: (c) => {
+  peppermint: (c: Ctx) => {
     dC(c, 0, 0, 11, "#ffffff", "#e03b5a");
     for (let i = 0; i < 6; i++) {
       c.beginPath();
@@ -381,7 +381,7 @@ export const DECOR = {
     }
   },
   // space
-  planet: (c, r) => {
+  planet: (c: Ctx, r: number) => {
     const color = pickOf(r, [
       "#e8a05a",
       "#7ab8e8",
@@ -394,7 +394,7 @@ export const DECOR = {
     dL(c, "rgba(0,0,0,.2)", 3, [-11, 4], [11, 3]);
     dC(c, -4, -5, 3, "rgba(255,255,255,.4)");
   },
-  ringedPlanet: (c, r) => {
+  ringedPlanet: (c: Ctx, r: number) => {
     DECOR.planet(c, r);
     c.beginPath();
     c.ellipse(0, 0, 24, 6, -0.3, 0, 7);
@@ -402,12 +402,12 @@ export const DECOR = {
     c.lineWidth = 2.5;
     c.stroke();
   },
-  crater: (c) => dE(c, 0, 0, 13, 8, "rgba(0,0,0,.35)", "rgba(255,255,255,.14)"),
-  sparkle4: (c) => {
+  crater: (c: Ctx) => dE(c, 0, 0, 13, 8, "rgba(0,0,0,.35)", "rgba(255,255,255,.14)"),
+  sparkle4: (c: Ctx) => {
     dS(c, 4, 9, 1.8, "#ffffff");
     dC(c, 0, 0, 2, "#fff6c2");
   },
-  asteroid: (c) => {
+  asteroid: (c: Ctx) => {
     dP(
       c,
       "#8a8f9c",
@@ -422,7 +422,7 @@ export const DECOR = {
     dC(c, -2, -1, 2, "rgba(0,0,0,.25)");
     dC(c, 4, 2, 1.5, "rgba(0,0,0,.25)");
   },
-  satellite: (c) => {
+  satellite: (c: Ctx) => {
     for (const s of [-1, 1]) {
       rr(c, s * 8 - 6, -4, 12, 8, 1);
       c.fillStyle = "#4d7cf0";
@@ -434,7 +434,7 @@ export const DECOR = {
     dC(c, 0, 0, 5, "#cfd6e6", "#6c7690");
   },
   // honey
-  honeycomb: (c) => {
+  honeycomb: (c: Ctx) => {
     for (const [x, y] of [
       [-9, 4],
       [9, 4],
@@ -447,7 +447,7 @@ export const DECOR = {
       c.restore();
     }
   },
-  flower: (c, r) => {
+  flower: (c: Ctx, r: number) => {
     const color = pickOf(r, ["#ff8fc4", "#ffffff", "#b58cff"]);
     for (let i = 0; i < 5; i++)
       dC(
@@ -460,27 +460,27 @@ export const DECOR = {
       );
     dC(c, 0, 0, 3.5, "#ffd23f");
   },
-  bee: (c) => {
+  bee: (c: Ctx) => {
     dE(c, -3, -6, 4, 2.6, "rgba(255,255,255,.75)");
     dE(c, 3, -6, 4, 2.6, "rgba(255,255,255,.75)");
     dE(c, 0, 0, 7, 5, "#ffd23f", "#3a2a00");
     for (const x of [-2, 2]) c.fillRect(x - 0.8, -4.5, 1.6, 9);
     dC(c, 7, 0, 2.5, "#3a2a00");
   },
-  cattail: (c) => {
+  cattail: (c: Ctx) => {
     dL(c, "#4f8a2a", 2, [0, 12], [0, -10]);
     dE(c, 0, -8, 3, 7, "#7a4a1e", "#4a2c10");
   },
-  puddle: (c) => {
+  puddle: (c: Ctx) => {
     dE(c, 0, 0, 15, 8, "#c98a1c");
     dE(c, 0, 0, 10, 5, "#f2ac1f");
   },
   // cheese cave
-  cheeseHole: (c) => {
+  cheeseHole: (c: Ctx) => {
     dE(c, 0, 0, 10, 7, "#c9a22a");
     dE(c, 1, 1, 8, 5.5, "#b58a14");
   },
-  cheeseWedge: (c) => {
+  cheeseWedge: (c: Ctx) => {
     dP(c, "#ffd34d", "#c9a22a", [-12, 8], [12, 8], [12, -6]);
     for (const [x, y, r] of [
       [5, 4, 2],
@@ -489,7 +489,7 @@ export const DECOR = {
     ])
       dC(c, x, y, r, "#e0b02e");
   },
-  mouse: (c) => {
+  mouse: (c: Ctx) => {
     dL(c, "#d6a0a0", 1.5, [-10, 0], [-16, 3], [-21, 0]);
     dE(c, 0, 0, 10, 6, "#9aa0a8", "#5a5f68");
     dC(c, 8, 0, 5, "#aeb4bc", "#5a5f68");
@@ -498,7 +498,7 @@ export const DECOR = {
     dC(c, 11, -1.5, 1, "#231a16");
     dC(c, 11, 1.5, 1, "#231a16");
   },
-  crumb: (c) => {
+  crumb: (c: Ctx) => {
     for (const [x, y, r] of [
       [-4, 0, 2],
       [3, 2, 1.6],
@@ -506,12 +506,12 @@ export const DECOR = {
     ])
       dC(c, x, y, r, "#ffd34d", "#c9a22a", 0.6);
   },
-  stalagmite: (c) => {
+  stalagmite: (c: Ctx) => {
     dP(c, "#8a6a2a", null, [-6, 6], [0, -10], [6, 6]);
     dP(c, "rgba(255,255,255,.18)", null, [-6, 6], [0, -10], [0, 6]);
   },
   // beach
-  shell: (c, r) => {
+  shell: (c: Ctx, r: number) => {
     c.beginPath();
     c.moveTo(0, 8);
     c.arc(0, 8, 13, Math.PI * 1.15, Math.PI * 1.85);
@@ -533,7 +533,7 @@ export const DECOR = {
         ],
       );
   },
-  starfish: (c) => {
+  starfish: (c: Ctx) => {
     dS(c, 5, 13, 5, "#ff8a5c", "#c8502a");
     for (let i = 0; i < 5; i++)
       dC(
@@ -544,7 +544,7 @@ export const DECOR = {
         "#ffd2b8",
       );
   },
-  umbrella: (c) => {
+  umbrella: (c: Ctx) => {
     dC(c, 0, 0, 16, "#ffffff");
     for (let i = 0; i < 8; i += 2) {
       c.beginPath();
@@ -556,7 +556,7 @@ export const DECOR = {
     dC(c, 0, 0, 16, null, "rgba(0,0,0,.25)");
     dC(c, 0, 0, 2.5, "#ffd23f");
   },
-  crab: (c) => {
+  crab: (c: Ctx) => {
     for (const s of [-1, 1]) {
       dL(c, "#c8402a", 2, [s * 5, 2], [s * 12, 7]);
       dL(c, "#c8402a", 2, [s * 6, -1], [s * 13, 1]);
@@ -565,7 +565,7 @@ export const DECOR = {
     }
     dE(c, 0, 0, 10, 7, "#e8553a", "#8f2a1a");
   },
-  ripple: (c) => {
+  ripple: (c: Ctx) => {
     for (let i = 0; i < 3; i++) {
       c.beginPath();
       c.arc(0, 0, 6 + i * 5, 3.4, 5.9);
@@ -575,7 +575,7 @@ export const DECOR = {
     }
   },
   // circus
-  balloon: (c, r) => {
+  balloon: (c: Ctx, r: number) => {
     dL(c, "rgba(60,40,40,.6)", 1, [0, 2], [2, 18]);
     dE(
       c,
@@ -589,8 +589,8 @@ export const DECOR = {
     dP(c, "rgba(0,0,0,.35)", null, [-2, 3], [2, 3], [0, 0]);
     dE(c, -3, -12, 1.8, 3, "rgba(255,255,255,.6)");
   },
-  star: (c) => dS(c, 5, 12, 5, "#ffd23f", "#c98a00"),
-  popcorn: (c) => {
+  star: (c: Ctx) => dS(c, 5, 12, 5, "#ffd23f", "#c98a00"),
+  popcorn: (c: Ctx) => {
     for (const [x, y, r] of [
       [-6, 2, 5],
       [2, 4, 5],
@@ -601,7 +601,7 @@ export const DECOR = {
       dC(c, x, y, r, "#fff6dc", "#e0cf9c");
     dC(c, 4, -3, 2, "#ffe48a");
   },
-  ball: (c) => {
+  ball: (c: Ctx) => {
     dC(c, 0, 0, 10, "#4dc3ff", "#1b6fb3");
     c.beginPath();
     c.arc(0, 0, 10, 0.6, 2.5);
@@ -610,7 +610,7 @@ export const DECOR = {
     c.fill();
     dC(c, -3, -4, 2, "rgba(255,255,255,.6)");
   },
-  pennant: (c, r) => {
+  pennant: (c: Ctx, r: number) => {
     dL(c, "#7a5a30", 2, [0, 10], [0, -14]);
     dP(
       c,
@@ -622,7 +622,7 @@ export const DECOR = {
     );
   },
   // gingerbread forest
-  pine: (c) => {
+  pine: (c: Ctx) => {
     c.fillStyle = "#6b3f1d";
     c.fillRect(-2, 4, 4, 6);
     dP(c, "#2f7a3a", "#1d4f27", [-12, 5], [0, -6], [12, 5]);
@@ -636,7 +636,7 @@ export const DECOR = {
     ])
       dC(c, x, y, 1.6, col);
   },
-  gingerman: (c) => {
+  gingerman: (c: Ctx) => {
     for (const [x1, y1, x2, y2] of [
       [-12, -2, 12, -2],
       [-4, 5, -7, 15],
@@ -650,7 +650,7 @@ export const DECOR = {
     for (const y of [-2, 3]) dC(c, 0, y, 1.3, "#ffffff");
     dL(c, "#ffffff", 1, [-2, -8], [0, -7], [2, -8]);
   },
-  mushroomRed: (c) => {
+  mushroomRed: (c: Ctx) => {
     dE(c, 0, 4, 3.5, 6, "#f6f0e2", "#b8a98c");
     c.save();
     c.translate(0, 1);
@@ -664,7 +664,7 @@ export const DECOR = {
       dC(c, x, y, 1.6, "#ffffff");
   },
   // cupcake castle
-  cupcake: (c) => {
+  cupcake: (c: Ctx) => {
     dP(c, "#e9a0c4", "#b8688e", [-9, 0], [9, 0], [7, 12], [-7, 12]);
     for (const x of [-4, 0, 4])
       dL(c, "rgba(255,255,255,.5)", 1, [x, 1], [x * 0.8, 11]);
@@ -673,7 +673,7 @@ export const DECOR = {
     dC(c, 0, -13, 4, "#fff0f6", "#e8b2cb");
     dC(c, 0, -17, 3, "#e03b3b", "#8f1d1d");
   },
-  donut: (c, r) => {
+  donut: (c: Ctx, r: number) => {
     dC(c, 0, 0, 11, "#e8b074", "#a8743a");
     dC(c, 0, 0, 9.5, pickOf(r, ["#ff9fc8", "#9fe0ff", "#c8a0ff"]));
     dC(c, 0, 0, 3.5, "rgba(0,0,0,.28)", "rgba(0,0,0,.2)");
@@ -686,27 +686,27 @@ export const DECOR = {
     ])
       dC(c, x, y, 1.1, col);
   },
-  cherry: (c) => {
+  cherry: (c: Ctx) => {
     dL(c, "#3f7a2a", 1.5, [-4, 2], [0, -9], [4, 2]);
     dC(c, -4, 4, 4.5, "#e03b3b", "#8f1d1d");
     dC(c, 4, 4, 4.5, "#e03b3b", "#8f1d1d");
     dC(c, -5.5, 2.5, 1.2, "rgba(255,255,255,.7)");
     dC(c, 2.5, 2.5, 1.2, "rgba(255,255,255,.7)");
   },
-  macaron: (c, r) => {
+  macaron: (c: Ctx, r: number) => {
     const color = pickOf(r, ["#ffb0d4", "#b8e8ff", "#c9f0b0", "#ffe08a"]);
     dE(c, 0, -3, 11, 5, color, "rgba(0,0,0,.2)");
     dE(c, 0, 0, 11, 3, "#ffffff");
     dE(c, 0, 3, 11, 5, color, "rgba(0,0,0,.2)");
   },
   // soda ocean
-  bubble: (c) => {
+  bubble: (c: Ctx) => {
     dC(c, 0, 0, 8, "rgba(255,255,255,.3)", "#ffffff");
     dC(c, -3, -3, 2, "#ffffff");
     dC(c, 10, 5, 3.5, "rgba(255,255,255,.3)", "#ffffff");
     dC(c, -9, 6, 2.5, "rgba(255,255,255,.3)", "#ffffff");
   },
-  lemon: (c) => {
+  lemon: (c: Ctx) => {
     dC(c, 0, 0, 11, "#ffe14d", "#d9a800");
     dC(c, 0, 0, 8.5, "#fff3a8");
     for (let i = 0; i < 6; i++)
@@ -718,14 +718,14 @@ export const DECOR = {
         [Math.cos(i * 1.047) * 8.5, Math.sin(i * 1.047) * 8.5],
       );
   },
-  straw: (c) => {
+  straw: (c: Ctx) => {
     dL(c, "#ff4d6d", 5, [-14, 0], [14, 0]);
     c.setLineDash([4, 4]);
     dL(c, "#ffffff", 5, [-14, 0], [14, 0]);
     c.setLineDash([]);
   },
   // pizza panic
-  pepperoni: (c) => {
+  pepperoni: (c: Ctx) => {
     dC(c, 0, 0, 9, "#c0392b", "#7a1c14");
     for (const [x, y] of [
       [-3, -2],
@@ -735,27 +735,27 @@ export const DECOR = {
     ])
       dC(c, x, y, 1.4, "#8a2418");
   },
-  mushroomSlice: (c) => {
+  mushroomSlice: (c: Ctx) => {
     dE(c, 0, 5, 3, 5, "#e9dcc3", "#b8a98c");
     c.save();
     c.translate(0, 2);
     cap(c, 9, "#e9dcc3", "#b8a98c");
     c.restore();
   },
-  olive: (c) => {
+  olive: (c: Ctx) => {
     dC(c, 0, 0, 6, "#2f2a2a");
     dC(c, 0, 0, 2.5, "rgba(255,255,255,.35)");
   },
-  basil: (c) => {
+  basil: (c: Ctx) => {
     dE(c, 0, 0, 10, 5, "#4faa3a", "#2a6b1f");
     dL(c, "#2a6b1f", 1, [-9, 0], [9, 0]);
   },
-  cheeseBlob: (c) => {
+  cheeseBlob: (c: Ctx) => {
     dE(c, 0, 0, 12, 7, "rgba(255,215,90,.8)");
     dE(c, -2, -1, 6, 3, "rgba(255,240,170,.8)");
   },
   // haunted pantry
-  tombstone: (c) => {
+  tombstone: (c: Ctx) => {
     c.beginPath();
     c.moveTo(-8, 10);
     c.lineTo(-8, -4);
@@ -770,7 +770,7 @@ export const DECOR = {
     dL(c, "#4a4e63", 2, [0, -7], [0, 4]);
     dL(c, "#4a4e63", 2, [-4, -3], [4, -3]);
   },
-  pumpkin: (c) => {
+  pumpkin: (c: Ctx) => {
     dE(c, 0, 0, 11, 9, "#ff8a1f", "#b3520a");
     dL(c, "rgba(120,50,0,.35)", 1.2, [-4, -8], [-5, 8]);
     dL(c, "rgba(120,50,0,.35)", 1.2, [4, -8], [5, 8]);
@@ -779,7 +779,7 @@ export const DECOR = {
     dP(c, "#2b1a00", null, [6, -2], [2, -2], [4, -5]);
     dL(c, "#2b1a00", 1.6, [-5, 3], [-2, 5], [2, 5], [5, 3]);
   },
-  bat: (c) => {
+  bat: (c: Ctx) => {
     dP(
       c,
       "#2a2140",
@@ -800,7 +800,7 @@ export const DECOR = {
     dC(c, -2, -1, 1, "#ff4d6d");
     dC(c, 2, -1, 1, "#ff4d6d");
   },
-  candle: (c) => {
+  candle: (c: Ctx) => {
     glowDot(c, 0, -7, 14, "255,200,90", 0.5);
     c.fillStyle = "#f3ead2";
     c.fillRect(-3, -2, 6, 12);
@@ -809,7 +809,7 @@ export const DECOR = {
     c.strokeRect(-3, -2, 6, 12);
     dE(c, 0, -6, 2.2, 3.6, "#ffd23f");
   },
-  ghostSmall: (c) => {
+  ghostSmall: (c: Ctx) => {
     c.beginPath();
     c.moveTo(-8, 8);
     c.lineTo(-8, -2);
@@ -826,12 +826,12 @@ export const DECOR = {
     dE(c, 0, 1, 1.6, 2, "#2b2540");
   },
   // arena
-  cone: (c) => {
+  cone: (c: Ctx) => {
     dC(c, 0, 0, 9, "#ff7a1f", "#b34a0a");
     dC(c, 0, 0, 5.5, "#ffffff");
     dC(c, 0, 0, 2.5, "#ff7a1f");
   },
-  trophy: (c) => {
+  trophy: (c: Ctx) => {
     for (const s of [-1, 1]) {
       c.beginPath();
       c.arc(s * 8, -5, 4, 0, 7);
@@ -845,7 +845,7 @@ export const DECOR = {
     dBox(c, "#7a5a30", -6, 6, 12, 4);
   },
   // galaxy and black hole
-  nebula: (c, r) => {
+  nebula: (c: Ctx, r: number) => {
     const col = pickOf(r, ["170,90,255", "255,90,200", "90,160,255"]);
     const g = c.createRadialGradient(0, 0, 2, 0, 0, 42);
     g.addColorStop(0, "rgba(" + col + ",.35)");
@@ -855,12 +855,12 @@ export const DECOR = {
     c.arc(0, 0, 42, 0, 7);
     c.fill();
   },
-  ufo: (c) => {
+  ufo: (c: Ctx) => {
     dE(c, 0, -3, 7, 6, "rgba(190,233,255,.9)", "#6c7690");
     dE(c, 0, 2, 15, 5, "#9aa5c0", "#3d4660");
     for (const x of [-8, 0, 8]) dC(c, x, 2, 1.4, "#ffd23f");
   },
-  wormhole: (c) => {
+  wormhole: (c: Ctx) => {
     for (let i = 0; i < 5; i++) {
       c.beginPath();
       c.ellipse(0, 0, 30 - i * 5.5, 19 - i * 3.4, 0, 0, 7);
@@ -871,7 +871,7 @@ export const DECOR = {
     dC(c, 0, 0, 3, "#000000");
   },
   // rainbow road
-  cloud: (c) => {
+  cloud: (c: Ctx) => {
     for (const [x, y, r] of [
       [-9, 3, 7],
       [0, -2, 9],
@@ -887,7 +887,7 @@ export const DECOR = {
     ])
       dC(c, x, y, r, "#ffffff");
   },
-  rainbowArc: (c) => {
+  rainbowArc: (c: Ctx) => {
     ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"].forEach(
       (col, i) => {
         c.beginPath();
@@ -898,14 +898,14 @@ export const DECOR = {
       },
     );
   },
-  heart: (c) => {
+  heart: (c: Ctx) => {
     dC(c, -4.5, -3, 5.5, "#ff6fa5");
     dC(c, 4.5, -3, 5.5, "#ff6fa5");
     dP(c, "#ff6fa5", null, [-9.6, -1], [9.6, -1], [0, 11]);
     dC(c, -5, -5, 1.5, "rgba(255,255,255,.6)");
   },
   // mystery island
-  palm: (c) => {
+  palm: (c: Ctx) => {
     for (let i = 0; i < 7; i++) {
       c.save();
       c.rotate(i * 0.9);
@@ -915,17 +915,17 @@ export const DECOR = {
     dC(c, 0, 0, 3, "#7a4a1e");
     dC(c, 2, 2, 2, "#5a3417");
   },
-  chest: (c) => {
+  chest: (c: Ctx) => {
     dBox(c, "#a8642c", -11, -7, 22, 14, 3);
     c.fillStyle = "#ffd23f";
     c.fillRect(-11, -1, 22, 3);
     dC(c, 0, 0.5, 2.6, "#ffd23f", "#8a5a00");
   },
-  xmark: (c) => {
+  xmark: (c: Ctx) => {
     dL(c, "#d4202a", 4, [-8, -8], [8, 8]);
     dL(c, "#d4202a", 4, [8, -8], [-8, 8]);
   },
-  coconut: (c) => {
+  coconut: (c: Ctx) => {
     dC(c, 0, 0, 6, "#7a4a1e", "#4a2c10");
     for (const [x, y] of [
       [-2, -1],
@@ -935,7 +935,7 @@ export const DECOR = {
       dC(c, x, y, 0.9, "#2b1a0a");
   },
 };
-DECOR.fork = (c) => {
+DECOR.fork = (c: Ctx) => {
   c.fillStyle = "#d7dde6";
   c.strokeStyle = "#7a8493";
   c.lineWidth = 1;
@@ -956,7 +956,7 @@ DECOR.fork = (c) => {
   c.stroke();
   dL(c, "rgba(255,255,255,.7)", 1, [-1, 3], [-0.6, 18]);
 };
-function glowDot(c, x, y, r, rgb, a) {
+function glowDot(c: Ctx, x: number, y: number, r: number, rgb: string, a: number) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, "rgba(" + rgb + "," + a + ")");
   g.addColorStop(1, "rgba(" + rgb + ",0)");
@@ -965,7 +965,7 @@ function glowDot(c, x, y, r, rgb, a) {
   c.arc(x, y, r, 0, 7);
   c.fill();
 }
-function dBox(c, fill, x, y, w, h, rad = 2) {
+function dBox(c: Ctx, fill: string, x: number, y: number, w: number, h: number, rad = 2) {
   rr(c, x, y, w, h, rad);
   c.fillStyle = fill;
   c.fill();

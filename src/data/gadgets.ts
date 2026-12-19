@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { Gadget } from "../types";
 // TWEAK ME: gadgets. cost, range, rate (seconds between shots, lower is faster), dmg. Add a new gadget by copying one.
-export const TT = {
+export const TT: Record<string, Gadget> = {
   pepper: {
     name: "Pepper Shaker",
     cost: 120,

@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx, Tower } from "../types";
 import {
   box,
   circle,
@@ -11,8 +11,8 @@ import {
 } from "../game";
 
 // ICE TRAY: its own upgrade looks (instead of the fire, jet, coins and cookies the other gadgets get)
-const iceSpike = (x, y, w, h) => shape("#bfeaff", [x - w, y], [x, y - h], [x + w, y], [x, y + h * 0.25]);
-function snowflake(x, y, r, color = "#ffffff") {
+const iceSpike = (x: number, y: number, w: number, h: number) => shape("#bfeaff", [x - w, y], [x, y - h], [x + w, y], [x, y + h * 0.25]);
+function snowflake(x: number, y: number, r: number, color = "#ffffff") {
   for (let i = 0; i < 3; i++) {
     const a = (i * Math.PI) / 3 + shared.G.t;
     line(x + Math.cos(a) * r, y + Math.sin(a) * r, x - Math.cos(a) * r, y - Math.sin(a) * r, color, 1.6);
@@ -33,11 +33,11 @@ const ICE_BEHIND = {
         shape("#ffffff", [s * 24, -34], [s * 28, -50], [s * 22, -38]);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -22, 52, "#7fd8ff", 0.65);
       for (let i = -2; i <= 2; i++) iceSpike(i * 14, 2, 7, 44 - Math.abs(i) * 9 + Math.sin(shared.G.t * 3 + i + t.id) * 2);
     },
-    (t) => {
+    (t: Tower) => {
       const flap = Math.sin(shared.G.t * 3 + t.id) * 5;
       for (const s of [-1, 1]) {
         for (let i = 0; i < 4; i++)
@@ -51,19 +51,19 @@ const ICE_BEHIND = {
     () => {
       for (const s of [-1, 1]) shape("#e8fbff", [s * 12, 0], [s * 36, -9], [s * 24, 6]);
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 6; i++) {
         const k = (shared.G.t * 1.5 + i / 6) % 1;
         line(-40 + k * 80, -34 + i * 8, -26 + k * 80, -34 + i * 8, "rgba(255,255,255,.85)", 2);
       }
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 4; i++) {
         const a = shared.G.t * 2 + i * 1.57 + t.id;
         snowflake(Math.cos(a) * 40, -14 + Math.sin(a) * 22, 6);
       }
     },
-    (t) => {
+    (t: Tower) => {
       const flap = Math.sin(shared.G.t * 5 + t.id) * 6;
       for (const s of [-1, 1]) {
         for (let i = 0; i < 5; i++)
@@ -74,13 +74,13 @@ const ICE_BEHIND = {
   ],
 };
 // TOASTER: its own upgrade looks (toast, coils, butter and jam)
-function toastSlice(x, y, w, h, crust = "#a8662a", crumb = "#f3d08a") {
+function toastSlice(x: number, y: number, w: number, h: number, crust = "#a8662a", crumb = "#f3d08a") {
   box(crust, x - w, y - h, w * 2, h * 2, w * 0.4);
   circle(x - w * 0.55, y - h, w * 0.55, crust);
   circle(x + w * 0.55, y - h, w * 0.55, crust);
   box(crumb, x - w * 0.72, y - h * 0.8, w * 1.44, h * 1.6, w * 0.3);
 }
-function coil(x, y, h, hot) {
+function coil(x: number, y: number, h: number, hot) {
   cx.beginPath();
   for (let i = 0; i <= 6; i++) cx.lineTo(x + (i % 2 ? 5 : -5), y - (h * i) / 6);
   cx.strokeStyle = hot ? "#ff5a1f" : "#ff9a3d";
@@ -96,7 +96,7 @@ const TOAST_BEHIND = {
     () => {
       for (const s of [-1, 1]) toastSlice(s * 32, -8, 9, 16, "#3a2210", "#7a4a22");
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -20, 52, "#ff5a1f", 0.7);
       for (let i = -2; i <= 2; i++) coil(i * 12, 4, 40 - Math.abs(i) * 6, true);
       for (let i = 0; i < 4; i++) {
@@ -104,7 +104,7 @@ const TOAST_BEHIND = {
         circle(-22 + i * 15 + Math.sin(shared.G.t * 3 + i) * 4, -30 - k * 30, 4 + k * 4, "rgba(80,70,70," + (0.6 - k * 0.6) + ")");
       }
     },
-    (t) => {
+    (t: Tower) => {
       const flap = Math.sin(shared.G.t * 4 + t.id) * 5;
       for (const s of [-1, 1]) {
         cx.save();
@@ -131,7 +131,7 @@ const TOAST_BEHIND = {
         line(-40 + k * 80, -34 + i * 8, -24 + k * 80, -34 + i * 8, "rgba(255,225,160,.9)", 2);
       }
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 3; i++) {
         const a = shared.G.t * 2.4 + i * 2.1 + t.id;
         cx.save();
@@ -141,7 +141,7 @@ const TOAST_BEHIND = {
         cx.restore();
       }
     },
-    (t) => {
+    (t: Tower) => {
       const flap = Math.sin(shared.G.t * 5 + t.id) * 6;
       for (const s of [-1, 1])
         for (let i = 0; i < 4; i++) {
@@ -157,7 +157,7 @@ const TOAST_BEHIND = {
 };
 export const OWN_BEHIND = { freezer: ICE_BEHIND, toaster: TOAST_BEHIND };
 // MICROWAVE: its own upgrade looks (radar dishes and spinning plates)
-function dish(x, y, r, color) {
+function dish(x: number, y: number, r: number, color: string) {
   cx.beginPath();
   cx.ellipse(x, y, r, r * 0.45, 0, 0, 7);
   cx.fillStyle = color;
@@ -166,7 +166,7 @@ function dish(x, y, r, color) {
   cx.lineWidth = 1;
   cx.stroke();
 }
-function waveArcs(x, y, n, color, spread) {
+function waveArcs(x: number, y: number, n: number, color: string, spread: number) {
   cx.strokeStyle = color;
   cx.lineWidth = 2.5;
   for (let i = 0; i < n; i++) {
@@ -194,11 +194,11 @@ const MICRO_BEHIND = {
         circle(s * 32, -30, 3, "#ff3b3b");
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -22, 52, "#7dff6a", 0.6);
       for (const s of [-1, 1]) waveArcs(s * 32, -28, 3, "#7dff6a", 30);
     },
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) {
         glow(s * 40, -40, 26, "#7dff6a", 0.7);
         for (let i = 0; i < 4; i++) {
@@ -220,20 +220,20 @@ const MICRO_BEHIND = {
     () => {
       for (const s of [-1, 1]) dish(s * 28, 8, 11, "#d8fbff");
     },
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) {
         dish(s * 30, 8, 12, "#d8fbff");
         const a = shared.G.t * 6 * s;
         circle(s * 30 + Math.cos(a) * 7, 8 + Math.sin(a) * 3, 2.5, "#1677d9");
       }
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 3; i++) {
         const a = shared.G.t * 2.6 + i * 2.1 + t.id;
         dish(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 8, "#ffffff");
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -18, 50, "#4dd2ff", 0.55);
       for (let i = 0; i < 3; i++) {
         cx.beginPath();
@@ -248,7 +248,7 @@ const MICRO_BEHIND = {
 };
 OWN_BEHIND.micro = MICRO_BEHIND;
 // BLENDER: its own upgrade looks (spinning blades and a fruit whirlwind)
-function bladeFan(x, y, r, spin, color) {
+function bladeFan(x: Ctx, y: number, r: number, spin: number, color: string) {
   for (let i = 0; i < 4; i++) {
     const a = spin + (i * Math.PI) / 2;
     shape(color, [x, y], [x + Math.cos(a - 0.35) * r, y + Math.sin(a - 0.35) * r * 0.5], [x + Math.cos(a + 0.25) * r, y + Math.sin(a + 0.25) * r * 0.5]);
@@ -256,7 +256,7 @@ function bladeFan(x, y, r, spin, color) {
   circle(x, y, r * 0.18, "#4a2c6b");
 }
 const FRUIT = ["#ff3b5c", "#ffe14d", "#4d6bff", "#7be04a"];
-const fruit = (x, y, r, i) => circle(x, y, r, FRUIT[i % 4], "rgba(35,22,25,.7)", 0.8);
+const fruit = (x: Ctx, y: number, r: number, i: number) => circle(x, y, r, FRUIT[i % 4], "rgba(35,22,25,.7)", 0.8);
 const BLEND_BEHIND = {
   // Power: giant spinning blades
   power: [
@@ -269,7 +269,7 @@ const BLEND_BEHIND = {
         bladeFan(s * 32, -24, 15, shared.G.t * 9 * s, "#e6ebf2");
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -26, 55, "#c77dff", 0.65);
       for (let i = 0; i < 3; i++) {
         cx.beginPath();
@@ -279,7 +279,7 @@ const BLEND_BEHIND = {
         cx.stroke();
       }
     },
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) {
         glow(s * 44, -36, 30, "#c77dff", 0.6);
         bladeFan(s * 44, -36, 30, shared.G.t * 7 * s, "#e6ebf2");
@@ -312,13 +312,13 @@ const BLEND_BEHIND = {
         cx.stroke();
       }
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 4; i++) {
         const a = shared.G.t * 2.8 + i * 1.57 + t.id;
         fruit(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 6, i);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -20, 52, "#e08aff", 0.6);
       for (let i = 0; i < 3; i++) {
         cx.beginPath();
@@ -336,7 +336,7 @@ const BLEND_BEHIND = {
 };
 OWN_BEHIND.blender = BLEND_BEHIND;
 // FORK MAGNET: its own upgrade looks (horseshoe magnets, flying forks, a coin vacuum)
-function horseshoe(x, y, r, rot, red = "#e2453c", blue = "#e6ebf2") {
+function horseshoe(x: number, y: number, r: number, rot: number, red = "#e2453c", blue = "#e6ebf2") {
   cx.save();
   cx.translate(x, y);
   cx.rotate(rot);
@@ -357,7 +357,7 @@ function horseshoe(x, y, r, rot, red = "#e2453c", blue = "#e6ebf2") {
   line(r, r * 0.9 - 2, r, r * 0.9 + 3, blue, r * 0.5);
   cx.restore();
 }
-function flyFork(x, y, len, rot, color = "#dfe4ea") {
+function flyFork(x: number, y: number, len: number, rot: number, color = "#dfe4ea") {
   cx.save();
   cx.translate(x, y);
   cx.rotate(rot);
@@ -378,14 +378,14 @@ const FORK_BEHIND = {
         horseshoe(s * 31, -20, 7, 0);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -22, 52, "#8fa3ff", 0.6);
       for (let i = 0; i < 6; i++) {
         const a = shared.G.t * 2.2 + (i * 6.283) / 6 + t.id;
         flyFork(Math.cos(a) * 40, -14 + Math.sin(a) * 22, 18, a + 1.57);
       }
     },
-    (t) => {
+    (t: Tower) => {
       const flap = Math.sin(shared.G.t * 4 + t.id) * 4;
       for (const s of [-1, 1]) {
         glow(s * 42, -30 - flap, 30, "#8fa3ff", 0.55);
@@ -410,7 +410,7 @@ const FORK_BEHIND = {
         coinDisc(Math.cos(a) * (44 - k * 36), -6 + Math.sin(a) * (24 - k * 20), 4 - k * 2);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -20, 52, "#ffd000", 0.6);
       for (const s of [-1, 1]) horseshoe(s * 33, -16, 13, s * 0.5, "#ffd000", "#fff3a8");
       for (let i = 0; i < 4; i++) {
@@ -418,7 +418,7 @@ const FORK_BEHIND = {
         coinDisc(Math.cos(a) * 44, -14 + Math.sin(a) * 24, 5);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -22, 56, "#ffd000", 0.6);
       for (const s of [-1, 1]) {
         horseshoe(s * 44, -34, 28, s * 0.6, "#ffd000", "#fff3a8");
@@ -435,11 +435,11 @@ const FORK_BEHIND = {
 OWN_BEHIND.fork = FORK_BEHIND;
 // LASER TOWER: its own upgrade looks (red cannons and crystals, mirrors and prisms)
 const RAINBOW = ["#ff4d4d", "#ffa733", "#ffe14d", "#5fe36a", "#4dc3ff", "#b06bff"];
-function prism(x, y, r, rot, color) {
-  const p = (k) => [x + Math.cos(rot + k * 2.094) * r, y + Math.sin(rot + k * 2.094) * r];
+function prism(x: number, y: number, r: number, rot: number, color: string) {
+  const p = (k: number) => [x + Math.cos(rot + k * 2.094) * r, y + Math.sin(rot + k * 2.094) * r];
   shape(color, p(0), p(1), p(2));
 }
-function mirror(x, y, w, rot) {
+function mirror(x: number, y: number, w: number, rot: number) {
   cx.save();
   cx.translate(x, y);
   cx.rotate(rot);
@@ -461,7 +461,7 @@ const LASER_BEHIND = {
         shape("#ff9aad", [s * 30, 12], [s * 24, -18], [s * 30, -34]);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -22, 52, "#ff2b4e", 0.65);
       for (let i = 0; i < 2; i++) {
         cx.beginPath();
@@ -471,7 +471,7 @@ const LASER_BEHIND = {
         cx.stroke();
       }
     },
-    (t) => {
+    (t: Tower) => {
       const flap = Math.sin(shared.G.t * 3 + t.id) * 4;
       for (const s of [-1, 1]) {
         shape("#7a0f26", [s * 12, -6], [s * 30, -56 - flap], [s * 66, -46 - flap], [s * 50, -28], [s * 60, -8], [s * 30, -10]);
@@ -486,7 +486,7 @@ const LASER_BEHIND = {
     () => {
       for (const s of [-1, 1]) mirror(s * 28, 4, 9, s * 0.7);
     },
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) mirror(s * 34, -6, 9, s * 0.7);
       cx.beginPath();
       [[-34, -6], [0, -34], [34, -6], [0, 22], [-34, -6]].forEach(([x, y], i) => (i ? cx.lineTo(x, y) : cx.moveTo(x, y)));
@@ -494,13 +494,13 @@ const LASER_BEHIND = {
       cx.lineWidth = 2;
       cx.stroke();
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 3; i++) {
         const a = shared.G.t * 2.2 + i * 2.1 + t.id;
         prism(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 7, a * 2, RAINBOW[(i * 2) % 6]);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -22, 55, "#ffffff", 0.4);
       for (const s of [-1, 1]) {
         prism(s * 46, -34, 22, shared.G.t * 0.8 * s, "rgba(220,245,255,.9)");
@@ -515,12 +515,12 @@ const LASER_BEHIND = {
 };
 OWN_BEHIND.lasertower = LASER_BEHIND;
 // SINK: its own upgrade looks (taps, tidal waves, bubbles and rubber ducks)
-function tap(x, y, s) {
+function tap(x: number, y: number, s: number) {
   line(x, y + 10, x, y - 6, "#b8c0cc", 4);
   line(x, y - 6, x + s * 7, y - 6, "#b8c0cc", 4);
   circle(x + s * 7, y - 3, 1.8, "#4db8ff");
 }
-function tidalWave(x, y, w, h, s) {
+function tidalWave(x: number, y: number, w: number, h: number, s: number) {
   cx.beginPath();
   cx.moveTo(x, y);
   cx.quadraticCurveTo(x + s * w * 0.3, y - h * 1.1, x + s * w * 0.9, y - h);
@@ -537,13 +537,13 @@ function tidalWave(x, y, w, h, s) {
   cx.fillStyle = "#ffffff";
   cx.fill();
 }
-function duck(x, y, r) {
+function duck(x: Ctx, y: number, r: number) {
   circle(x, y, r, "#ffd21f", "#b8860b", 1);
   circle(x - r * 0.55, y - r * 0.9, r * 0.6, "#ffd21f", "#b8860b", 1);
   shape("#ff8a1f", [x - r * 1.1, y - r * 0.95], [x - r * 1.7, y - r * 0.8], [x - r * 1.1, y - r * 0.65]);
   circle(x - r * 0.6, y - r * 1.05, r * 0.14, "#1c0a02");
 }
-const bubble = (x, y, r) => circle(x, y, r, "rgba(200,235,255,.45)", "#ffffff", 1.2);
+const bubble = (x: Ctx, y: number, r: number) => circle(x, y, r, "rgba(200,235,255,.45)", "#ffffff", 1.2);
 const SINK_BEHIND = {
   // Power: tidal waves
   power: [
@@ -566,11 +566,11 @@ const SINK_BEHIND = {
         cx.stroke();
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -22, 52, "#4db8ff", 0.65);
       for (const s of [-1, 1]) tidalWave(s * 8, 8, 40, 42 + Math.sin(shared.G.t * 3 + t.id) * 3, s);
     },
-    (t) => {
+    (t: Tower) => {
       const sway = Math.sin(shared.G.t * 2.5 + t.id) * 4;
       for (const s of [-1, 1]) {
         tidalWave(s * 10, 8, 62, 66 + sway, s);
@@ -591,11 +591,11 @@ const SINK_BEHIND = {
         bubble(s * 32, -2, 3.5);
       }
     },
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) duck(s * 30, 8 + Math.sin(shared.G.t * 3 + s) * 2, 8);
       for (let i = 0; i < 4; i++) bubble(-30 + i * 20, -4 - ((shared.G.t * 25 + i * 9) % 30), 3);
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 4; i++) {
         const a = shared.G.t * 2.4 + i * 1.57 + t.id,
           x = Math.cos(a) * 42,
@@ -604,7 +604,7 @@ const SINK_BEHIND = {
         else bubble(x, y, 7);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -16, 56, "#3fa9f5", 0.6);
       for (let i = 0; i < 4; i++) {
         cx.beginPath();
@@ -624,16 +624,16 @@ const SINK_BEHIND = {
 };
 OWN_BEHIND.sink = SINK_BEHIND;
 // PEPPER SHAKER: its own upgrade looks (peppercorns, catapults, a pepper castle, a plasma accelerator)
-const corn = (x, y, r) => {
+const corn = (x: Ctx, y: number, r: number) => {
   circle(x, y, r, "#2f2d33", "#111", 0.8);
   circle(x - r * 0.3, y - r * 0.3, r * 0.25, "rgba(255,255,255,.6)");
 };
-function catapult(x, y, s, fling) {
+function catapult(x: number, y: number, s: number, fling: number) {
   line(x, y + 8, x + s * 10, y + 8, "#6b4a2a", 4);
   line(x + s * 5, y + 8, x + s * (5 - fling * 5), y - 10 - fling * 4, "#8a5c2e", 3.5);
   corn(x + s * (5 - fling * 5), y - 14 - fling * 4, 4.5);
 }
-function tower(x, y, w, h) {
+function tower(x: number, y: number, w: number, h: number) {
   box("#8a8f98", x - w, y - h, w * 2, h, 2);
   for (let i = 0; i < 3; i++) box("#8a8f98", x - w + i * (w * 0.75), y - h - 5, w * 0.55, 5, 1);
   box("#2f2d33", x - 2, y - h * 0.6, 4, 7, 1.5);
@@ -651,11 +651,11 @@ const PEPPER_BEHIND = {
     () => {
       for (const s of [-1, 1]) catapult(s * 26, 8, s, 0.5 + Math.sin(shared.G.t * 3 + s) * 0.5);
     },
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) tower(s * 32, 12, 8, 30);
       tower(0, -10, 11, 24);
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -26, 55, "#c4572f", 0.5);
       for (const s of [-1, 1]) {
         tower(s * 44, 12, 10, 52);
@@ -673,21 +673,21 @@ const PEPPER_BEHIND = {
     () => {
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) corn(s * (24 + ((shared.G.t * 30 + i * 9) % 18)), 6 + i * 3, 2.2);
     },
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) {
         box("#8a8f98", s * 29 - 5, -2, 10, 18, 3);
         box("#2f2d33", s * 29 - 6, -6, 12, 6, 2);
         line(s * 29, -10, s * 29 + 7, -10 + Math.sin(shared.G.t * 10) * 3, "#c8ccd2", 2);
       }
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 4; i++) {
         const a = shared.G.t * 3 + i * 1.57 + t.id;
         for (let k = 1; k <= 3; k++) circle(Math.cos(a - k * 0.18) * 42, -14 + Math.sin(a - k * 0.18) * 22, 3 - k * 0.6, "rgba(60,50,70," + (0.7 - k * 0.2) + ")");
         corn(Math.cos(a) * 42, -14 + Math.sin(a) * 22, 5);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -18, 55, "#b06bff", 0.6);
       for (let i = 0; i < 3; i++) {
         cx.beginPath();

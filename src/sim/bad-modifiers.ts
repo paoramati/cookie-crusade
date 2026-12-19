@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Thing } from "../types";
 import {
   $,
   ET,
@@ -32,8 +32,8 @@ const BADS = [
   { r: 3, name: "Gummy God", desc: "Gummies have 5 TIMES the health", add: { hp: 4 } },
   { r: 3, name: "Rocket Boots", desc: "Gummies walk 70% faster", add: { walk: 0.7 } },
 ];
-export const badSum = (k) => (shared.G && shared.G.bads ? shared.G.bads.reduce((n, i) => n + (BADS[i]?.add?.[k] || 0), 0) : 0);
-export const badCut = (k) => (shared.G && shared.G.bads ? shared.G.bads.reduce((n, i) => n * (1 - (BADS[i]?.cut?.[k] || 0)), 1) : 1);
+export const badSum = (k: string) => (shared.G && shared.G.bads ? shared.G.bads.reduce((n, i) => n + (BADS[i]?.add?.[k] || 0), 0) : 0);
+export const badCut = (k: string) => (shared.G && shared.G.bads ? shared.G.bads.reduce((n, i) => n * (1 - (BADS[i]?.cut?.[k] || 0)), 1) : 1);
 function badRoll() {
   const cards = [];
   while (cards.length < 3) {
@@ -45,7 +45,7 @@ function badRoll() {
   }
   return cards;
 }
-const badPay = (i) => Math.round(BAD_PAY[BADS[i].r] * Math.max(1, shared.G.badDue / BAD_EVERY) * (ST.asc ? 2 : 1));
+const badPay = (i: number) => Math.round(BAD_PAY[BADS[i].r] * Math.max(1, shared.G.badDue / BAD_EVERY) * (ST.asc ? 2 : 1));
 export const badDlg = document.createElement("dialog");
 badDlg.id = "badpick";
 badDlg.style.cssText = "border:4px solid #7a0c0c;border-radius:20px;background:#2a1018;color:#fff;padding:16px;width:min(720px,94vw);max-height:92vh;text-align:center";
@@ -64,7 +64,7 @@ function openBadPick() {
     .map(([i, n]) => BADS[i].name + (n > 1 ? " x" + n : ""))
     .join(" · ");
   const cards = shared.G.badCards
-    .map((i) => {
+    .map((i: number) => {
       const m = BADS[i],
         R = RARITIES[m.r];
       return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;color:#2b211b;display:flex;flex-direction:column;gap:6px"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><b style="color:#1f7a2f">You get $${badPay(i)}</b><button data-bad="${i}" style="border:3px solid #2b211b;border-radius:12px;padding:10px;font:inherit;font-weight:700;color:#fff;background:#c8102e;cursor:pointer">Pick this 😈</button></div>`;
@@ -100,10 +100,10 @@ export function badTick() {
   openBadPick();
 }
 // the extra gummies that bad modifiers send
-export function badWave(q) {
+export function badWave(q: Thing) {
   const last = q.length ? q[q.length - 1].at : 0;
-  if (shared.G.mb.twin) for (const j of q.filter((j) => ET[j.type].boss)) for (let k = 0; k < shared.G.mb.twin; k++) q.push({ type: j.type, at: j.at + 1.5 * (k + 1) });
+  if (shared.G.mb.twin) for (const j of q.filter((j: Thing) => ET[j.type].boss)) for (let k = 0; k < shared.G.mb.twin; k++) q.push({ type: j.type, at: j.at + 1.5 * (k + 1) });
   for (let k = 0; k < shared.G.mb.thieves; k++) q.push({ type: "thief", at: (last * (k + 0.5)) / shared.G.mb.thieves });
   for (let k = 0; k < shared.G.mb.bandits; k++) q.push({ type: "bandit", at: (last * (k + 0.5)) / shared.G.mb.bandits });
-  return q.sort((a, b) => a.at - b.at);
+  return q.sort((a, b: Thing) => a.at - b.at);
 }

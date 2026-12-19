@@ -1,11 +1,11 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   cx,
   rr,
   shared,
 } from "../game";
 
-export function celebrate(t, count, colors, label) {
+export function celebrate(t: Tower, count: number, colors, label: string) {
   for (let i = 0; i < count; i++) {
     const a = Math.random() * 6.28,
       v = 100 + Math.random() * 300;

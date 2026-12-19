@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   ET,
   hit,
@@ -9,7 +9,7 @@ import {
 } from "../game";
 
 // Plasma Orbs: glowing balls that roll down the track towards the jar and hurt everything they touch
-export function orbTick(dt) {
+export function orbTick(dt: number) {
   for (const o of shared.G.orbs) {
     if (o.coil) {
       // Tesla Coils: a coil on the ground zaps the gummies near it
@@ -66,7 +66,7 @@ export function launchHole(spec) {
   const front = shared.G.en.filter((e) => !e.dead).sort((a, b) => b.d - a.d)[0];
   if (front && shared.G.orbs.length < 14) shared.G.orbs.push({ hole: true, d: front.d, x: front.x, y: front.y, r: spec.r, dps: spec.dps, life: spec.life, acc: 0 });
 }
-export function launchOrb(t, spec) {
+export function launchOrb(t: Tower, spec) {
   const d = pathD(t.x, t.y),
     [x, y] = posAt(d);
   if (shared.G.orbs.length < 14) shared.G.orbs.push({ d, x, y, r: spec.r, dps: spec.dps, life: spec.life, acc: 0 });

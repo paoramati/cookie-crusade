@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   ET,
   FIRST_BOSS_HP,
@@ -11,7 +10,7 @@ import {
   shared,
 } from "../game";
 
-export function mk(type, d) {
+export function mk(type: string, d: number) {
   if (type !== "dummy") {
     ST.seen = ST.seen || {};
     if (!ST.seen[type]) {

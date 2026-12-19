@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   BAD_CASH,
   BLEND_UP,
@@ -79,17 +79,17 @@ export const FUSE_SPEED = 0.85; // ...and shoot this much faster (smaller = fast
 const TIER4_PRICE = 0.6; // tier 4 upgrades cost this much of their old price
 export const REGULAR_NERF = 0.85; // regular gadgets hit this much as hard...
 export const REGULAR_SLOW = 1.1; // ...and shoot this much slower (bigger = slower)
-export const isRegular = (type) => !TT[type].mix && type !== "bakery";
-export const isFusion = (type) => !!TT[type].mix && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(type);
-const priceOf = (a, b) => Math.round(PRICES[mixOf(a, b)] * FUSE_PRICE);
-export const cheapest = (t) =>
+export const isRegular = (type: string) => !TT[type].mix && type !== "bakery";
+export const isFusion = (type: string) => !!TT[type].mix && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(type);
+const priceOf = (a: number, b) => Math.round(PRICES[mixOf(a, b)] * FUSE_PRICE);
+export const cheapest = (t: Tower) =>
   Math.min(
     ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
       fuseCost(t, k),
     ),
   );
 // A Forge makes things cheaper nearby. The Fiery Forge makes everything cheaper.
-export function cheaper(price, x, y, type) {
+export function cheaper(price: number, x: number, y: number, type: string) {
   let off = 0;
   for (const o of shared.G.tw) {
     const s = st(o);
@@ -104,10 +104,10 @@ export const moneyMult = () =>
   Math.max(1, ...shared.G.tw.map((t) => st(t).scam || 1)) * // Magnet Scam stacks with the Forge
   (shared.G.mb ? shared.G.mb.coins : 1) *
   (shared.modeKey === "bad" ? BAD_CASH : 1);
-export const fuseCost = (t, type) => Math.round(fuseCost0(t, type) * (perk("fusecut") ? 0.6 : 1));
-const fuseCost0 = (t, type) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : isBigMicro(t) ? GOD_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
-const cheaperT = (type, price, x, y) => cheaper(price, x, y, type);
-const upCostBase = (t) =>
+export const fuseCost = (t: Tower, type: string) => Math.round(fuseCost0(t, type) * (perk("fusecut") ? 0.6 : 1));
+const fuseCost0 = (t: Tower, type: string) => cheaper(isBigPepper(t) ? NUKE_FUSE : isBigToaster(t) ? WHEAT_FUSE : isBigFreezer(t) ? ICE_FUSE : isBigMicro(t) ? GOD_FUSE : priceOf(t.type, type), t.x, t.y, t.type);
+const cheaperT = (type: string, price: number, x: number, y: number) => cheaper(price, x, y, type);
+const upCostBase = (t: Tower) =>
   cheaperT(
     t.type,
     t.type === "annihilator"
@@ -128,7 +128,7 @@ const upCostBase = (t) =>
     t.x,
     t.y,
   );
-export const upCost = (t) =>
+export const upCost = (t: Tower) =>
   Math.round(upCostBase(t) * (t.lvl === 3 ? TIER4_PRICE : 1) * (isFusion(t.type) ? FUSE_UP_PRICE : t.lvl < 3 && !tier5Of(t) && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder", "bakery"].includes(t.type) ? NORMAL_UP_PRICE : 1));
 shared.best = 0;
 

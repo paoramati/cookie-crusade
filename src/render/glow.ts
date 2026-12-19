@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   ET,
   H,
@@ -13,7 +12,7 @@ const SHADOW = 0.34; // darkness of shadows
 const GLOW = 1; // strength of glows
 const sprites = new Map();
 // a soft round blob of colour, fading out at the edge
-export function blob(color) {
+export function blob(color: string) {
   let p = sprites.get(color);
   if (p) return p;
   p = document.createElement("canvas");
@@ -31,19 +30,19 @@ export function blob(color) {
   sprites.set(color, p);
   return p;
 }
-export function glow(x, y, r, color, alpha = 1) {
+export function glow(x: number, y: number, r: number, color: string, alpha = 1) {
   const before = cx.globalAlpha;
   cx.globalAlpha = Math.min(1, alpha * GLOW);
   cx.drawImage(blob(color), x - r, y - r, r * 2, r * 2);
   cx.globalAlpha = before;
 }
-export function shadow(x, y, wide, tall, strength = 1) {
+export function shadow(x: number, y: number, wide: number, tall: number, strength = 1) {
   const before = cx.globalAlpha;
   cx.globalAlpha = Math.min(1, SHADOW * strength * 1.6);
   cx.drawImage(blob("#140a05"), x - wide, y - tall, wide * 2, tall * 2);
   cx.globalAlpha = before;
 }
-export function sparkle(x, y, r, color) {
+export function sparkle(x: number, y: number, r: number, color: string) {
   cx.fillStyle = color;
   cx.beginPath();
   for (let i = 0; i < 8; i++) {

@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   TT,
   cx,
@@ -15,7 +15,7 @@ import {
 } from "../game";
 
 // both halves, side by side, with a golden ring
-function drawSunCore(t) {
+function drawSunCore(t: Tower) {
   const pulse = Math.sin(shared.G.t * 4) * 2,
     OUT = "#5a1d05"; // thick dark outline, like the cartoon plants
   glow(0, -4, 60 + pulse * 2, "#ff8a1f", 0.6);
@@ -91,10 +91,10 @@ const ODY_LOOK = {
   coin: ["#e8a800", "#fff3a0"],
   poison: ["#4fae0b", "#d8ff8a"],
 };
-function odyBlade(el, an, r0, r1) {
+function odyBlade(el: string, an: number, r0: number, r1: number) {
   const c = Math.cos(an),
     s = Math.sin(an),
-    p = (d, w) => [c * d - s * w, -4 + s * d + c * w];
+    p = (d: number, w: number) => [c * d - s * w, -4 + s * d + c * w];
   cx.beginPath();
   const pts =
     el === "ice"
@@ -111,7 +111,7 @@ function odyBlade(el, an, r0, r1) {
   cx.fill();
   cx.stroke();
 }
-function odyEmblem(el) {
+function odyEmblem(el: string) {
   cx.lineJoin = cx.lineCap = "round";
   cx.lineWidth = 2.5;
   cx.strokeStyle = "#1c0a02";
@@ -192,7 +192,7 @@ function odyEmblem(el) {
     }
   }
 }
-function drawOdyFusion(t, rc) {
+function drawOdyFusion(t: Tower, rc) {
   const [e1, e2] = odyKey(t.parts[0], t.parts[1]).split(" "),
     [c1] = ODY_LOOK[e1],
     [c2, c3] = ODY_LOOK[e2],
@@ -220,7 +220,7 @@ function drawOdyFusion(t, rc) {
     sparkle(Math.cos(an) * 40, -4 + Math.sin(an) * 20, 5, c3);
   }
 }
-export function drawOdyssey(t) {
+export function drawOdyssey(t: Tower) {
   if (odyRecipe(t)?.own === "sun") return drawSunCore(t);
   if (odyRecipe(t)) return drawOdyFusion(t, odyRecipe(t));
   const [a, b] = subsOf(t);
@@ -242,14 +242,14 @@ export function drawOdyssey(t) {
     sparkle(Math.cos(an) * 40, -4 + Math.sin(an) * 20, 6, "#fff4b0");
   }
 }
-export const baseOf = (type) => TT[type].base || type;
-export const mixOf = (a, b) =>
+export const baseOf = (type: string) => TT[type].base || type;
+export const mixOf = (a: number, b) =>
   Object.keys(TT).find(
     (k) =>
       TT[k].mix &&
       ((TT[k].mix[0] === a && TT[k].mix[1] === b) ||
         (TT[k].mix[0] === b && TT[k].mix[1] === a)),
   );
-export const isCastle = (t) => t.type !== "bakery" && t.lvl > 3;
-export const isBigPepper = (t) => t.type === "pepper" && t.lvl > 3;
-export const resultOf = (t, type) => (isBigPepper(t) ? "annihilator" : isBigToaster(t) ? "wheatfarm" : isBigFreezer(t) ? "antarctica" : isBigMicro(t) ? "godthunder" : mixOf(t.type, type));
+export const isCastle = (t: Tower) => t.type !== "bakery" && t.lvl > 3;
+export const isBigPepper = (t: Tower) => t.type === "pepper" && t.lvl > 3;
+export const resultOf = (t: Tower, type: string) => (isBigPepper(t) ? "annihilator" : isBigToaster(t) ? "wheatfarm" : isBigFreezer(t) ? "antarctica" : isBigMicro(t) ? "godthunder" : mixOf(t.type, type));

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   $,
   MODES,
@@ -33,7 +32,7 @@ const FIRE_BLUE = makeSprites([[170, 225, 255], [70, 180, 255], [40, 100, 255], 
 let fireBits = [],
   fireLast = 0,
   fireOn = false;
-export function menuFire(now) {
+export function menuFire(now: number) {
   const m = $("msg"),
     on = !m.hidden && m.classList.contains("home") && !!ST.asc;
   if (!on) {

@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Thing, Tower } from "../types";
 import {
   FUSE_BUFF,
   FUSE_SPEED,
@@ -9,7 +9,7 @@ import {
 // fn changes the gadget's numbers (s) on top of the one before. desc is what the menu says.
 // income is coins baked every 3 seconds (every = seconds between bakes). A higher number in BAKE_MULT = more money.
 const BAKE_MULT = [1, 1.65, 2.4, 3.3, 5];
-const inc = (b, L) => Math.round(b.income * BAKE_MULT[L]);
+const inc = (b: Thing, L: number) => Math.round(b.income * BAKE_MULT[L]);
 export const BAKE_UP = {
   factory: [
     { name: "Conveyor belt", desc: () => "Bakes $160 each time", fn: (s) => (s.income = 160) },
@@ -62,7 +62,7 @@ export const BAKE_UP = {
 };
 for (const [k, list] of Object.entries(BAKE_UP)) TT[k].up = list.map((u) => u.name);
 // what each Bakery fusion can do before any upgrade, then the upgrades stacked on top
-export function bakeStats(t, s, b, L) {
+export function bakeStats(t: Tower, s, b: Thing, L: number) {
   s.range = b.range;
   s.rate = b.rate * FUSE_SPEED;
   s.dmg = b.dmg * FUSE_BUFF;

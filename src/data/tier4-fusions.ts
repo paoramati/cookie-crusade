@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Thing, Tower } from "../types";
 import {
   SPEED_UP,
   TT,
@@ -41,7 +41,7 @@ TT.antarctica = {
 };
 export const ICE_FUSE = 70000; // price to fuse
 export const ICE_UP = [12000, 20000, 35000, 70000]; // upgrade prices
-export const isBigFreezer = (t) => t.type === "freezer" && t.lvl > 3;
+export const isBigFreezer = (t: Tower) => t.type === "freezer" && t.lvl > 3;
 
 // TWEAK ME: GOD OF THUNDER. Made by fusing two tier 4 Microwaves. Four upgrades:
 //   1 Thunderstorm: lightning falls from the sky. 2 Tornado: the Milk Flood button becomes a tornado (bosses back to the start, regular gummies wiped out).
@@ -60,7 +60,7 @@ TT.godthunder = {
 };
 export const GOD_FUSE = 90000; // price to fuse
 export const GOD_UP = [25000, 40000, 60000, 100000]; // upgrade prices
-export const isBigMicro = (t) => t.type === "micro" && t.lvl > 3;
+export const isBigMicro = (t: Tower) => t.type === "micro" && t.lvl > 3;
 
 // TWEAK ME: the Wheat Farm. Made by fusing two tier 4 Toast Poppers. It grows wheat towers that fight for a short time.
 TT.wheatfarm = {
@@ -77,7 +77,7 @@ TT.wheatfarm = {
 };
 export const WHEAT_FUSE = 60000; // price to fuse
 export const WHEAT_UP = [12000, 20000, 35000, 60000]; // upgrade prices
-export const isBigToaster = (t) => t.type === "toaster" && t.lvl > 3;
+export const isBigToaster = (t: Tower) => t.type === "toaster" && t.lvl > 3;
 
 // TWEAK ME: the Blend-o-Tron. Made by fusing THREE Blenders.
 TT.megablender = {
@@ -106,7 +106,7 @@ TT.odyssey = {
   up: ["Twin Power", "Odyssey Surge", "Cosmic Fury"],
 };
 SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
-export const odysseyOk = (t) =>
+export const odysseyOk = (t: Tower) =>
   isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
-export const canOdyssey = (a, b) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
-export const odysseyPrice = (t) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));
+export const canOdyssey = (a, b: Thing) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
+export const odysseyPrice = (t: Tower) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));

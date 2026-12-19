@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy, Tower } from "../types";
 import {
   ET,
   better,
@@ -9,13 +9,13 @@ import {
 } from "../game";
 
 // ---- Hose Tower ----
-export function wet(e, slow) {
+export function wet(e: Enemy, slow: number) {
   if (power(e, "noslow")) return;
   if (!(e.slowT > 0) || slow < e.slowF) e.slowF = slow;
   e.slowT = Math.max(e.slowT || 0, 0.4);
   e.wetT = 1.5; // soaked: ice will freeze it solid
 }
-export function addPuddle(x, y, s) {
+export function addPuddle(x: number, y: number, s) {
   const old = shared.G.pud.find((p) => Math.hypot(p.x - x, p.y - y) < p.r * 0.6);
   if (old) {
     old.life = old.max = s.puddleLife;
@@ -27,7 +27,7 @@ export function addPuddle(x, y, s) {
   if (shared.G.pud.length > 90) shared.G.pud.shift();
   shared.G.pud.push({ x, y, r: s.puddleR, life: s.puddleLife, max: s.puddleLife, slow: s.slow, dps: s.puddleDps || 0, acc: 0 });
 }
-export function hose(t, s, dt) {
+export function hose(t: Tower, s, dt: number) {
   const list = shared.G.en
     .filter((e) => !e.dead && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r)
     .sort((p, q) => (better(p, q) ? -1 : better(q, p) ? 1 : 0))

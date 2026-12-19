@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   BEHIND,
   OWN_BEHIND,
@@ -17,7 +17,7 @@ import {
 } from "../game";
 
 // the base the gadget stands on: its shape and colour show which path it is on
-export function drawStand(t) {
+export function drawStand(t: Tower) {
   const tier = tierOf(t);
   if (!tier) return;
   const theme = THEME[t.path],
@@ -34,7 +34,7 @@ export function drawStand(t) {
   cx.scale(1, 0.78);
   const spin =
     t.path === "speed" ? shared.G.t * (1 + tier) : t.path === "power" ? 0 : shared.G.t * 0.5;
-  const jagged = (r, turn) =>
+  const jagged = (r: number, turn: number) =>
     Array.from({ length: skin.points * 2 }, (_, i) => {
       const d = i % 2 ? r * skin.deep : r,
         a = (i * Math.PI) / skin.points + turn;
@@ -99,7 +99,7 @@ export const EXTRAS = {
       }
     },
     // twin side cannons
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) {
         cx.save();
         cx.translate(s * 23, -6);
@@ -111,7 +111,7 @@ export const EXTRAS = {
       }
     },
     // red war banner
-    (t) => {
+    (t: Tower) => {
       const wave = Math.sin(shared.G.t * 6 + t.id) * 3;
       line(0, -12, 0, -43, "#5a3a1a", 2.5);
       shape(
@@ -143,7 +143,7 @@ export const EXTRAS = {
       box("#eceff3", 17, -5, 13, 4);
     },
     // smoking chimneys
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) {
         box("#8c4a34", s * 20 - 4, -22, 8, 18);
         box("#5a2e20", s * 20 - 5, -25, 10, 4);
@@ -220,7 +220,7 @@ export const EXTRAS = {
   ],
   micro: [
     // control dials
-    (t) => {
+    (t: Tower) => {
       for (const x of [-9, 0, 9]) {
         circle(x, 18, 4, "#e8e8ee", "#40434d", 1);
         line(
@@ -243,7 +243,7 @@ export const EXTRAS = {
       line(33, -9, 33, -14, "#8a8f98", 1.5);
     },
     // radar dish
-    (t) => {
+    (t: Tower) => {
       line(0, -12, 0, -26, "#40434d", 3);
       cx.save();
       cx.translate(0, -30);
@@ -311,7 +311,7 @@ export const EXTRAS = {
       circle(-24, -28, 2.5, "#7a5230");
     },
     // a three layer cake with a candle
-    (t) => {
+    (t: Tower) => {
       box("#ff8fb8", 11, -26, 28, 10);
       box("#fff0d6", 15, -35, 20, 9);
       box("#ff8fb8", 19, -43, 12, 8);
@@ -382,7 +382,7 @@ export const EXTRAS = {
       circle(21, 6, 2, "#3f9b3f");
     },
     // juice tubes with bubbles
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) {
         box("rgba(220,245,255,.85)", s * 25 - 4.5, -18, 9, 28, 4);
         box("#c77dff", s * 25 - 3, -6, 6, 14);
@@ -462,7 +462,7 @@ export const EXTRAS = {
       }
     },
     // a giant red power crystal with mini crystals
-    (t) => {
+    (t: Tower) => {
       const y = -50 + Math.sin(shared.G.t * 3 + t.id) * 2.5;
       glow(0, y, 26, "#ff2b4e", 0.95);
       shape("#ff2b4e", [0, y - 13], [9, y], [0, y + 13], [-9, y]);

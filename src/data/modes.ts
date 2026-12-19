@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { ModeDef } from "../types";
 import {
   MAPS,
   ST,
@@ -6,7 +6,7 @@ import {
 } from "../game";
 
 // TWEAK ME: game modes. coins and cookies you start with. hp and speed: 2 means double.
-export const MODES = {
+export const MODES: Record<string, ModeDef> = {
   easy: { name: "😊 Easy", about: "More coins and cookies, weaker gummies", coins: 700, cookies: 100, hp: 0.7, speed: 0.85 },
   normal: { name: "🍪 Normal", about: "The usual game", coins: 450, cookies: 50, hp: 1, speed: 1 },
   hard: { name: "🔥 Hard", about: "Fewer coins and cookies, tough fast gummies", coins: 400, cookies: 30, hp: 1.5, speed: 1.15 },
@@ -24,7 +24,7 @@ export const MODES = {
 };
 shared.modeKey = "normal";
 
-export const modeShown = (k) => (ST.asc ? k !== "easy" && k !== "normal" : k !== "annihilation" && k !== "impossible");
+export const modeShown = (k: string) => (ST.asc ? k !== "easy" && k !== "normal" : k !== "annihilation" && k !== "impossible");
 shared.coopOn = false;
  // true while playing online co-op (any game mode can be co-op)
 export const leaveCoop = () => { if (shared.coopOn) { shared.coopOn = false; shared.modeKey = "coop"; } };

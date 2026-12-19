@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Thing } from "../types";
 import {
   $,
   SKILL_PATHS,
@@ -17,14 +17,14 @@ import {
 // ---------- the skill tree screen
 let treePick = null;
 const SVGNS = "http://www.w3.org/2000/svg";
-const svgEl = (tag, attrs, parent, text) => {
+const svgEl = (tag: string, attrs, parent, text: string) => {
   const e = document.createElementNS(SVGNS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   if (text !== undefined) e.textContent = text;
   if (parent) parent.appendChild(e);
   return e;
 };
-const skillState = (p, i) => (ST.skills[p.id + i] ? "owned" : i === 0 || ST.skills[p.id + (i - 1)] ? "avail" : "locked");
+const skillState = (p: Thing, i: number) => (ST.skills[p.id + i] ? "owned" : i === 0 || ST.skills[p.id + (i - 1)] ? "avail" : "locked");
 function drawTree() {
   const svg = $("treesvg");
   svg.innerHTML = "";

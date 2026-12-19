@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { MapDef } from "../types";
 import {
   ST,
   saveStats,
@@ -9,7 +9,7 @@ import {
 
 // add ?unlockall to the web address to open every map (for testing)
 const UNLOCK_ALL = /unlockall/.test(location.search);
-export const MAPS = {
+export const MAPS: Record<string, MapDef> = {
   kitchen: {
     name: "🍳 Kitchen",
     level: "Normal",
@@ -333,7 +333,7 @@ export const MAPS = {
     path: [[-30, 110], [905, 110]],
   },
 };
-export const mapOpen = (key) => !MAPS[key].unlock || UNLOCK_ALL || MAPS[key].unlock.ok();
+export const mapOpen = (key: string) => !MAPS[key].unlock || UNLOCK_ALL || MAPS[key].unlock.ok();
 // tell the player when a new map opens up
 export function checkUnlocks() {
   const fresh = Object.keys(MAPS).filter((k) => MAPS[k].unlock && mapOpen(k) && !ST.announced[k]);

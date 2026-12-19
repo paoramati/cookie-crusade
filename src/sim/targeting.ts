@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy } from "../types";
 import {
   ET,
   shared,
@@ -9,8 +9,8 @@ export const AIMS = ["first", "last", "strong", "weak"],
   AIM_NAMES = { first: "First", last: "Last", strong: "Strongest", weak: "Weakest" };
 shared.AIM = "first";
 
-export const better = (e, b) => (shared.AIM === "last" ? e.d < b.d : shared.AIM === "strong" ? e.hp > b.hp : shared.AIM === "weak" ? e.hp < b.hp : e.d > b.d);
-export function firstIn(x, y, r) {
+export const better = (e: Enemy, b: Enemy) => (shared.AIM === "last" ? e.d < b.d : shared.AIM === "strong" ? e.hp > b.hp : shared.AIM === "weak" ? e.hp < b.hp : e.d > b.d);
+export function firstIn(x: number, y: number, r: number) {
   let b = null;
   for (const e of shared.G.en) {
     if (e.dead) continue;

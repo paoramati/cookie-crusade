@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy } from "../types";
 import {
   $,
   ET,
@@ -23,7 +23,7 @@ import {
 // TWEAK ME: SUPERPOWERS from the skill tree. wait = seconds before you can use it again.
 const POWERS = {
   punch: { icon: "👊", name: "Mega Punch", wait: 30, use: (live) => {
-    const e = live.sort((p, q) => q.d - p.d)[0];
+    const e = live.sort((p: Enemy, q: Enemy) => q.d - p.d)[0];
     shared.G.fx.push({ k: "flash", x: e.x, y: e.y, r: 120, c: "#ff4f6d", life: 0.5, max: 0.5 });
     hit(e, ET[e.type].boss ? e.max * 0.2 : e.max * 1000);
   } },
@@ -44,7 +44,7 @@ const POWERS = {
     }
   } },
 };
-function usePower(k) {
+function usePower(k: string) {
   if (!perk(k) || NET.role === "guest" || !shared.G.running || shared.G.paused || shared.G.over || (shared.G.pcd[k] || 0) > 0) return;
   const live = shared.G.en.filter((e) => !e.dead);
   if (!live.length) return;
@@ -78,7 +78,7 @@ export function powersUi() {
 // TWEAK ME: PETS from the skill tree. every = seconds between each time they help.
 const PETS = {
   dog: { icon: "🐶", every: 6, act: (live) => {
-    const e = live.sort((p, q) => q.d - p.d)[0];
+    const e = live.sort((p: Enemy, q: Enemy) => q.d - p.d)[0];
     if (!e) return null;
     if (!power(e, "noslow")) {
       e.d = Math.max(0, e.d - (ET[e.type].boss ? 50 : 160));
@@ -92,14 +92,14 @@ const PETS = {
     return { say: "+$" + n };
   } },
   duck: { icon: "🦆", every: 5, act: (live) => {
-    const e = live.sort((p, q) => q.hp - p.hp)[0];
+    const e = live.sort((p: Enemy, q: Enemy) => q.hp - p.hp)[0];
     if (!e) return null;
     shared.G.fx.push({ k: "ring", x: e.x, y: e.y, r: 90, c: "255,230,120", life: 0.4, max: 0.4 });
     hit(e, e.max * (ET[e.type].boss ? 0.04 : 0.15));
     return { e, say: "QUACK! 🥚" };
   } },
   babydragon: { icon: "🐉", every: 10, act: (live) => {
-    const front = live.sort((p, q) => q.d - p.d).slice(0, 5);
+    const front = live.sort((p: Enemy, q: Enemy) => q.d - p.d).slice(0, 5);
     if (!front.length) return null;
     for (const e of front) {
       ignite(e, 10 * shared.G.hpMul, 3);
@@ -108,10 +108,10 @@ const PETS = {
     return { e: front[0], say: "🔥" };
   } },
 };
-function petPos(i) {
+function petPos(i: number) {
   return posAt(shared.PLEN * (0.5 + 0.42 * Math.sin(shared.G.t * 0.25 + i * 1.7)));
 }
-export function skillTick(dt) {
+export function skillTick(dt: number) {
   for (const k in shared.G.pcd) if (shared.G.pcd[k] > 0) shared.G.pcd[k] -= dt;
   if (!shared.G.running || NET.role === "guest") return;
   if (upSecret("speed") && (shared.G.tlcd = (shared.G.tlcd ?? 6) - dt) <= 0 && shared.G.en.some((e) => !e.dead)) {

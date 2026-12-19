@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx, Thing, Tower } from "../types";
 import {
   FUSE_BUFF,
   FUSE_SPEED,
@@ -109,7 +109,7 @@ export const CUSTOM_UP = {
   laser: {
     // POWER path: Death Grinder. Sparks that arc, armor that gets ripped off, a beam through everything, and giant death rays.
     power: [
-      { name: "Sparks", desc: () => "Hits 20% harder and pierces 8 gummies. Every hit shocks the gummy and arcs lightning to 2 nearby gummies for half damage", fn: (s) => { s.dmg *= 1.2; s.pierce = 8; s.arc = 2; } },
+      { name: "Sparks", desc: () => "Hits 20% harder and pierces 8 gummies. Every hit shocks the gummy and arcs lightning to 2 nearby gummies for half damage", fn: (s: Ctx) => { s.dmg *= 1.2; s.pierce = 8; s.arc = 2; } },
       { name: "Armor Shredder", desc: () => "Hits 30% harder, and every hit rips the armor off a gummy for good, so Jawbreakers and bosses take full damage", fn: (s) => { s.dmg *= 1.3; s.strip = true; } },
       { name: "Mega Laser", desc: () => "Hits 50% harder, reaches 30% further, and the beam pierces EVERY gummy in a line", fn: (s) => { s.dmg *= 1.5; s.range *= 1.3; s.pierce = 99; } },
       { name: "Death Grinder", desc: () => "Hits twice as hard and shoots 30% faster, and every 6 seconds it fires 5 giant death rays at the gummies closest to the cookie jar. Each ray hits everything in line for 8 times damage", fn: (s) => { s.dmg *= 2; s.rate *= 0.7; s.deathRay = 6; } },
@@ -149,7 +149,7 @@ export const CUSTOM_UP = {
     // SPEED path: Strobe Storm. Faster toast, lasers that split, lasers that spin, and a storm of toast.
     speed: [
       { name: "Quick Toast", desc: () => "Pops toast 40% faster, with 4 lasers", fn: (s) => { s.rate *= 0.6; s.rays = 4; } },
-      { name: "Prism Split", desc: () => "Every laser splits in two at its tip", fn: (s) => { s.split = true; } },
+      { name: "Prism Split", desc: () => "Every laser splits in two at its tip", fn: (s: string) => { s.split = true; } },
       { name: "Laser Sweep", desc: () => "After a crash the lasers spin around in a full circle, sweeping the ground, with 5 lasers", fn: (s) => { s.sweep = true; s.rays = 5; } },
       { name: "Strobe Storm", desc: () => "Pops toast 70% faster, 2 toasts at once, with 6 lasers each", fn: (s) => { s.rate *= 0.6; s.catapults = 2; s.rays = 6; } },
     ],
@@ -383,7 +383,7 @@ for (const [k, paths] of Object.entries(CUSTOM_UP)) {
   TT[k].up = paths.power.map((u) => u.name);
   SPEED_UP[k] = paths.speed.map((u) => u.name);
 }
-export function customStats(t, s, b, L) {
+export function customStats(t: Tower, s, b: Thing, L: number) {
   s.range = b.range;
   s.rate = b.rate * FUSE_SPEED;
   s.dmg = b.dmg * FUSE_BUFF;

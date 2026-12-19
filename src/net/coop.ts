@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Fx, Net } from "../types";
 import {
   $,
   AIMS,
@@ -28,17 +28,17 @@ import {
 // The host runs the whole game. The guest sends what they want to do and sees the host's game.
 // To meet, they swap a few lines of text through the free ntfy.sh message board, under the secret code.
 const NETFX = new Set(["big", "txt", "milk", "ring", "splat", "flash", "zap"]);
-export const NET = { role: null, ch: null, pc: null, es: null, acc: 0, last: 0 };
+export const NET: Net = { role: null, ch: null, pc: null, es: null, acc: 0, last: 0 };
 export const me = () => (NET.role === "guest" ? 1 : 0);
 const NTFY = "https://ntfy.sh/";
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] };
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I to mix up
 const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
-const topic = (code, end) => NTFY + "cookiecrusade-" + code.toLowerCase() + "-" + end;
+const topic = (code, end: number) => NTFY + "cookiecrusade-" + code.toLowerCase() + "-" + end;
 export const netSend = (m) => {
   if (NET.ch && NET.ch.readyState === "open" && NET.ch.bufferedAmount < 400000) NET.ch.send(JSON.stringify(m));
 };
-const netStatus = (txt) => ($("netmsg").textContent = txt);
+const netStatus = (txt: string) => ($("netmsg").textContent = txt);
 export function netClose() {
   try { NET.ch && NET.ch.close(); } catch (e) {}
   try { NET.pc && NET.pc.close(); } catch (e) {}
@@ -183,7 +183,7 @@ function netCmd(m) {
 }
 // host: tell the guest what the game looks like (15 times a second)
 export function netSnap() {
-  const drop = (k, v) => (v instanceof Set || (k === "target" && typeof v === "object") || k === "sub" ? undefined : v);
+  const drop = (k: string, v: number) => (v instanceof Set || (k === "target" && typeof v === "object") || k === "sub" ? undefined : v);
   const base = { t: "s", pc: shared.G.pc, lives: shared.G.lives, wave: shared.G.wave, running: shared.G.running, over: shared.G.over, won: shared.G.won, milk: shared.G.milk, hpMul: shared.G.hpMul, lost: shared.G.lost || 0, speed: shared.G.speed, auto: shared.G.auto, superOn: !!shared.G.superOn, tw: shared.G.tw, en: shared.G.en };
   const fresh = shared.G.fx.filter((f) => !f.sent && NETFX.has(f.k)).slice(0, 40);
   for (const f of fresh) f.sent = true;
@@ -210,14 +210,14 @@ function netApply(m) {
   for (const k of ["pc", "lives", "wave", "running", "over", "won", "milk", "hpMul", "lost", "speed", "auto", "superOn", "tw", "en", "pr"]) if (m[k] !== undefined) shared.G[k] = m[k];
   if (m.fx && m.fx.length) {
     for (const f of m.fx) shared.G.fx.push(f);
-    if (m.fx.some((f) => f.k === "flash")) popSnd();
-    if (m.fx.some((f) => f.k === "big" || f.k === "milk")) shared.G.shake = 0.3;
+    if (m.fx.some((f: Fx) => f.k === "flash")) popSnd();
+    if (m.fx.some((f: Fx) => f.k === "big" || f.k === "milk")) shared.G.shake = 0.3;
   }
   shared.G.pr = m.pr || [];
   shared.G.sel = selId === undefined ? null : shared.G.tw.find((t) => t.id === selId) || null;
 }
 // guest: move things smoothly between the host's pictures
-export function netGuestTick(dt) {
+export function netGuestTick(dt: number) {
   shared.G.t += dt;
   if (shared.G.shake > 0) shared.G.shake -= dt;
   for (const e of shared.G.en) {

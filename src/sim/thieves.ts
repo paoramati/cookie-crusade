@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy, Tower } from "../types";
 import {
   ET,
   TT,
@@ -9,7 +9,7 @@ import {
 } from "../game";
 
 // the Gummy Bandit grabs a gadget. It stops working until the bandit is popped (or the wave ends).
-export function stealGadget(e) {
+export function stealGadget(e: Enemy) {
   const free = shared.G.tw.filter((t) => !t.stolen && !t.parts);
   if (!free.length) return;
   const t = free[Math.floor(Math.random() * free.length)];
@@ -22,7 +22,7 @@ export function stealGadget(e) {
 const THIEF_EVERY = 1; // seconds between each grab
 const THIEF_PART = 0.03; // each grab takes this much of your coins (0.03 = 3%)
 const THIEF_MAX = 150; // the most one grab can take at wave 10 (it grows with the wave)
-export function thiefTick(e, dt) {
+export function thiefTick(e: Enemy, dt: number) {
   if (perk("alarm") || e.stunT > 0 || e.fried || (e.grabT = (e.grabT ?? THIEF_EVERY) - dt) > 0) return;
   e.grabT = THIEF_EVERY;
   const have = Math.floor(shared.G.coins),
@@ -34,7 +34,7 @@ export function thiefTick(e, dt) {
   shared.G.fx.push({ k: "txt", x: e.x, y: e.y - 30, s: "-$" + take, life: 0.8, max: 0.8 });
   snd(900, 0.08, "square", 0.03, 0.6);
 }
-export function thiefPopped(e) {
+export function thiefPopped(e: Enemy) {
   if (!e.sack) return;
   if (shared.G.pc) shared.G.pc[e.from] += e.sack;
   else shared.G.coins += e.sack;
@@ -42,7 +42,7 @@ export function thiefPopped(e) {
   e.sack = 0;
 }
 // Iron Immobilizer: everything in reach is locked in place. Bosses too, except Omega.
-export function immobTick(t, s, dt) {
+export function immobTick(t: Tower, s, dt: number) {
   if (t.cd > 0 || !shared.G.running) return;
   const list = shared.G.en.filter((e) => !e.dead && e.type !== "omega" && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r);
   if (!list.length) return;

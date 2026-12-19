@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   NET,
   badTick,
@@ -19,7 +18,7 @@ import {
 reset();
 mainMenu();
 let last = performance.now();
-function loop(n) {
+function loop(n: number) {
   const dt = Math.min(0.05, (n - last) / 1000);
   last = n;
   if (NET.role === "guest") {

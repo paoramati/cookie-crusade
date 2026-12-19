@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx, Enemy, Tower } from "../types";
 import {
   ET,
   H,
@@ -17,7 +17,7 @@ import {
 
 // Hailstorm: freezes everything on the map, even bosses.
 // Tier 5 special powers. Each one waits for its timer, then does something big.
-export function t5Tick(t, s, dt) {
+export function t5Tick(t: Tower, s, dt: number) {
   if (!shared.G.running) return;
   t.t5cd = (t.t5cd ?? s.every * 0.5) - dt;
   if (t.t5cd > 0) return;
@@ -31,11 +31,11 @@ export function t5Tick(t, s, dt) {
   const mul = s.t5mul || 1,
     scale = shared.G.hpMul * mul, // later waves have tougher gummies, so these hit harder too
     pick = () => live[Math.floor(Math.random() * live.length)],
-    boom = (x, y, r, c) => {
+    boom = (x: number, y: number, r: number, c: Ctx) => {
       shared.G.fx.push({ k: "flash", x, y, r, c, life: 0.35, max: 0.35 });
       shared.G.fx.push({ k: "ring", x, y, r: r * 1.4, c: "255,215,64", life: 0.5, max: 0.5 });
     },
-    splash = (x, y, r, dmg) => {
+    splash = (x: number, y: number, r: number, dmg: number) => {
       for (const o of live) if (!o.dead && Math.hypot(o.x - x, o.y - y) <= r + ET[o.type].r) hit(o, dmg);
     };
   if (s.t5 === "meteor") {
@@ -124,7 +124,7 @@ export function t5Tick(t, s, dt) {
     snd(200, 0.6, "sawtooth", 0.1, 4);
   }
 }
-export function hailstorm(t, s, dt) {
+export function hailstorm(t: Tower, s, dt: number) {
   if (t.hail > 0) t.hail -= dt;
   if (t.hail > 0 || !shared.G.en.some((e) => !e.dead)) return;
   t.hail = s.hailEvery;
@@ -140,15 +140,15 @@ export function hailstorm(t, s, dt) {
   shared.G.shake = 0.4;
   snd(1600, 0.5, "sawtooth", 0.06, 0.3);
 }
-export function ignite(e, dps, time = 2) {
+export function ignite(e: Enemy, dps: number, time = 2) {
   if (!dps || e.dead) return;
   if (!(e.burnT > 0)) e.burnD = 0;
   e.burnT = Math.max(time, e.burnT || 0);
   e.burnD = Math.max(dps, e.burnD);
 }
-export const puddle = (x, y, dps, life) => shared.G.lava.push({ x, y, dps, life, r: 38 });
+export const puddle = (x: number, y: number, dps: number, life: number) => shared.G.lava.push({ x, y, dps, life, r: 38 });
 // Fiery Forge: no normal attack, it spits lava onto the track nearby.
-export function fieryForge(t, s, dt) {
+export function fieryForge(t: Tower, s, dt: number) {
   t.spit = (t.spit || 0) - dt;
   if (t.spit > 0 || !shared.G.running) return;
   const spots = [];
@@ -166,14 +166,14 @@ export function fieryForge(t, s, dt) {
   shared.G.fx.push({ k: "zap", c: "#ff6a1f", x1: t.x, y1: t.y - 10, x2: x, y2: y, life: 0.2, max: 0.2 });
   snd(90, 0.15, "sawtooth", 0.03, 1.8);
 }
-export function poison(e, dps, weak, time = 4) {
+export function poison(e: Enemy, dps: number, weak: number, time = 4) {
   if (!dps || e.dead) return;
   if (!(e.toxT > 0)) e.toxD = e.weak = 0;
   e.toxT = Math.max(time, e.toxT || 0);
   e.toxD = Math.max(dps, e.toxD);
   e.weak = Math.max(weak, e.weak);
 }
-export function waste(x, y, dps, weak) {
+export function waste(x: number, y: number, dps: number, weak: number) {
   // one puddle per spot, so they don't pile up
   const old = shared.G.waste.find((w) => Math.hypot(w.x - x, w.y - y) < 30);
   if (old) {

@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   $,
   AIM_NAMES,
@@ -54,7 +54,7 @@ for (const b of shopBtns) {
   c.scale(2, 2);
   drawTower(c, b.dataset.t, 0, -0.6, 26, 24, true);
 }
-export function pick(k) {
+export function pick(k: string) {
   if (!shared.G || shared.G.over) return;
   shared.G.place = shared.G.place === k ? null : k;
   shared.G.sel = null;
@@ -185,8 +185,8 @@ export function ui() {
     '<p class="hint only-mouse">Double-tap the gadget for the full menu.</p>' +
     '<div class="row only-touch" style="margin-top:8px"><button id="more">Full menu</button><button id="closep">Close</button></div>';
 }
-export const partners = (t) =>
+export const partners = (t: Tower) =>
   isBigPepper(t) ? ["pepper"] : isBigToaster(t) ? ["toaster"] : isBigFreezer(t) ? ["freezer"] : isBigMicro(t) ? ["micro"] : isCastle(t) ? [] : KEYS.filter((k) => mixOf(t.type, k));
-export const needsPath = (t) => !t.path;
-export const pips = (t) =>
+export const needsPath = (t: Tower) => !t.path;
+export const pips = (t: Tower) =>
   "●".repeat(Math.min(t.lvl, maxLvl(t))) + "○".repeat(Math.max(0, maxLvl(t) - t.lvl));

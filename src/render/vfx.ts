@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   ET,
   H,
@@ -38,8 +37,8 @@ let V = [], // particles
   hurt = 0,
   whiteOut = 0,
   vdt = 0;
-const rand = (a, b) => a + Math.random() * (b - a);
-function puff(kind, x, y, color, size, speed, life, gravity = 0, lift = 0) {
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+function puff(kind: string, x: number, y: number, color: string, size: number, speed: number, life: number, gravity = 0, lift = 0) {
   if (V.length > 700 * SPARKS) return;
   const a = Math.random() * 6.283,
     v = speed * rand(0.35, 1);
@@ -57,7 +56,7 @@ function puff(kind, x, y, color, size, speed, life, gravity = 0, lift = 0) {
     rot: a,
   });
 }
-function burst(n, ...args) {
+function burst(n: number, ...args) {
   for (let i = 0; i < Math.round(n * SPARKS); i++) puff(...args);
 }
 export function vfxUpdate() {
@@ -147,7 +146,7 @@ export function vfxUpdate() {
       burst(4, "spark", f.x2, f.y2, f.c || "#fff2a8", 1.6, 170, 0.28);
   }
   if (vdt > 0) {
-    const often = (perSecond) => Math.random() < perSecond * vdt * SPARKS;
+    const often = (perSecond: number) => Math.random() < perSecond * vdt * SPARKS;
     for (const e of shared.G.en) {
       const r = ET[e.type].r;
       if (e.burnT > 0 && often(14))
@@ -275,14 +274,14 @@ export function vfxFloor() {
 // darken the room, then let every glowing thing light it back up
 export function vfxLight() {
   const room = MAPS[shared.mapKey].room || ROOM[shared.mapKey] || ROOM.other,
-    shade = room.map((v) => Math.round(255 - (255 - v) * DARKNESS));
+    shade = room.map((v: number) => Math.round(255 - (255 - v) * DARKNESS));
   lc.globalCompositeOperation = "source-over";
   lc.globalAlpha = 1;
   lc.fillStyle = "rgb(" + shade.join(",") + ")";
   lc.fillRect(0, 0, lamp.width, lamp.height);
   lc.globalCompositeOperation = "lighter";
   const lights = [];
-  const add = (x, y, r, color, power, bloom = 0.22) =>
+  const add = (x: number, y: number, r: number, color: string, power, bloom = 0.22) =>
     lights.push([x, y, r, color, power, bloom]);
   add(W * 0.36, H * 0.22, 430, "#ffe6b8", 0.5, 0);
   add(922, 110, 120, "#ffd98a", 0.8, 0.12);

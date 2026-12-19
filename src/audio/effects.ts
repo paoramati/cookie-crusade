@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   AC,
   shared,
@@ -29,7 +28,7 @@ function noise(d = 0.4, v = 0.1, cut = 1500) {
     src.stop(t + d + 0.02);
   } catch (e) {}
 }
-export const later = (ms, fn) => setTimeout(fn, ms);
+export const later = (ms: number, fn) => setTimeout(fn, ms);
 // a monster roar. big = 2 makes it HUGE
 export function roar(big = 1) {
   snd(120 * big ** 0.3, 1.1, "sawtooth", 0.12 * big, 0.35);
@@ -38,7 +37,7 @@ export function roar(big = 1) {
   if (big > 1) later(350, () => (snd(60, 1.2, "sawtooth", 0.2, 0.5), noise(1, 0.15, 400)));
 }
 // a sound for each tier 5 power
-export function epic(kind) {
+export function epic(kind: string) {
   if (kind === "meteor") {
     noise(0.7, 0.12, 400);
     snd(900, 0.5, "sawtooth", 0.06, 0.1);

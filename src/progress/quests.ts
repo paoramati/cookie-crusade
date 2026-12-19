@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   MIN_PAY,
   NET,
@@ -35,7 +34,7 @@ export const QUESTS = {
   place_micro: { text: "Place {n} Microwaves", goal: 3, pay: 60 },
 };
 const QUESTS_PER_DAY = 3; // TWEAK ME: how many quests each day
-export const questText = (id) => QUESTS[id].text.replace("{n}", QUESTS[id].goal);
+export const questText = (id: string) => QUESTS[id].text.replace("{n}", QUESTS[id].goal);
 // today's quests. A new day brings new quests (the same ones for everybody on that day).
 export function dailyQuests() {
   const d = new Date(),
@@ -54,7 +53,7 @@ export function dailyQuests() {
   }
   return ST.daily;
 }
-export function questTick(id, n = 1) {
+export function questTick(id: string, n = 1) {
   if (shared.modeKey === "sandbox" || NET.role === "guest") return;
   const dq = dailyQuests();
   if (!dq.ids.includes(id) || dq.done[id]) return;
@@ -67,14 +66,14 @@ export function questTick(id, n = 1) {
   snd(880, 0.3, "triangle", 0.07, 1.5);
 }
 // for quests like "reach wave 15": the best number so far, not a running count
-export function questMax(id, v) {
+export function questMax(id: string, v: number) {
   if (shared.modeKey === "sandbox" || NET.role === "guest") return;
   const dq = dailyQuests(),
     n = v - (dq.prog[id] || 0);
   if (n > 0) questTick(id, n);
 }
 // pay for a win and say how much. Returns the coins won (0 in Sandbox).
-export function payWin(kind) {
+export function payWin(kind: number) {
   const pay = modePay();
   if (!pay || shared.G.pc && NET.role === "guest") return 0;
   const id = shared.modeKey + "|" + shared.mapKey + "|" + kind,
@@ -86,4 +85,4 @@ export function payWin(kind) {
   if (shared.G.pc && NET.role === "host") netSend({ t: "pay", id, amount }); // player 2 gets paid too
   return amount;
 }
-export const bankNote = (n, times) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");
+export const bankNote = (n: string, times) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");

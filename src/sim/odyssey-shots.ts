@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Thing, Tower } from "../types";
 import {
   ET,
   ODY_UP,
@@ -23,7 +23,7 @@ import {
 
 // every other recipe's own shot: a glowing orb that explodes, with one effect for each of its two elements (twice as strong if both are the same)
 export const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a", plasma: "#d14dff", coin: "#ffcf1f", poison: "#7ddc1f" };
-export function odyShoot(t, dt) {
+export function odyShoot(t: Tower, dt: number) {
   t.cd -= dt;
   if (t.cd > 0) return;
   shared.AIM = t.target || "first";
@@ -36,9 +36,9 @@ export function odyShoot(t, dt) {
   t.cd = t.path === "speed" ? (upS >= 1 ? 0.195 : 0.3) : 0.55;
   t.flash = 0.2;
   const els = odyKey(t.parts[0], t.parts[1]).split(" "),
-    n = (el) => els.filter((x) => x === el).length,
+    n = (el: string) => els.filter((x) => x === el).length,
     dmg = s.dmg * 3.5 * (upP >= 1 ? 1.6 : 1) * (upP >= 4 ? 2 : 1);
-  const land = (p) => {
+  const land = (p: Thing) => {
     if (p.roll) shared.G.fx.push({ k: "txt", x: p.tx, y: p.ty - 30, s: (p.roll >= 2.4 ? "💰 " : "🎲 ") + "x" + p.roll.toFixed(1), life: 0.7, max: 0.7 });
     const near = shared.G.en.filter((o) => !o.dead && Math.hypot(o.x - p.tx, o.y - p.ty) <= p.splash + ET[o.type].r);
     if (n("fire")) {
@@ -65,7 +65,7 @@ export function odyShoot(t, dt) {
         });
     }
     if (n("plasma")) {
-      const melt = (o) => {
+      const melt = (o: Thing) => {
         ignite(o, dmg * 0.3 * n("plasma"), 3);
         o.meltT = 3;
       };
@@ -125,12 +125,12 @@ export function odyShoot(t, dt) {
   snd(260, 0.1, "triangle", 0.05, 1.8);
 }
 // the two halves of an Odyssey are hidden gadgets that stand in the same spot
-export function subsOf(t) {
+export function subsOf(t: Tower) {
   if (!t.sub)
-    t.sub = t.parts.map((p, i) => ({ id: t.id + 0.31 * (i + 1), type: p, lvl: 3, ang: 0, cd: 0, flash: 0, spent: 0, fused: true, x: t.x, y: t.y, owner: t.owner || 0 }));
+    t.sub = t.parts.map((p, i: number) => ({ id: t.id + 0.31 * (i + 1), type: p, lvl: 3, ang: 0, cd: 0, flash: 0, spent: 0, fused: true, x: t.x, y: t.y, owner: t.owner || 0 }));
   const L = t.lvl,
     speed = t.path === "speed";
-  t.sub.forEach((v, i) => {
+  t.sub.forEach((v: Tower, i: number) => {
     v.x = t.x;
     v.y = t.y;
     v.lvl = 3;
@@ -143,7 +143,7 @@ export function subsOf(t) {
   return t.sub;
 }
 // the numbers shown for an Odyssey: the best of both halves
-export function odysseyStats(t) {
+export function odysseyStats(t: Tower) {
   const [a, b] = subsOf(t).map(st),
     out = { ...a };
   for (const [k, v] of Object.entries(b)) {

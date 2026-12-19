@@ -1,9 +1,9 @@
-// @ts-nocheck
+import type { Records } from "../types";
 // TWEAK ME: maps. path = the corners the gummies walk through, as [across, down].
 // Every path should end at [905, 110], where the cookie jar is.
 // Progress that unlocks new maps. It is remembered on this computer.
 const STAT_KEY = "cookie-stats";
-export const ST = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {}, bank: 0, done: {}, skills: {} };
+export const ST: Records = { kills: 0, bossKills: 0, odysseys: 0, played: {}, announced: {}, bank: 0, done: {}, skills: {} };
 try {
   Object.assign(ST, JSON.parse(localStorage.getItem(STAT_KEY) || "{}"));
 } catch (e) {}
@@ -13,8 +13,8 @@ let LB = {};
 try {
   LB = JSON.parse(localStorage.getItem(LB_KEY) || "{}") || {};
 } catch (e) {}
-export const lbGet = (mode, map) => LB[mode + "|" + map] || 0;
-export function lbSave(mode, map, wave) {
+export const lbGet = (mode: string, map: number) => LB[mode + "|" + map] || 0;
+export function lbSave(mode: string, map: number, wave: number) {
   if (mode === "sandbox" || wave <= lbGet(mode, map)) return false;
   LB[mode + "|" + map] = wave;
   try {

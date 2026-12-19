@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx } from "../types";
 import {
   DECOR,
   DECOR_FLAT,
@@ -49,17 +49,17 @@ export const DECOR_SIZE = { wormhole: 30, ringedPlanet: 24, cloud: 16, palm: 22,
 // the little decorations: 0 = none, 1 = all of them, 2 = double
 export const SMALL_DECOR = 0;
 // ---------- realistic giants: better shapes, then light and shadow are added to every giant
-const lin = (c, x1, y1, x2, y2, ...stops) => {
+const lin = (c: Ctx, x1: number, y1: number, x2: number, y2: number, ...stops) => {
   const g = c.createLinearGradient(x1, y1, x2, y2);
   stops.forEach(([at, col]) => g.addColorStop(at, col));
   return g;
 };
-const rad = (c, x1, y1, r1, x2, y2, r2, ...stops) => {
+const rad = (c: Ctx, x1: number, y1: number, r1: number, x2: number, y2: number, r2: number, ...stops) => {
   const g = c.createRadialGradient(x1, y1, r1, x2, y2, r2);
   stops.forEach(([at, col]) => g.addColorStop(at, col));
   return g;
 };
-DECOR.rock = (c, r) => {
+DECOR.rock = (c: Ctx, r: () => void) => {
   const pts = Array.from({ length: 9 }, (_, i) => {
     const a = i * 0.698 + r() * 0.3,
       d = 9 + r() * 4;
@@ -88,7 +88,7 @@ DECOR.rock = (c, r) => {
   for (let i = 0; i < 14; i++)
     dC(c, (r() - 0.5) * 17, (r() - 0.5) * 14, 0.45, "rgba(255,255,255,.28)");
 };
-DECOR.fork = (c) => {
+DECOR.fork = (c: Ctx) => {
   const steel = lin(
     c,
     -10,
@@ -205,7 +205,7 @@ DECOR.pine = (c) => {
       dL(c, "rgba(0,0,0,.2)", 0.5, [k * w, y0 - 1], [k * w * 0.3, y0 - 9]);
   }
 };
-DECOR.tombstone = (c, r) => {
+DECOR.tombstone = (c: Ctx, r: () => void) => {
   c.beginPath();
   c.moveTo(-8, 10);
   c.lineTo(-8, -4);
@@ -303,7 +303,7 @@ DECOR.plate = (c) => {
       "#7a9bc8",
     );
 };
-DECOR.pepperoni = (c, r) => {
+DECOR.pepperoni = (c: Ctx, r: () => void) => {
   dC(
     c,
     0,
@@ -350,7 +350,7 @@ function grainPattern(c) {
   }
   return c.createPattern(grain, "repeat");
 }
-export function putGiant(c, name, x, y, size, rad, rnd) {
+export function putGiant(c: Ctx, name: string, x: number, y: number, size: number, rad: number, rnd: () => void) {
   const flat = DECOR_FLAT.has(name),
     extent =
       Math.ceil(Math.max((DECOR_SIZE[name] || 12) * 1.7 * size, rad * 1.4)) +
@@ -398,7 +398,7 @@ export function putGiant(c, name, x, y, size, rad, rnd) {
   c.restore();
 }
 // darker edges, so things look round and solid
-const rad_ = (c, R) =>
+const rad_ = (c: Ctx, R: number) =>
   rad(
     c,
     0,
@@ -412,5 +412,5 @@ const rad_ = (c, R) =>
   );
 shared.OBST = [];
  // the big things on this map: {x, y, r}
-export const obstacleCount = (key) =>
-  (MAP_BIG[key] || []).reduce((n, [, count]) => n + count, 0);
+export const obstacleCount = (key: string) =>
+  (MAP_BIG[key] || []).reduce((n: number, [, count]) => n + count, 0);

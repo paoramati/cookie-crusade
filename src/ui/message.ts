@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   $,
   NET,
@@ -6,7 +6,7 @@ import {
   shared,
 } from "../game";
 
-export function show(t, p, b) {
+export function show(t: Tower, p, b) {
   if (NET.role === "host" && NET.ready) netSend({ t: "show", a: [t, p, b], over: !!shared.G.over });
   $("msg").classList.remove("main", "home");
   $("cont").hidden = true;

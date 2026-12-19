@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   $,
   NET,
@@ -65,7 +64,7 @@ const MODIFIERS = [
   { r: 3, name: "Caffeine Overdose", desc: "CURSED: shoot 4 times as fast, BUT gummies walk 40% faster", add: { speed: 3, faster: 0.4 } },
   { r: 3, name: "Nuclear Popcorn", desc: "WEIRD: nearly every second gummy you pop EXPLODES", add: { boom: 7 } },
 ];
-const modSum = (k) => (shared.G && shared.G.mods ? shared.G.mods.reduce((n, i) => n + (MODIFIERS[i]?.add[k] || 0), 0) : 0);
+const modSum = (k: string) => (shared.G && shared.G.mods ? shared.G.mods.reduce((n, i) => n + (MODIFIERS[i]?.add[k] || 0), 0) : 0);
 export function modRecalc() {
   shared.G.mb = {
     dmg: (1 + modSum("dmg")) * badCut("dmg"),
@@ -84,7 +83,7 @@ export function modRecalc() {
   };
   applyUps(shared.G.mb);
 }
-export function modRoll(force) {
+export function modRoll(force: number) {
   const L = upLvl("luck"),
     R = perk("rarefinds") ? 1 : 0,
     odds = [RARITIES[0].chance - 3 * L - 12 * R, RARITIES[1].chance, RARITIES[2].chance + 2 * L + 6 * R, RARITIES[3].chance + L + 6 * R];
@@ -96,7 +95,7 @@ export function modRoll(force) {
   return { i: pool[Math.floor(Math.random() * pool.length)], sold: false };
 }
 const modScale = () => Math.max(1, shared.G.modDue / MOD_EVERY);
-const modPrice = (i) => Math.round(RARITIES[MODIFIERS[i].r].price * modScale());
+const modPrice = (i: number) => Math.round(RARITIES[MODIFIERS[i].r].price * modScale());
 const rerollPrice = () => Math.round(rerollPrice0() * (perk("cheapreroll") ? 0.5 : 1));
 const rerollPrice0 = () => (perk("freereroll") ? (shared.G.modShop.rerolls ? Math.round(MOD_REROLL * modScale() * Math.pow(2, shared.G.modShop.rerolls - 1)) : 0) : Math.round(MOD_REROLL * modScale() * Math.pow(2, shared.G.modShop.rerolls)));
 export const modDlg = document.createElement("dialog");
@@ -108,7 +107,7 @@ function drawModShop() {
   const btn = "border:3px solid #2b211b;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;color:#2b211b;background:#ffd740;cursor:pointer";
   const picked = shared.G.modShop.cards.some((c) => c.sold); // you only get ONE each time
   const cards = shared.G.modShop.cards
-    .map((c, n) => {
+    .map((c, n: number) => {
       const m = MODIFIERS[c.i],
         R = RARITIES[m.r],
         can = !picked && shared.G.coins >= modPrice(c.i);

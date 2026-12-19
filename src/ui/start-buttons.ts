@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   $,
   NET,
@@ -28,7 +28,7 @@ $("cont").addEventListener("click", () => {
     shared.G.pc = sv.pc;
     shared.G.turn = sv.turn || 0;
   }
-  shared.G.nid = 1000 + Math.max(0, ...sv.tw.map((t) => t.id || 0));
+  shared.G.nid = 1000 + Math.max(0, ...sv.tw.map((t: Tower) => t.id || 0));
   $("msg").hidden = true;
   shared.G.paused = false;
   shared.lastKey = "";

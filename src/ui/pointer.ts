@@ -1,11 +1,10 @@
-// @ts-nocheck
 import {
   H,
   W,
   cv,
 } from "../game";
 
-export function toL(e) {
+export function toL(e: PointerEvent) {
   const r = cv.getBoundingClientRect();
   return {
     x: ((e.clientX - r.left) / r.width) * W,
@@ -16,7 +15,7 @@ export function toL(e) {
 // press, slide and let go on the board. The ghost floats above the fingertip
 // so you can see where it will land. Mouse play is unchanged.
 export const LIFT = 60; // css pixels the ghost floats above a fingertip
-export function aimAt(e, lift) {
+export function aimAt(e: PointerEvent, lift: number) {
   const r = cv.getBoundingClientRect(),
     k = W / r.width,
     x = (e.clientX - r.left) * k,

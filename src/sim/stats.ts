@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Thing, Tower } from "../types";
 import {
   BAKE_UP,
   CUSTOM_UP,
@@ -37,7 +37,7 @@ export const thirdBlender = (a, b) =>
   shared.G.tw
     .filter((o) => o !== a && o !== b && o.type === "blender" && !o.fused)
     .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
-export const canFuse = (a, b) =>
+export const canFuse = (a: Tower, b: Tower) =>
   a !== b &&
   !a.fused &&
   !b.fused &&
@@ -47,9 +47,9 @@ export const canFuse = (a, b) =>
   (isBigFreezer(a) && isBigFreezer(b)) ||
   (isBigMicro(a) && isBigMicro(b)) ||
     (!isCastle(a) && !isCastle(b) && !!mixOf(a.type, b.type)));
-export const canFuseAny = (a, b) => canFuse(a, b) || canOdyssey(a, b);
-export const fusePrice = (a, b) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
-export function st(t) {
+export const canFuseAny = (a: number, b) => canFuse(a, b) || canOdyssey(a, b);
+export const fusePrice = (a: number, b: Thing) => (canFuse(a, b) ? fuseCost(a, b.type) : odysseyPrice(a));
+export function st(t: Tower) {
   if (t.type === "odyssey" && t.parts) return odysseyStats(t);
   if (BAKE_UP[t.type]) t.path = "bake"; // (older saves had Power or Speed here)
   const b = TT[t.type],

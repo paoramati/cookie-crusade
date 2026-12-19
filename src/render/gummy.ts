@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy } from "../types";
 import {
   ET,
   cx,
@@ -8,7 +8,7 @@ import {
   shared,
 } from "../game";
 
-export function drawGummy(e) {
+export function drawGummy(e: Enemy) {
   const T = ET[e.type],
     r = T.r,
     b = Math.sin(shared.G.t * 9 + e.id) * 0.09;
@@ -88,7 +88,7 @@ export function drawGummy(e) {
   cx.beginPath();
   cx.arc(ex, r * 0.22, r * 0.2, 0.2, Math.PI - 0.2);
   cx.stroke();
-  const dot = (color, x, y, size) => {
+  const dot = (color: string, x: number, y: number, size: number) => {
     cx.fillStyle = color;
     cx.beginPath();
     cx.arc(x, y, size, 0, 7);
@@ -119,7 +119,7 @@ export function drawGummy(e) {
       (c, i) => dot(c, (i - 2) * r * 0.36, r * 0.65 - (i % 2) * 2, 2.8),
     );
   // monster gummy decorations
-  const spikes = (color, count, long, turn = 0) => {
+  const spikes = (color: string, count: number, long: number, turn = 0) => {
     cx.fillStyle = color;
     for (let i = 0; i < count; i++) {
       const a = turn + (i * 6.283) / count;

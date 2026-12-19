@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { Gummy } from "../types";
 // TWEAK ME: gummy stats. hp = toughness, spd = speed, bounty = coins when popped, leak = cookies lost if it escapes.
-export const ET = {
+export const ET: Record<string, Gummy> = {
   red: { hp: 1, spd: 62, r: 11, col: "#e2453c", bounty: 1, leak: 1 },
   // TWEAK ME: the Test Gummy. It is only in Sandbox. A million health, very slow, and it never eats cookies.
   dummy: { hp: 1000000, spd: 12, r: 18, col: "#9aa0a6", bounty: 0, leak: 0 },

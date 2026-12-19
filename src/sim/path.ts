@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   segs,
   shared,
@@ -16,7 +15,7 @@ export function buildPath() {
   }
 }
 buildPath();
-export function posAt(d) {
+export function posAt(d: number) {
   for (const g of segs) {
     if (d <= g.s + g.l) {
       const t = Math.max(0, (d - g.s) / g.l);
@@ -26,7 +25,7 @@ export function posAt(d) {
   const g = segs[segs.length - 1];
   return [g.x2, g.y2];
 }
-export function distToPath(x, y) {
+export function distToPath(x: number, y: number) {
   let m = 1e9;
   for (const g of segs) {
     const dx = g.x2 - g.x1,

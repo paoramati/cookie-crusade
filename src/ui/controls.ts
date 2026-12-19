@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   $,
   ET,
@@ -43,7 +42,7 @@ $("go").addEventListener("click", () => {
   startWave();
 });
 // Sandbox only: choose which wave comes next. Any gummies on the board are cleared away.
-function setNextWave(n) {
+function setNextWave(n: number) {
   if (shared.modeKey !== "sandbox" || shared.G.over || shared.G.paused || !Number.isFinite(n)) return;
   shared.G.wave = Math.max(1, Math.min(999, Math.round(n))) - 1;
   shared.G.running = false;
@@ -66,7 +65,7 @@ for (const k of Object.keys(ET)) {
   o.textContent = (ET[k].boss ? "👑 " : "") + (NAMES[k] || ET[k].boss || k);
   $("spawnsel").append(o);
 }
-function spawnGummy(n) {
+function spawnGummy(n: number) {
   if (shared.modeKey !== "sandbox" || shared.G.over || shared.G.paused) return;
   const type = $("spawnsel").value;
   for (let i = 0; i < n; i++) shared.G.en.push(mk(type, i * 14));

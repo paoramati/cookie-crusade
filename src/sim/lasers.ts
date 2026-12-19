@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy, Tower } from "../types";
 import {
   ET,
   H,
@@ -17,7 +17,7 @@ import {
   wet,
 } from "../game";
 
-export function nuke(t, s, dt) {
+export function nuke(t: Tower, s, dt: number) {
   if (t.nuke > 0) t.nuke -= dt;
   if (t.nuke > 0 || !shared.G.en.some((e) => !e.dead)) return;
   t.nuke = s.nukeEvery;
@@ -41,7 +41,7 @@ export function nuke(t, s, dt) {
   snd(60, 1, "sawtooth", 0.14, 0.3);
 }
 // A laser line that can bounce off the walls. Gives back its straight pieces.
-export function laserPath(x, y, ang, bounces, length) {
+export function laserPath(x: number, y: number, ang: number, bounces: number, length) {
   const lines = [];
   let dx = Math.cos(ang),
     dy = Math.sin(ang);
@@ -61,7 +61,7 @@ export function laserPath(x, y, ang, bounces, length) {
   return lines;
 }
 // Every gummy touching those lines, up to a limit.
-export function onLines(lines, limit, wide) {
+export function onLines(lines, limit: number, wide: number) {
   const found = new Set();
   for (const [x1, y1, x2, y2] of lines) {
     const l = Math.hypot(x2 - x1, y2 - y1) || 1,
@@ -78,7 +78,7 @@ export function onLines(lines, limit, wide) {
 }
 // TWEAK ME: the Laser Pointer was too strong, so every laser hit does 30% less. 1 means no nerf.
 const LASER_NERF = 0.7;
-function laserHit(e, s, dmg) {
+function laserHit(e: Enemy, s, dmg: number) {
   dmg *= LASER_NERF;
   let soaked = false;
   if (s.wet) {
@@ -118,7 +118,7 @@ function laserHit(e, s, dmg) {
   ignite(e, s.burn);
   hit(e, dmg);
 }
-export function laserPointer(t, s) {
+export function laserPointer(t: Tower, s) {
   // Demolition demise: lava over the whole track
   if (s.demise && !(t.demise > shared.G.t) && shared.G.en.some((e) => !e.dead)) {
     t.demise = shared.G.t + 4;
@@ -143,9 +143,9 @@ export function laserPointer(t, s) {
   t.lock = list[0].id;
   t.ang = Math.atan2(list[0].y - t.y, list[0].x - t.x);
   const boost = Math.min(s.heat, 1 + t.hot * 1.5),
-    ray = (x1, y1, x2, y2, width, color) =>
+    ray = (x1: number, y1: number, x2: number, y2: number, width, color: string) =>
       shared.G.fx.push({ k: "ray", x1, y1, x2, y2, width, color, life: s.rate + 0.02, max: s.rate + 0.02 });
-  const shoot = (lines, limit, width, color) => {
+  const shoot = (lines, limit: number, width, color: string) => {
     for (const l of lines) ray(...l, width, color);
     return onLines(lines, limit, width);
   };

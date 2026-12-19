@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx } from "../types";
 import {
   cx,
   posAt,
@@ -6,7 +6,7 @@ import {
 } from "../game";
 
 // draws one little tractor facing right
-function tractorShape(c) {
+function tractorShape(c: Ctx) {
   c.fillStyle = "rgba(0,0,0,.25)";
   c.beginPath();
   c.ellipse(0, 12, 22, 5, 0, 0, 7);

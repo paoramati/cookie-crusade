@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   ET,
   chill,
@@ -10,7 +9,7 @@ import {
   wet,
 } from "../game";
 
-export function puddleTick(dt) {
+export function puddleTick(dt: number) {
   for (const p of shared.G.pud) {
     if (p.trap) {
       p.life -= dt;

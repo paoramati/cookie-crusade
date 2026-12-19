@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   MAPS,
   ST,
@@ -13,7 +12,7 @@ const MODE_PAY = { annihilation: 4, impossible: 6, easy: 0.5, normal: 1, hard: 2
 export const modePay = () => MODE_PAY[shared.modeKey] * (ST.asc && shared.modeKey === "one" ? 0.4 : 1);
 export const REPEAT_PAY = 0.5; // each time you repeat the same win, the prize is multiplied by this
 export const MIN_PAY = 0.1; // ...but it never drops below this share of the prize
-export function mapPay(key) {
+export function mapPay(key: string) {
   const m = MAPS[key],
     level = m.level || "";
   let x = (m.hp || 1) * Math.max(1, m.speed || 1) / Math.sqrt(m.coins || 1);

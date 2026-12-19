@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy, Tower } from "../types";
 import {
   ET,
   H,
@@ -17,7 +17,7 @@ import {
 // Nuclear warfare: a nuke hits the whole track.
 // ---- Antarctica ----
 // One Antarctica: its snowman, its hailstones, its avalanche and its iceberg.
-export function antarctica(t, s, dt) {
+export function antarctica(t: Tower, s, dt: number) {
   const live = shared.G.en.some((e) => !e.dead);
   if (s.snowman) {
     const m = (t.sm = t.sm || { cd: 0, flash: 0 });
@@ -108,12 +108,12 @@ export function antarctica(t, s, dt) {
   }
 }
 // God of Thunder: a bolt from the sky onto one gummy, with a little splash
-function skyBolt(e, dmg, splash) {
+function skyBolt(e: Enemy, dmg: number, splash: number) {
   shared.G.fx.push({ k: "zap", c: "#fff7a8", x1: e.x + (Math.random() - 0.5) * 40, y1: -10, x2: e.x, y2: e.y, life: 0.22, max: 0.22 });
   shared.G.fx.push({ k: "ring", x: e.x, y: e.y, r: splash, c: "255,240,120", life: 0.3, max: 0.3 });
   for (const o of shared.G.en) if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= splash + ET[o.type].r) hit(o, o === e ? dmg : dmg * 0.5);
 }
-export function godThunder(t, s, dt) {
+export function godThunder(t: Tower, s, dt: number) {
   if (s.stormUp && t.sw == null) t.sw = shared.G.wave;
   if (t.cd > 0) return;
   const list = shared.G.en
@@ -166,7 +166,7 @@ export function tornado(s) {
   snd(110, 0.8, "sawtooth", 0.1, 3);
 }
 // Everything Antarctica drops from the sky, and the snow it leaves behind.
-export function antarcticaTick(dt) {
+export function antarcticaTick(dt: number) {
   for (const t of shared.G.tw) if (t.hailT > 0) t.hailT -= dt;
   for (const h of shared.G.hail) {
     h.t += dt;

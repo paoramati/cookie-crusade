@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx } from "../types";
 import {
   TT,
   rr,
@@ -6,19 +6,19 @@ import {
 } from "../game";
 
 // Each mixed gadget has its very own look.
-export function drawMix(c, type, ang, x, y, hot) {
-  const box = (color, a, b, w, h, r) => {
+export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number, hot) {
+  const box = (color: string, a: number, b, w: number, h: number, r: number) => {
     c.fillStyle = color;
     rr(c, a, b, w, h, r);
     c.fill();
   };
-  const dot = (color, a, b, r) => {
+  const dot = (color: string, a: number, b: number, r: number) => {
     c.fillStyle = color;
     c.beginPath();
     c.arc(a, b, r, 0, 7);
     c.fill();
   };
-  const spike = (color, ...p) => {
+  const spike = (color: string, ...p) => {
     c.fillStyle = color;
     c.beginPath();
     c.moveTo(p[0], p[1]);
@@ -129,7 +129,7 @@ export function drawMix(c, type, ang, x, y, hot) {
   } else if (TT[type].base === "fork") {
     // all magnet fusions: a big horseshoe, plus their own extra bits
     const color = TT[type].orb;
-    const fork = (a, b, turn, long = 18) => {
+    const fork = (a: number, b: number, turn: number, long = 18) => {
       c.save();
       c.translate(a, b);
       c.rotate(turn);
@@ -138,7 +138,7 @@ export function drawMix(c, type, ang, x, y, hot) {
       for (const y of [-5, -1, 3]) box("#d3d8df", long, y, 8, 2, 1);
       c.restore();
     };
-    const horseshoe = (size) => {
+    const horseshoe = (size: number) => {
       c.save();
       c.rotate(ang);
       c.strokeStyle = color;

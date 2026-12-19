@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Ctx, Tower } from "../types";
 import {
   TT,
   cx,
@@ -9,8 +9,8 @@ import {
 
 // TWEAK ME: upgrade colours. First upgrade, second, third.
 export const PLATE = ["#cd7f32", "#cfd8e3", "#ffc928", "#7df0ff", "#ff5fd0"];
-export const auraColor = (t) => (THEME[t.path] ? THEME[t.path].color : TT[t.type].orb || "#ffd740");
-export function star(x, y, points, outer, inner, turn) {
+export const auraColor = (t: Tower) => (THEME[t.path] ? THEME[t.path].color : TT[t.type].orb || "#ffd740");
+export function star(x: number, y: number, points: number, outer: number, inner: number, turn: number) {
   cx.beginPath();
   for (let i = 0; i < points * 2; i++) {
     const a = turn + (i * Math.PI) / points,
@@ -21,7 +21,7 @@ export function star(x, y, points, outer, inner, turn) {
 }
 // ---------- gadget details: every tier of every gadget bolts on something new (looks only)
 // How fancy a gadget looks, from 0 (new) to 4 (top tier).
-export const tierOf = (t) => Math.min(4, t.parts ? t.lvl + 1 : t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
+export const tierOf = (t: Tower) => Math.min(4, t.parts ? t.lvl + 1 : t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
 // the colour of the extra lights on each kind of gadget
 export const TRIM = {
   pepper: "#ff5b3d",
@@ -34,7 +34,7 @@ export const TRIM = {
   lasertower: "#ff2b4e",
   sink: "#4db8ff",
 };
-export function circle(x, y, r, fill, stroke, width = 1) {
+export function circle(x: number, y: number, r: number, fill: string, stroke: string, width = 1) {
   cx.beginPath();
   cx.arc(x, y, r, 0, 7);
   if (fill) {
@@ -47,7 +47,7 @@ export function circle(x, y, r, fill, stroke, width = 1) {
     cx.stroke();
   }
 }
-export function line(x1, y1, x2, y2, color, width) {
+export function line(x1: number, y1: number, x2: number, y2: number, color: string, width) {
   cx.strokeStyle = color;
   cx.lineWidth = width;
   cx.beginPath();
@@ -55,7 +55,7 @@ export function line(x1, y1, x2, y2, color, width) {
   cx.lineTo(x2, y2);
   cx.stroke();
 }
-export function shape(fill, ...points) {
+export function shape(fill: string, ...points) {
   cx.beginPath();
   for (const [x, y] of points) cx.lineTo(x, y);
   cx.closePath();
@@ -65,7 +65,7 @@ export function shape(fill, ...points) {
   cx.lineWidth = 0.8;
   cx.stroke();
 }
-export function box(fill, x, y, w, h, r = 2) {
+export function box(fill: string, x: number, y: number, w: number, h: number, r = 2) {
   rr(cx, x, y, w, h, r);
   cx.fillStyle = fill;
   cx.fill();
@@ -108,7 +108,7 @@ export const THEME = {
     deep: 0.82,
   },
 };
-function flame(x, y, wide, tall, phase) {
+function flame(x: number, y: number, wide: number, tall: number, phase: number) {
   const flick = Math.sin(shared.G.t * 13 + phase) * 4;
   for (const [color, k] of [
     ["#d4200a", 1],
@@ -128,11 +128,11 @@ function flame(x, y, wide, tall, phase) {
     cx.fill();
   }
 }
-export function coinDisc(x, y, r) {
+export function coinDisc(x: Ctx, y: number, r: number) {
   circle(x, y, r, "#ffc800", "#8a5c00", 1.2);
   circle(x, y, r * 0.6, null, "#fff3a8", 1);
 }
-function cookieDisc(x, y, r) {
+function cookieDisc(x: Ctx, y: number, r: number) {
   circle(x, y, r, "#c98a44", "#5a3417", 1.2);
   for (const [a, b] of [
     [-0.4, -0.3],
@@ -171,7 +171,7 @@ export const BEHIND = {
         shape("#7a140e", [s * 28, -33], [s * 31, -44], [s * 24, -34]);
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -20, 52, "#ff5a1f", 0.7);
       for (let i = -3; i <= 3; i++)
         flame(
@@ -182,7 +182,7 @@ export const BEHIND = {
           t.id + i * 2,
         );
     },
-    (t) => {
+    (t: Tower) => {
       const flap = Math.sin(shared.G.t * 4 + t.id) * 6;
       for (const s of [-1, 1])
         shape(
@@ -209,7 +209,7 @@ export const BEHIND = {
       for (const s of [-1, 1])
         shape("#d8fbff", [s * 14, 6], [s * 34, 3], [s * 20, 11]);
     },
-    (t) => {
+    (t: Tower) => {
       for (const s of [-1, 1]) {
         const long = 14 + Math.sin(shared.G.t * 30 + t.id + s) * 4;
         glow(s * 25, 18, 14, "#1fd8ff", 0.9);
@@ -224,7 +224,7 @@ export const BEHIND = {
         box("#1677d9", s * 25 - 6, -4, 12, 5, 1);
       }
     },
-    (t) => {
+    (t: Tower) => {
       const flap = Math.sin(shared.G.t * 9 + t.id) * 4;
       for (const s of [-1, 1])
         for (let i = 0; i < 3; i++)
@@ -235,7 +235,7 @@ export const BEHIND = {
             [s * (42 - i * 6), -14 + i * 11],
           );
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -4, 60, "#1fd8ff", 0.55);
       for (let i = 0; i < 2; i++) {
         const tilt = i ? -0.5 : 0.5,
@@ -263,7 +263,7 @@ export const BEHIND = {
       for (const s of [-1, 1])
         for (let i = 0; i < 6; i++) coinDisc(s * 37, 12 - i * 4, 6);
     },
-    (t) => {
+    (t: Tower) => {
       for (let i = 0; i < 10; i++) {
         const a = Math.PI + (i * Math.PI) / 9;
         line(
@@ -276,7 +276,7 @@ export const BEHIND = {
         );
       }
     },
-    (t) => {
+    (t: Tower) => {
       glow(0, -20, 58, "#ffd000", 0.75);
       for (let i = 0; i < 7; i++) {
         const k = (shared.G.t * 0.6 + i / 7) % 1;
@@ -297,7 +297,7 @@ export const BEHIND = {
       }
     },
     () => cookieDisc(0, -30, 22),
-    (t) => {
+    (t: Tower) => {
       glow(0, -20, 55, "#ff6fb5", 0.6);
       for (let i = 0; i < 5; i++) {
         const a = shared.G.t * 1.3 + (i * 6.283) / 5 + t.id;

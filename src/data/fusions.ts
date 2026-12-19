@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   SPEED_UP,
   ST,
@@ -18,7 +17,7 @@ TT.immobilizer = {
   up: ["Wider cage", "Longer lock", "Deep lock"],
 };
 // the materials still needed to place a gadget (nothing once you have paid them)
-export const matsFor = (type) => (ST.unlocked && ST.unlocked[type] ? null : TT[type].mats);
+export const matsFor = (type: string) => (ST.unlocked && ST.unlocked[type] ? null : TT[type].mats);
 SPEED_UP.immobilizer = ["Quick clamp", "Quicker clamp", "Rapid cage"];
 // TWEAK ME: mixed gadgets, made by fusing two different ones. They are not sold in the shop.
 Object.assign(TT, {

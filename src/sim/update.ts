@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Thing } from "../types";
 import {
   ET,
   FIRST_BOSS_LEAK,
@@ -81,7 +81,7 @@ import {
 
 // Sandbox never runs out. One Cookie can never get a second cookie.
 // coins for everybody (co-op players both get paid when a gummy pops)
-export const payAll = (n) => {
+export const payAll = (n: number) => {
   if (shared.G.pc) {
     shared.G.pc[0] += n;
     shared.G.pc[1] += n;
@@ -99,13 +99,13 @@ export function modeRules() {
   }
   if (shared.modeKey === "one") shared.G.lives = Math.min(1, shared.G.lives);
 }
-export function update(dt) {
+export function update(dt: number) {
   modeRules();
   shared.G.t += dt;
   skillTick(dt);
   if (shared.G.sched && shared.G.sched.length) {
-    const due = shared.G.sched.filter((j) => shared.G.t >= j.at);
-    shared.G.sched = shared.G.sched.filter((j) => shared.G.t < j.at);
+    const due = shared.G.sched.filter((j: Thing) => shared.G.t >= j.at);
+    shared.G.sched = shared.G.sched.filter((j: Thing) => shared.G.t < j.at);
     for (const j of due) j.fn();
   }
   // free Pepper Shakers run out of time
@@ -574,7 +574,7 @@ export function update(dt) {
     // Plasma Orbs and the giant Star Furnace star
     if (s.orbs && shared.G.running && shared.G.en.length) {
       t.orbT = t.orbT || [];
-      s.orbs.forEach((spec, i) => {
+      s.orbs.forEach((spec, i: number) => {
         t.orbT[i] = (t.orbT[i] === undefined ? spec.every * 0.3 : t.orbT[i]) - dt;
         if (t.orbT[i] <= 0) {
           t.orbT[i] = spec.every;
@@ -992,7 +992,7 @@ export function update(dt) {
           k: "toast",
           kind: s.oven ? "fire" : t.type,
           onLand: s.soak
-            ? (p) => {
+            ? (p: Thing) => {
                 addPuddle(p.tx, p.ty, s);
                 if (s.vent) addVent(p.tx, p.ty, s.vent);
                 for (const e of shared.G.en) {

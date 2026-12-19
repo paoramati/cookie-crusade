@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy, Tower } from "../types";
 import {
   BAKERY_FUSIONS,
   ET,
@@ -61,9 +61,9 @@ const BUDDIES = [
   { pair: ["micro", "lasertower"], name: "Power Surge", icon: "⚡", note: "Both shoot 15% faster", up: { micro: (s) => (s.rate *= 0.85), lasertower: (s) => (s.rate *= 0.85) } },
 ];
 // base gadgets only (not fusions): the ones that can be buddies and squads
-export const comboOk = (t) => !t.parts && !TT[t.type].mix && t.lvl >= 1 && t.x !== undefined;
+export const comboOk = (t: Tower) => !t.parts && !TT[t.type].mix && t.lvl >= 1 && t.x !== undefined;
 // who is buddies with who right now (looked at again a couple of times a second)
-export function combosOf(t) {
+export function combosOf(t: Tower) {
   if (!shared.G || !comboOk(t)) return { buddies: [], squad: 0 };
   if (!shared.G.cmb || shared.G.cmbAt < shared.G.t - 0.4 || shared.G.cmbN !== shared.G.tw.length) {
     shared.G.cmb = new Map();
@@ -88,7 +88,7 @@ export function combosOf(t) {
   return c;
 }
 // the combos shown in the gadget popup: the ones that are on, and ideas for the ones that could be
-export function comboNote(t) {
+export function comboNote(t: Tower) {
   if (t.parts || TT[t.type].mix) return "";
   const c = combosOf(t),
     on = c.buddies.map(({ b, other }) => `<p class="upn">${b.icon} <b>${b.name}</b> with ${TT[other.type].name}<br><small>${b.note}</small></p>`);
@@ -97,7 +97,7 @@ export function comboNote(t) {
   const ideas = BUDDIES.filter((b) => b.pair.includes(t.type)).map((b) => TT[b.pair.find((k) => k !== t.type)].name + " (" + b.name + ")");
   return t.lvl < 1 ? "" : `<p class="hint">🤝 Combo ideas: put it within a few steps of ${ideas.join(", ")}, or 3 ${TT[t.type].name}s together.</p>`;
 }
-export function applyCombos(t, s) {
+export function applyCombos(t: Tower, s) {
   const c = combosOf(t);
   for (const { b } of c.buddies) if (b.up[t.type]) b.up[t.type](s);
   if (c.squad && s.rate) s.rate *= Math.max(0.7, 1 - 0.08 * (c.squad - 1)); // 3 = 16% faster, 5 = 30% faster
@@ -106,42 +106,42 @@ export function applyCombos(t, s) {
 const REACTIONS = [
   // TWEAK ME: ELEMENT COMBOS! Wet (Hose), Electric (Microwave zaps), Windy (Blender spin), Burning, Cold. Two at once = boom. splash = how far it reaches, pct = how much health it takes.
   // TRIPLE combos (three things at once) come first, so they win!
-  { name: "THUNDERSTORM!", big: true, color: "#fff27a", has: (e) => e.wetT > 0 && e.shockT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 200; s.pct = 0.15; } },
-  { name: "INFERNO!", big: true, color: "#ff3b1f", has: (e) => e.burnT > 0 && e.windT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 170; s.pct = 0.12; s.spread = 1; s.poisonAll = 1; } },
+  { name: "THUNDERSTORM!", big: true, color: "#fff27a", has: (e: Enemy) => e.wetT > 0 && e.shockT > 0 && e.windT > 0, fx: (e: Enemy, s) => { e.wetT = 0; s.splash = 200; s.pct = 0.15; } },
+  { name: "INFERNO!", big: true, color: "#ff3b1f", has: (e: Enemy) => e.burnT > 0 && e.windT > 0 && e.toxT > 0, fx: (e: Enemy, s) => { s.splash = 170; s.pct = 0.12; s.spread = 1; s.poisonAll = 1; } },
   // plasma, coin and poison combos
-  { name: "GLASS!", color: "#e6b3ff", has: (e) => e.meltT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.06; s.stunAll = 1.5; } },
-  { name: "SHORT CIRCUIT!", color: "#d98cff", has: (e) => e.meltT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 130; s.pct = 0.09; } },
-  { name: "SLIME SLIDE!", color: "#b95cff", has: (e) => e.meltT > 0 && e.wetT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 120; s.pushAll = 1; } },
-  { name: "GOO TORNADO!", color: "#c22bff", has: (e) => e.meltT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 150; s.pct = 0.06; s.setback = 70; s.pushAll = 1; } },
-  { name: "MUTATION!", color: "#a6ff4d", has: (e) => e.meltT > 0 && e.sickT > 0, fx: (e, s) => { s.splash = 120; s.pct = 0.09; s.poisonAll = 1; } },
-  { name: "LIQUID GOLD!", color: "#ffb8f0", has: (e) => e.goldT > 0 && e.meltT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.07; s.pay = 12; } },
-  { name: "DIRTY MONEY!", color: "#c9d42a", has: (e) => e.goldT > 0 && e.sickT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.05; s.pay = 10; s.poisonAll = 1; } },
-  { name: "MONEY LAUNDERING!", color: "#8fe8ff", has: (e) => e.goldT > 0 && e.wetT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 70; s.pct = 0.03; s.pay = 20; } },
-  { name: "CHA-CHING!", color: "#ffe14a", has: (e) => e.goldT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.pay = 10; } },
-  { name: "MOLTEN GOLD!", color: "#ff9d1f", has: (e) => e.goldT > 0 && e.burnT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.08; s.pay = 8; } },
-  { name: "COLD CASH!", color: "#cdeeff", has: (e) => e.goldT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 60; s.pct = 0.04; s.pay = 10; s.stunAll = 1; } },
-  { name: "SUPER SNEEZE!", color: "#d6ff3d", has: (e) => e.sickT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 140; s.pct = 0.07; s.poisonAll = 1; } },
-  { name: "SNOT BOMB!", color: "#7ddc1f", has: (e) => e.sickT > 0 && e.wetT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 160; s.pct = 0.06; s.poisonAll = 1; } },
-  { name: "AIRBORNE!", color: "#b9f27a", has: (e) => e.sickT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 200; s.pct = 0.03; s.poisonAll = 1; } },
-  { name: "FEVER!", color: "#ff7a4d", has: (e) => e.sickT > 0 && e.burnT > 0, fx: (e, s) => { s.splash = 70; s.pct = 0.1; } },
-  { name: "MAN FLU!", color: "#9fe8c4", has: (e) => e.sickT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.04; s.stunAll = 2; } },
-  { name: "BIG ZAP!", color: "#ffe94d", has: (e) => e.wetT > 0 && e.shockT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 130; s.pct = 0.09; } },
-  { name: "FIRESTORM!", color: "#ff6a1f", has: (e) => e.burnT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.06; s.spread = 1; } },
-  { name: "TIDAL WAVE!", color: "#3fa7ff", has: (e) => e.wetT > 0 && e.windT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 90; s.pushAll = 1; } },
-  { name: "SUPERCONDUCTOR!", color: "#b8f2ff", has: (e) => e.slowT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 110; s.pct = 0.04; s.stunAll = 1.2; } },
-  { name: "BLIZZARD!", color: "#dff6ff", has: (e) => e.slowT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 140; s.pct = 0.03; s.chillAll = 1; } },
-  { name: "STINK CLOUD!", color: "#9be22d", has: (e) => e.toxT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 130; s.pct = 0.04; s.poisonAll = 1; } },
-  { name: "PLASMA!", color: "#ff7ad9", has: (e) => e.burnT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 60; s.pct = 0.12; } },
-  { name: "TOXIC SHOCK!", color: "#c6ff4d", has: (e) => e.toxT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 80; s.pct = 0.05; s.pay = 6; } },
-  { name: "ACID RAIN!", color: "#7fe03a", has: (e) => e.wetT > 0 && e.toxT > 0, fx: (e, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.05; s.poisonAll = 1; } },
-  { name: "SLEEPING GAS!", color: "#b69cff", has: (e) => e.toxT > 0 && e.stunT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.04; s.stunAll = 1.5; } },
-  { name: "DIZZY SPIN!", color: "#ffd23f", has: (e) => e.stunT > 0 && e.windT > 0, fx: (e, s) => { s.splash = 90; s.pct = 0.03; s.setback = 110; s.pushAll = 1; } },
-  { name: "STEAM!", color: "#e8f8ff", has: (e) => e.burnT > 0 && e.slowT > 0, fx: (e, s) => { s.splash = 55; s.pct = 0.05; } },
-  { name: "TOXIC BLAZE!", color: "#8dff2f", has: (e) => e.burnT > 0 && e.toxT > 0, fx: (e, s) => { s.splash = 70; s.pct = 0.07; } },
-  { name: "FLASH FRY!", color: "#ffb02e", has: (e) => e.burnT > 0 && e.stunT > 0, fx: (e, s) => { s.pay = 4; s.pct = 0.06; } },
-  { name: "CRYO ROT!", color: "#7df9ff", has: (e) => e.toxT > 0 && e.slowT > 0, fx: (e, s) => { s.setback = 60; s.pct = 0.04; } },
-  { name: "OVERLOAD!", color: "#ffffff", has: (e) => e.stunT > 0 && e.shockT > 0, fx: (e, s) => { s.splash = 100; s.pct = 0.1; s.stunAll = 1; } },
-  { name: "ICE CRACK!", color: "#aee7ff", has: (e) => e.slowT > 0 && e.stunT > 0, fx: (e, s) => { s.pct = 0.06; } },
+  { name: "GLASS!", color: "#e6b3ff", has: (e: Enemy) => e.meltT > 0 && e.slowT > 0, fx: (e: Enemy, s) => { s.splash = 90; s.pct = 0.06; s.stunAll = 1.5; } },
+  { name: "SHORT CIRCUIT!", color: "#d98cff", has: (e: Enemy) => e.meltT > 0 && e.shockT > 0, fx: (e: Enemy, s) => { s.splash = 130; s.pct = 0.09; } },
+  { name: "SLIME SLIDE!", color: "#b95cff", has: (e: Enemy) => e.meltT > 0 && e.wetT > 0, fx: (e: Enemy, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 120; s.pushAll = 1; } },
+  { name: "GOO TORNADO!", color: "#c22bff", has: (e: Enemy) => e.meltT > 0 && e.windT > 0, fx: (e: Enemy, s) => { s.splash = 150; s.pct = 0.06; s.setback = 70; s.pushAll = 1; } },
+  { name: "MUTATION!", color: "#a6ff4d", has: (e: Enemy) => e.meltT > 0 && e.sickT > 0, fx: (e: Enemy, s) => { s.splash = 120; s.pct = 0.09; s.poisonAll = 1; } },
+  { name: "LIQUID GOLD!", color: "#ffb8f0", has: (e: Enemy) => e.goldT > 0 && e.meltT > 0, fx: (e: Enemy, s) => { s.splash = 90; s.pct = 0.07; s.pay = 12; } },
+  { name: "DIRTY MONEY!", color: "#c9d42a", has: (e: Enemy) => e.goldT > 0 && e.sickT > 0, fx: (e: Enemy, s) => { s.splash = 90; s.pct = 0.05; s.pay = 10; s.poisonAll = 1; } },
+  { name: "MONEY LAUNDERING!", color: "#8fe8ff", has: (e: Enemy) => e.goldT > 0 && e.wetT > 0, fx: (e: Enemy, s) => { e.wetT = 0; s.splash = 70; s.pct = 0.03; s.pay = 20; } },
+  { name: "CHA-CHING!", color: "#ffe14a", has: (e: Enemy) => e.goldT > 0 && e.shockT > 0, fx: (e: Enemy, s) => { s.splash = 110; s.pct = 0.06; s.pay = 10; } },
+  { name: "MOLTEN GOLD!", color: "#ff9d1f", has: (e: Enemy) => e.goldT > 0 && e.burnT > 0, fx: (e: Enemy, s) => { s.splash = 90; s.pct = 0.08; s.pay = 8; } },
+  { name: "COLD CASH!", color: "#cdeeff", has: (e: Enemy) => e.goldT > 0 && e.slowT > 0, fx: (e: Enemy, s) => { s.splash = 60; s.pct = 0.04; s.pay = 10; s.stunAll = 1; } },
+  { name: "SUPER SNEEZE!", color: "#d6ff3d", has: (e: Enemy) => e.sickT > 0 && e.shockT > 0, fx: (e: Enemy, s) => { s.splash = 140; s.pct = 0.07; s.poisonAll = 1; } },
+  { name: "SNOT BOMB!", color: "#7ddc1f", has: (e: Enemy) => e.sickT > 0 && e.wetT > 0, fx: (e: Enemy, s) => { e.wetT = 0; s.splash = 160; s.pct = 0.06; s.poisonAll = 1; } },
+  { name: "AIRBORNE!", color: "#b9f27a", has: (e: Enemy) => e.sickT > 0 && e.windT > 0, fx: (e: Enemy, s) => { s.splash = 200; s.pct = 0.03; s.poisonAll = 1; } },
+  { name: "FEVER!", color: "#ff7a4d", has: (e: Enemy) => e.sickT > 0 && e.burnT > 0, fx: (e: Enemy, s) => { s.splash = 70; s.pct = 0.1; } },
+  { name: "MAN FLU!", color: "#9fe8c4", has: (e: Enemy) => e.sickT > 0 && e.slowT > 0, fx: (e: Enemy, s) => { s.splash = 90; s.pct = 0.04; s.stunAll = 2; } },
+  { name: "BIG ZAP!", color: "#ffe94d", has: (e: Enemy) => e.wetT > 0 && e.shockT > 0, fx: (e: Enemy, s) => { e.wetT = 0; s.splash = 130; s.pct = 0.09; } },
+  { name: "FIRESTORM!", color: "#ff6a1f", has: (e: Enemy) => e.burnT > 0 && e.windT > 0, fx: (e: Enemy, s) => { s.splash = 110; s.pct = 0.06; s.spread = 1; } },
+  { name: "TIDAL WAVE!", color: "#3fa7ff", has: (e: Enemy) => e.wetT > 0 && e.windT > 0, fx: (e: Enemy, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.04; s.setback = 90; s.pushAll = 1; } },
+  { name: "SUPERCONDUCTOR!", color: "#b8f2ff", has: (e: Enemy) => e.slowT > 0 && e.shockT > 0, fx: (e: Enemy, s) => { s.splash = 110; s.pct = 0.04; s.stunAll = 1.2; } },
+  { name: "BLIZZARD!", color: "#dff6ff", has: (e: Enemy) => e.slowT > 0 && e.windT > 0, fx: (e: Enemy, s) => { s.splash = 140; s.pct = 0.03; s.chillAll = 1; } },
+  { name: "STINK CLOUD!", color: "#9be22d", has: (e: Enemy) => e.toxT > 0 && e.windT > 0, fx: (e: Enemy, s) => { s.splash = 130; s.pct = 0.04; s.poisonAll = 1; } },
+  { name: "PLASMA!", color: "#ff7ad9", has: (e: Enemy) => e.burnT > 0 && e.shockT > 0, fx: (e: Enemy, s) => { s.splash = 60; s.pct = 0.12; } },
+  { name: "TOXIC SHOCK!", color: "#c6ff4d", has: (e: Enemy) => e.toxT > 0 && e.shockT > 0, fx: (e: Enemy, s) => { s.splash = 80; s.pct = 0.05; s.pay = 6; } },
+  { name: "ACID RAIN!", color: "#7fe03a", has: (e: Enemy) => e.wetT > 0 && e.toxT > 0, fx: (e: Enemy, s) => { e.wetT = 0; s.splash = 120; s.pct = 0.05; s.poisonAll = 1; } },
+  { name: "SLEEPING GAS!", color: "#b69cff", has: (e: Enemy) => e.toxT > 0 && e.stunT > 0, fx: (e: Enemy, s) => { s.splash = 90; s.pct = 0.04; s.stunAll = 1.5; } },
+  { name: "DIZZY SPIN!", color: "#ffd23f", has: (e: Enemy) => e.stunT > 0 && e.windT > 0, fx: (e: Enemy, s) => { s.splash = 90; s.pct = 0.03; s.setback = 110; s.pushAll = 1; } },
+  { name: "STEAM!", color: "#e8f8ff", has: (e: Enemy) => e.burnT > 0 && e.slowT > 0, fx: (e: Enemy, s) => { s.splash = 55; s.pct = 0.05; } },
+  { name: "TOXIC BLAZE!", color: "#8dff2f", has: (e: Enemy) => e.burnT > 0 && e.toxT > 0, fx: (e: Enemy, s) => { s.splash = 70; s.pct = 0.07; } },
+  { name: "FLASH FRY!", color: "#ffb02e", has: (e: Enemy) => e.burnT > 0 && e.stunT > 0, fx: (e: Enemy, s) => { s.pay = 4; s.pct = 0.06; } },
+  { name: "CRYO ROT!", color: "#7df9ff", has: (e: Enemy) => e.toxT > 0 && e.slowT > 0, fx: (e: Enemy, s) => { s.setback = 60; s.pct = 0.04; } },
+  { name: "OVERLOAD!", color: "#ffffff", has: (e: Enemy) => e.stunT > 0 && e.shockT > 0, fx: (e: Enemy, s) => { s.splash = 100; s.pct = 0.1; s.stunAll = 1; } },
+  { name: "ICE CRACK!", color: "#aee7ff", has: (e: Enemy) => e.slowT > 0 && e.stunT > 0, fx: (e: Enemy, s) => { s.pct = 0.06; } },
 ];
 const COMBO_COINS = 2;
 export const COMBO_HELP = {
@@ -181,7 +181,7 @@ export const COMBO_HELP = {
   "OVERLOAD!": "🥶+⚡ Frozen + Electric",
   "ICE CRACK!": "🧊+🥶 Cold + Frozen",
 };
-export function reactions(e) {
+export function reactions(e: Enemy) {
   if (e.dead || e.reactCd > shared.G.t) return;
   const r = REACTIONS.find((x) => x.has(e));
   if (!r) return;
@@ -222,9 +222,9 @@ export function reactions(e) {
   }
   hit(e, dmg);
 }
-export const t5Key = (t) => t.type + " " + t.path;
+export const t5Key = (t: Tower) => t.type + " " + t.path;
 // which synergies are switched on for this gadget right now
-export function synergiesOf(t) {
+export function synergiesOf(t: Tower) {
   if (!shared.G || t.lvl < 5 || t.x === undefined || !tier5Of(t)) return [];
   const k = t5Key(t),
     out = [];
@@ -236,14 +236,14 @@ export function synergiesOf(t) {
   }
   return out;
 }
-export const synNote = (key) => {
+export const synNote = (key: string) => {
   const syn = SYNERGIES.find((x) => x.pair.includes(key));
   if (!syn) return "";
   const [type, path] = syn.pair.find((k) => k !== key).split(" ");
   return " ⭐ Put it within " + SYN_RANGE + "px of " + TIER5[type][path].name + " to make " + syn.name + "!";
 };
-export const tier5Of = (t) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
-export const maxLvl = (t) =>
+export const tier5Of = (t: Tower) => (isSuper() && t.path && TIER5[t.type] ? TIER5[t.type][t.path] : null);
+export const maxLvl = (t: Tower) =>
   tier5Of(t) ? 5 :
   odyUp(t) ? 4 :
   t.type === "bakery" || BAKERY_FUSIONS.includes(t.type) || t.type === "annihilator" || t.type === "wheatfarm" || t.type === "antarctica" || t.type === "godthunder" ||
@@ -251,12 +251,12 @@ export const maxLvl = (t) =>
     ? 4
     : MAXL;
 // Only one of each super upgrade at a time.
-const castleTaken0 = (t) =>
+const castleTaken0 = (t: Tower) =>
   !!ULTIMATE[t.type] &&
   t.lvl === 3 &&
   shared.G.tw.some(
     (o) => o !== t && o.type === t.type && o.lvl > 3 && o.path === t.path,
   );
-export const castleTaken = (t) =>
+export const castleTaken = (t: Tower) =>
   castleTaken0(t) ||
   (!!tier5Of(t) && t.lvl === 4 && shared.G.tw.some((o) => o !== t && o.type === t.type && o.lvl > 4 && o.path === t.path));

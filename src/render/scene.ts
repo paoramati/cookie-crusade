@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   COARSE,
   CORN_LIFE,
@@ -60,14 +59,14 @@ import {
 // which bosses are in a wave (remembered, so it is only worked out once)
 let warnWave = 0,
   warnNames = "";
-function bossesIn(n) {
+function bossesIn(n: number) {
   if (n !== warnWave) {
     warnWave = n;
     warnNames = [...new Set(makeWave(n).map((q) => ET[q.type].boss).filter(Boolean))].join(" + ");
   }
   return warnNames;
 }
-function words(text, y, size, color) {
+function words(text: string, y: number, size: string, color: string) {
   cx.font = size + 'px "Lilita One", sans-serif';
   cx.textAlign = "center";
   cx.lineWidth = 5;
@@ -167,7 +166,7 @@ export function render() {
     }
     cx.globalAlpha = 1;
   }
-  const ring = (x, y, r, f, s) => {
+  const ring = (x: number, y: number, r: number, f: string, s: string) => {
     cx.beginPath();
     cx.arc(x, y, r, 0, 7);
     cx.fillStyle = f;

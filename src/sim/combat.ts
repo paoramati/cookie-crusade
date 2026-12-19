@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Enemy, Tower } from "../types";
 import {
   ET,
   FIRST_BOSS_BABIES,
@@ -24,8 +24,8 @@ import {
 
 // ---------- combat
 // A deep fried gummy loses its special powers (armor, healing, splitting, no-slow).
-export const power = (e, name) => !e.fried && ET[e.type][name];
-export function hit(e, dmg) {
+export const power = (e: Enemy, name: string) => !e.fried && ET[e.type][name];
+export function hit(e: Enemy, dmg: number) {
   if (e.dead || e.shieldT > 0) return; // nothing gets through a bubble shield
   if (power(e, "armor") && !e.stripped && !perk("pierce")) dmg = Math.max(dmg * 0.34, dmg - 1);
   if (perk("slayer") && ET[e.type].boss) dmg *= 1.5;
@@ -77,7 +77,7 @@ export function hit(e, dmg) {
   }
   if (e.hp <= 0) kill(e);
 }
-export function chill(e, slow) {
+export function chill(e: Enemy, slow) {
   if (power(e, "noslow")) return;
   e.slowT = 1.6;
   e.slowF = slow;
@@ -85,7 +85,7 @@ export function chill(e, slow) {
 }
 // TWEAK ME: gummies soaked by a Hose Tower freeze solid when ice hits them.
 const WET_FREEZE = 1.2; // seconds frozen solid (bosses only get a third of that)
-export function iceBlock(e) {
+export function iceBlock(e: Enemy) {
   if (!(e.wetT > 0) || e.freezeCd > 0 || power(e, "noslow")) return;
   e.wetT = 0;
   e.freezeCd = shared.G.noFreezeCd ? 0.6 : 4; // can only be frozen solid every 4 seconds (Frozen Tsunami: almost no wait)
@@ -98,12 +98,12 @@ export function iceBlock(e) {
 // Peppercorn Apocalypse: a gummy popped by a peppercorn leaves a free Pepper Shaker behind for a while
 export const CORN_LIFE = 35; // TWEAK ME: seconds a free Pepper Shaker lasts
 const CORN_MAX = 12; // TWEAK ME: most free shakers at once (so the game does not slow down)
-function cornShaker(e) {
+function cornShaker(e: Enemy) {
   if (shared.G.tw.filter((o) => o.temp > 0).length >= CORN_MAX) return;
   shared.G.tw.push({ id: shared.G.nid++, type: "pepper", x: e.x, y: e.y, lvl: 0, cd: 0, ang: 0, flash: 0, spent: 0, owner: shared.G.turn || 0, temp: CORN_LIFE });
   shared.G.fx.push({ k: "txt", x: e.x, y: e.y - 26, s: "🌶️", life: 0.8, max: 0.8 });
 }
-export function kill(e) {
+export function kill(e: Enemy) {
   if (e.dead) return;
   e.dead = true;
   if (e.sack) thiefPopped(e);
@@ -254,7 +254,7 @@ export function kill(e) {
   } else popSnd();
 }
 // Plasma Accelerator: a solid beam, then a plasma explosion, then reload.
-export function plasmaBeam(t, s, dt) {
+export function plasmaBeam(t: Tower, s, dt: number) {
   if (t.reload > 0) {
     t.reload -= dt;
     return;

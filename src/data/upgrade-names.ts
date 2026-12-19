@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { Tower } from "../types";
 import {
   PATHS,
   TIER5,
@@ -43,7 +43,7 @@ export const SPEED_UP = {
 };
 // the Bakery fusions have ONE path of their own, "bake" (see BAKE_UP)
 export const BAKERY_FUSIONS = ["factory", "coincannon", "donut", "icecream", "goldzap", "cakemixer", "sugarlaser", "syrupfountain"];
-export const pathsOf = (type) =>
+export const pathsOf = (type: string) =>
   type === "bakery"
     ? PATHS
     : type === "megablender"
@@ -70,7 +70,7 @@ export const pathsOf = (type) =>
           up: SPEED_UP[type],
         },
       };
-export const upNames = (t, path = t.path) => {
+export const upNames = (t: Tower, path = t.path) => {
   const names = odyUp(t) ? odyUp(t)[path].map((u) => u.name) : pathsOf(t.type)[path].up,
     top = isSuper() && TIER5[t.type] && TIER5[t.type][path];
   return top ? [...names, top.name] : names;
