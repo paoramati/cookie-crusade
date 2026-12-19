@@ -1,3 +1,4 @@
+import type { MapDef, TapEvent } from "../types";
 import {
   $,
   MAPS,
@@ -43,7 +44,7 @@ export function pickMenu() {
 }
 // The map slider: one page for each difficulty.
 const MAP_PAGES = [["Easy", "😊 Easy"], ["Normal", "🍪 Normal"], ["Hard", "🔥 Hard"], ["Insane", "💀 Insane"], ["Special", "✨ Special"]];
-const mapDiff = (m) => (m.level || "Normal").split(":")[0];
+const mapDiff = (m: MapDef) => (m.level || "Normal").split(":")[0];
 const pageOfMap = (key: string) => Math.max(0, MAP_PAGES.findIndex(([d]) => d === mapDiff(MAPS[key])));
 let mapPage = 0;
 function drawMapButtons() {
@@ -59,7 +60,7 @@ function drawMapButtons() {
   const count = Object.values(MAPS).filter((m) => mapDiff(m) === MAP_PAGES[mapPage][0]).length;
   pager.innerHTML = '<button type="button" data-pg="-1" aria-label="Previous page">◀</button><b>' + MAP_PAGES[mapPage][1] + " · " + count + ' maps</b><button type="button" data-pg="1" aria-label="Next page">▶</button><div class="dots">' + MAP_PAGES.map((p, i) => '<button type="button" class="dot" data-dot="' + i + '" aria-label="' + p[1] + '"' + (i === mapPage ? ' aria-current="true"' : "") + "></button>").join("") + "</div>";
   pager.addEventListener("click", (e) => {
-    const t = e.target.closest("button");
+    const t = (e as TapEvent).target.closest("button");
     if (!t) return;
     if (t.dataset.pg) go(Number(t.dataset.pg));
     else if (t.dataset.dot) {
@@ -67,7 +68,7 @@ function drawMapButtons() {
       drawMapButtons();
     }
   });
-  let sx = null;
+  let sx: number | null = null;
   box.ontouchstart = (e) => (sx = e.touches[0].clientX);
   box.ontouchend = (e) => {
     if (sx === null) return;
@@ -86,7 +87,7 @@ function drawMapButtons() {
     b.setAttribute("aria-pressed", String(key === chosen));
     b.innerHTML = `<canvas width="320" height="200"></canvas><b>${m.name}${fresh ? " 🆕" : ""}</b><small>${open ? m.level + (obstacleCount(key) ? " · " + obstacleCount(key) + " giant things" : "") : "🔒 " + m.unlock.text}</small>`;
     loadMap(key);
-    const preview = b.querySelector("canvas").getContext("2d");
+    const preview = b.querySelector("canvas").getContext("2d")!;
     preview.drawImage(bg, 0, 0, 320, 200);
     if (!open) {
       preview.fillStyle = "rgba(15,10,30,.72)";

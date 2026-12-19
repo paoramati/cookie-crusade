@@ -18,7 +18,7 @@ function snowflake(x: number, y: number, r: number, color = "#ffffff") {
     line(x + Math.cos(a) * r, y + Math.sin(a) * r, x - Math.cos(a) * r, y - Math.sin(a) * r, color, 1.6);
   }
 }
-const ICE_BEHIND = {
+const ICE_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: a frost fortress of crystal spires
   power: [
     () => {
@@ -80,14 +80,14 @@ function toastSlice(x: number, y: number, w: number, h: number, crust = "#a8662a
   circle(x + w * 0.55, y - h, w * 0.55, crust);
   box(crumb, x - w * 0.72, y - h * 0.8, w * 1.44, h * 1.6, w * 0.3);
 }
-function coil(x: number, y: number, h: number, hot) {
+function coil(x: number, y: number, h: number, hot: boolean) {
   cx.beginPath();
   for (let i = 0; i <= 6; i++) cx.lineTo(x + (i % 2 ? 5 : -5), y - (h * i) / 6);
   cx.strokeStyle = hot ? "#ff5a1f" : "#ff9a3d";
   cx.lineWidth = 2.5;
   cx.stroke();
 }
-const TOAST_BEHIND = {
+const TOAST_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: a red-hot toast furnace
   power: [
     () => {
@@ -155,7 +155,7 @@ const TOAST_BEHIND = {
     },
   ],
 };
-export const OWN_BEHIND = { freezer: ICE_BEHIND, toaster: TOAST_BEHIND };
+export const OWN_BEHIND: Record<string, Record<string, ((...args: any[]) => void)[]>> = { freezer: ICE_BEHIND, toaster: TOAST_BEHIND };
 // MICROWAVE: its own upgrade looks (radar dishes and spinning plates)
 function dish(x: number, y: number, r: number, color: string) {
   cx.beginPath();
@@ -178,7 +178,7 @@ function waveArcs(x: number, y: number, n: number, color: string, spread: number
   }
   cx.globalAlpha = 1;
 }
-const MICRO_BEHIND = {
+const MICRO_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: radar dishes blasting waves
   power: [
     () => {
@@ -257,7 +257,7 @@ function bladeFan(x: Ctx, y: number, r: number, spin: number, color: string) {
 }
 const FRUIT = ["#ff3b5c", "#ffe14d", "#4d6bff", "#7be04a"];
 const fruit = (x: Ctx, y: number, r: number, i: number) => circle(x, y, r, FRUIT[i % 4], "rgba(35,22,25,.7)", 0.8);
-const BLEND_BEHIND = {
+const BLEND_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: giant spinning blades
   power: [
     () => {
@@ -366,7 +366,7 @@ function flyFork(x: number, y: number, len: number, rot: number, color = "#dfe4e
   line(-3, -len * 0.1, 3, -len * 0.1, color, 2);
   cx.restore();
 }
-const FORK_BEHIND = {
+const FORK_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: a metal maelstrom of flying forks
   power: [
     () => {
@@ -446,7 +446,7 @@ function mirror(x: number, y: number, w: number, rot: number) {
   box("#d8fbff", -w, -2.5, w * 2, 5, 1.5);
   cx.restore();
 }
-const LASER_BEHIND = {
+const LASER_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: red crystals and heavy cannons
   power: [
     () => {
@@ -544,7 +544,7 @@ function duck(x: Ctx, y: number, r: number) {
   circle(x - r * 0.6, y - r * 1.05, r * 0.14, "#1c0a02");
 }
 const bubble = (x: Ctx, y: number, r: number) => circle(x, y, r, "rgba(200,235,255,.45)", "#ffffff", 1.2);
-const SINK_BEHIND = {
+const SINK_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: tidal waves
   power: [
     () => {
@@ -638,7 +638,7 @@ function tower(x: number, y: number, w: number, h: number) {
   for (let i = 0; i < 3; i++) box("#8a8f98", x - w + i * (w * 0.75), y - h - 5, w * 0.55, 5, 1);
   box("#2f2d33", x - 2, y - h * 0.6, 4, 7, 1.5);
 }
-const PEPPER_BEHIND = {
+const PEPPER_BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: a pepper castle
   power: [
     () => {

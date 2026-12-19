@@ -58,15 +58,15 @@ export function orbTick(dt: number) {
   }
   shared.G.orbs = shared.G.orbs.filter((o) => o.life > 0 && (o.coil || o.d < shared.PLEN));
 }
-export function plantCoil(target, spec) {
+export function plantCoil(target: Tower, spec: any) {
   if (shared.G.orbs.filter((o) => o.coil).length >= 8) return;
   shared.G.orbs.push({ coil: true, x: target.x, y: target.y, d: 0, r: spec.r, n: spec.n, every: spec.every, cd: 0, dmg: spec.dmg, life: spec.life, acc: 0 });
 }
-export function launchHole(spec) {
+export function launchHole(spec: any) {
   const front = shared.G.en.filter((e) => !e.dead).sort((a, b) => b.d - a.d)[0];
   if (front && shared.G.orbs.length < 14) shared.G.orbs.push({ hole: true, d: front.d, x: front.x, y: front.y, r: spec.r, dps: spec.dps, life: spec.life, acc: 0 });
 }
-export function launchOrb(t: Tower, spec) {
+export function launchOrb(t: Tower, spec: any) {
   const d = pathD(t.x, t.y),
     [x, y] = posAt(d);
   if (shared.G.orbs.length < 14) shared.G.orbs.push({ d, x, y, r: spec.r, dps: spec.dps, life: spec.life, acc: 0 });

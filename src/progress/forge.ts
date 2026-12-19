@@ -1,3 +1,4 @@
+import type { Materials } from "../types";
 import {
   SKILL_PATHS,
   ST,
@@ -104,8 +105,8 @@ ST.mats = ST.mats || {};
 ST.forge = ST.forge || {};
 export const fg = (id: string) => !!ST.forge[id];
 export const ascMul = () => 1 + (ST.asc || 0); // ascending doubles the bank money you earn
-export const matStr = (m) => Object.entries(m).map(([k, n]) => MATS.find((x) => x.id === k).icon + n).join(" ");
-export const hasMats = (m) => Object.entries(m).every(([k, n]) => (ST.mats[k] || 0) >= n);
+export const matStr = (m: Materials) => Object.entries(m).map(([k, n]) => MATS.find((x) => x.id === k).icon + n).join(" ");
+export const hasMats = (m: Materials) => Object.entries(m).every(([k, n]) => (ST.mats[k] || 0) >= n);
 function rollMat() {
   const boost = fg("luckyminer") ? 3 : 1,
     w = MATS.map((m) => m.w * (m.low ? 1 : boost)),
@@ -135,7 +136,7 @@ export function grantMat() {
   shared.G.fx.push({ k: "big", s: rare ? "✨ " + rare.icon + " " + rare.name.toUpperCase() + "!!! ✨" : "⛏️ " + got.length + " materials!", life: rare ? 3 : 1.8, max: rare ? 3 : 1.8 });
   return " ⛏️ You found: " + text + "!";
 }
-let PERKS = {};
+let PERKS: Record<string, number> = {};
 export const perk = (k: string) => PERKS[k] || 0;
 export function rebuildPerks() {
   PERKS = {};

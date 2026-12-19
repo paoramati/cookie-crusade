@@ -23,7 +23,7 @@ export function star(x: number, y: number, points: number, outer: number, inner:
 // How fancy a gadget looks, from 0 (new) to 4 (top tier).
 export const tierOf = (t: Tower) => Math.min(4, t.parts ? t.lvl + 1 : t.fused ? Math.max(3, t.lvl + 2) : t.lvl);
 // the colour of the extra lights on each kind of gadget
-export const TRIM = {
+export const TRIM: Record<string, string> = {
   pepper: "#ff5b3d",
   toaster: "#ffb02e",
   freezer: "#6fd8ff",
@@ -34,7 +34,7 @@ export const TRIM = {
   lasertower: "#ff2b4e",
   sink: "#4db8ff",
 };
-export function circle(x: number, y: number, r: number, fill: string, stroke: string, width = 1) {
+export function circle(x: number, y: number, r: number, fill: string, stroke?: string, width = 1) {
   cx.beginPath();
   cx.arc(x, y, r, 0, 7);
   if (fill) {
@@ -47,7 +47,7 @@ export function circle(x: number, y: number, r: number, fill: string, stroke: st
     cx.stroke();
   }
 }
-export function line(x1: number, y1: number, x2: number, y2: number, color: string, width) {
+export function line(x1: number, y1: number, x2: number, y2: number, color: string, width: number) {
   cx.strokeStyle = color;
   cx.lineWidth = width;
   cx.beginPath();
@@ -74,7 +74,7 @@ export function box(fill: string, x: number, y: number, w: number, h: number, r 
   cx.stroke();
 }
 // TWEAK ME: the look of each upgrade path. color = its glow, dark/mid/light = its base.
-export const THEME = {
+export const THEME: Record<string, Record<string, string>> = {
   power: {
     color: "#ff3a1f",
     dark: "#2a1210",
@@ -143,7 +143,7 @@ function cookieDisc(x: Ctx, y: number, r: number) {
     circle(x + a * r, y + b * r, r * 0.16, "#3a1e0c");
 }
 // Big pieces drawn BEHIND the gadget: one new one for tier 1, 2, 3 and 4.
-export const BEHIND = {
+export const BEHIND: Record<string, ((...args: any[]) => void)[]> = {
   // Power: a fiery armoured monster
   power: [
     () => {

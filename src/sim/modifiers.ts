@@ -1,3 +1,4 @@
+import type { TapEvent } from "../types";
 import {
   $,
   NET,
@@ -25,7 +26,7 @@ export const RARITIES = [
   { name: "Epic", icon: "🟣", color: "#9b3fe0", chance: 13, price: 4500 },
   { name: "Legendary", icon: "🟡", color: "#e3a300", chance: 4, price: 15000 },
 ];
-const MODIFIERS = [
+const MODIFIERS: { r: number; name: string; desc: string; add?: Record<string, number>; [k: string]: any }[] = [
   // r = rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary). add = what it changes. 0.15 means 15%.
   { r: 0, name: "Sharp Sprinkles", desc: "All gadgets hit 15% harder", add: { dmg: 0.15 } },
   { r: 0, name: "Coffee Break", desc: "All gadgets shoot 10% faster", add: { speed: 0.1 } },
@@ -83,7 +84,7 @@ export function modRecalc() {
   };
   applyUps(shared.G.mb);
 }
-export function modRoll(force: number) {
+export function modRoll(force?: number) {
   const L = upLvl("luck"),
     R = perk("rarefinds") ? 1 : 0,
     odds = [RARITIES[0].chance - 3 * L - 12 * R, RARITIES[1].chance, RARITIES[2].chance + 2 * L + 6 * R, RARITIES[3].chance + L + 6 * R];
@@ -105,16 +106,16 @@ document.body.appendChild(modDlg);
 let modWasPaused = false;
 function drawModShop() {
   const btn = "border:3px solid #2b211b;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;color:#2b211b;background:#ffd740;cursor:pointer";
-  const picked = shared.G.modShop.cards.some((c) => c.sold); // you only get ONE each time
-  const cards = shared.G.modShop.cards
-    .map((c, n: number) => {
+  const picked = shared.G.modShop.cards.some((c: any) => c.sold); // you only get ONE each time
+  const cards: any[] = shared.G.modShop.cards
+    .map((c: any, n: number) => {
       const m = MODIFIERS[c.i],
         R = RARITIES[m.r],
         can = !picked && shared.G.coins >= modPrice(c.i);
       return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px;opacity:${picked && !c.sold ? 0.4 : 1}"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><button data-buy="${n}" style="${btn};opacity:${can ? 1 : 0.5}" ${can ? "" : "disabled"}>${c.sold ? "Got it! ✔" : picked ? "Only one!" : "Buy $" + modPrice(c.i)}</button></div>`;
     })
     .join("");
-  const own = {};
+  const own: Record<number, number> = {};
   for (const i of shared.G.mods || []) own[i] = (own[i] || 0) + 1;
   const have = Object.entries(own)
     .map(([i, n]) => RARITIES[MODIFIERS[i].r].icon + " " + MODIFIERS[i].name + (n > 1 ? " x" + n : ""))
@@ -130,21 +131,21 @@ function openModShop() {
 }
 modDlg.addEventListener("cancel", (e) => e.preventDefault()); // Esc must not throw the shop away by accident
 modDlg.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+  const b = (e as TapEvent).target.closest("button");
   if (!b || b.disabled || !shared.G.modShop) return;
   if (b.dataset.buy !== undefined) {
     const c = shared.G.modShop.cards[b.dataset.buy];
-    if (shared.G.modShop.cards.some((x) => x.sold) || shared.G.coins < modPrice(c.i)) return;
+    if (shared.G.modShop.cards.some((x: any) => x.sold) || shared.G.coins < modPrice(c.i)) return;
     shared.G.coins -= modPrice(c.i);
     c.sold = true;
     setTimeout(() => {
-      if (modDlg.open && shared.G.modShop && shared.G.modShop.cards.some((x) => x.sold)) modDlg.querySelector("[data-done]").click();
+      if (modDlg.open && shared.G.modShop && shared.G.modShop.cards.some((x: any) => x.sold)) modDlg.querySelector<HTMLButtonElement>("[data-done]").click();
     }, 1600);
     (shared.G.mods = shared.G.mods || []).push(c.i);
     modRecalc();
     snd(660, 0.25, "triangle", 0.07, 2);
   } else if (b.dataset.reroll !== undefined) {
-    if (shared.G.modShop.cards.some((x) => x.sold) || shared.G.coins < rerollPrice()) return;
+    if (shared.G.modShop.cards.some((x: any) => x.sold) || shared.G.coins < rerollPrice()) return;
     shared.G.coins -= rerollPrice();
     shared.G.modShop.rerolls++;
     shared.G.modShop.cards = [modRoll(upSecret("luck") ? 3 : undefined), modRoll(), modRoll()];

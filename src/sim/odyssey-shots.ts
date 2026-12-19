@@ -22,7 +22,7 @@ import {
 } from "../game";
 
 // every other recipe's own shot: a glowing orb that explodes, with one effect for each of its two elements (twice as strong if both are the same)
-export const ODY_COL = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a", plasma: "#d14dff", coin: "#ffcf1f", poison: "#7ddc1f" };
+export const ODY_COL: Record<string, string> = { fire: "#ff7a1f", ice: "#8fdcff", zap: "#ffe14a", pull: "#b06bff", spam: "#f0b45a", plasma: "#d14dff", coin: "#ffcf1f", poison: "#7ddc1f" };
 export function odyShoot(t: Tower, dt: number) {
   t.cd -= dt;
   if (t.cd > 0) return;

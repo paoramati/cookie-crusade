@@ -9,7 +9,7 @@ try {
 } catch (e) {}
 // 🏆 LEADERBOARD: the highest round you cleared on each map, for each mode. Saved on this device.
 const LB_KEY = "cookie-leaderboard";
-let LB = {};
+let LB: Record<string, number> = {};
 try {
   LB = JSON.parse(localStorage.getItem(LB_KEY) || "{}") || {};
 } catch (e) {}

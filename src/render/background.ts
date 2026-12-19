@@ -29,7 +29,7 @@ function drawDecor(c: Ctx) {
   let seed = 11;
   for (const ch of shared.mapKey) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
   const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280,
-    placed = [],
+    placed: any[] = [],
     put = (name: string, x: number, y: number, size: number) => {
       c.save();
       c.translate(x, y);
@@ -82,7 +82,7 @@ export const bg = document.createElement("canvas");
 bg.width = W * S;
 bg.height = H * S;
 function drawBg() {
-  const c = bg.getContext("2d"),
+  const c = bg.getContext("2d")!,
     theme = MAPS[shared.mapKey];
   c.setTransform(S, 0, 0, S, 0, 0);
   const ts = 40;

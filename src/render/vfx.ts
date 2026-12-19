@@ -19,7 +19,7 @@ const DARKNESS = 1; // how moody the shadows get
 const SHINE = 1; // how bright coloured lights are
 const SPARKS = 1; // how many particles fly around
 // the colour of the "room light" on each map. Darker colour = darker map.
-const ROOM = {
+const ROOM: Record<string, number[]> = {
   space: [112, 118, 178],
   volcano: [150, 108, 112],
   other: [190, 176, 196],
@@ -27,11 +27,11 @@ const ROOM = {
 const lamp = document.createElement("canvas");
 lamp.width = W / 4;
 lamp.height = H / 4;
-const lc = lamp.getContext("2d");
-let V = [], // particles
-  marks = [], // scorch marks on the floor
+const lc = lamp.getContext("2d")!;
+let V: any[] = [], // particles
+  marks: any[] = [], // scorch marks on the floor
   seen = new WeakSet(),
-  vGame = null,
+  vGame: any = null,
   vTime = 0,
   vLives = 0,
   hurt = 0,
@@ -280,8 +280,8 @@ export function vfxLight() {
   lc.fillStyle = "rgb(" + shade.join(",") + ")";
   lc.fillRect(0, 0, lamp.width, lamp.height);
   lc.globalCompositeOperation = "lighter";
-  const lights = [];
-  const add = (x: number, y: number, r: number, color: string, power, bloom = 0.22) =>
+  const lights: any[] = [];
+  const add = (x: number, y: number, r: number, color: string, power: number, bloom = 0.22) =>
     lights.push([x, y, r, color, power, bloom]);
   add(W * 0.36, H * 0.22, 430, "#ffe6b8", 0.5, 0);
   add(922, 110, 120, "#ffd98a", 0.8, 0.12);

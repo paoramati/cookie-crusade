@@ -1,3 +1,4 @@
+import type { TapEvent } from "../types";
 import {
   $,
   ASCEND_COST,
@@ -51,7 +52,7 @@ export function drawForge() {
   forgeDlg.innerHTML = `<h2 style="margin:0 0 4px">🔥 The Forge</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank · ascended ${ST.asc} time${ST.asc > 1 ? "s" : ""}: +${50 * ST.asc}% damage and ${ascMul()}x bank money</p><p style="margin:8px 0">${mats}</p><p style="margin:0 0 4px"><small>Win games to find materials. 🔒 The <b>Iron Immobilizer</b> tower is in the gadget shop: ${matsFor("immobilizer") ? "$5000 + " + matStr(TT.immobilizer.mats) + " the first time, then just $5000" : "unlocked forever ✔ $5000 each"}.</small></p><h3 style="margin:12px 0 0">💎 Crystals <small>(${CRYSTAL_GEMS} gems each, equip only one: ${eq ? eq.name : "none yet"})</small></h3>${crystals}<h3 style="margin:14px 0 0">🔨 Forge</h3>${rows}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
 }
 forgeDlg.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+  const b = (e as TapEvent).target.closest("button");
   if (!b || b.disabled) return;
   if (b.dataset.close !== undefined) return forgeDlg.close();
   const keep = forgeDlg.scrollTop;

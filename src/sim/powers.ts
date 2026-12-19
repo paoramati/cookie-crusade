@@ -1,4 +1,4 @@
-import type { Enemy } from "../types";
+import type { Enemy, TapEvent } from "../types";
 import {
   $,
   ET,
@@ -21,23 +21,23 @@ import {
 } from "../game";
 
 // TWEAK ME: SUPERPOWERS from the skill tree. wait = seconds before you can use it again.
-const POWERS = {
-  punch: { icon: "👊", name: "Mega Punch", wait: 30, use: (live) => {
+const POWERS: Record<string, { icon: string; name: string; wait: number; use: (live: Enemy[]) => unknown; [k: string]: any }> = {
+  punch: { icon: "👊", name: "Mega Punch", wait: 30, use: (live: Enemy[]) => {
     const e = live.sort((p: Enemy, q: Enemy) => q.d - p.d)[0];
     shared.G.fx.push({ k: "flash", x: e.x, y: e.y, r: 120, c: "#ff4f6d", life: 0.5, max: 0.5 });
     hit(e, ET[e.type].boss ? e.max * 0.2 : e.max * 1000);
   } },
-  meteor: { icon: "☄️", name: "Meteor Call", wait: 45, use: (live) => {
+  meteor: { icon: "☄️", name: "Meteor Call", wait: 45, use: (live: Enemy[]) => {
     for (const e of live) {
       shared.G.fx.push({ k: "ray", x1: e.x - 120, y1: e.y - 260, x2: e.x, y2: e.y, width: 10, color: "#ff7a1f", life: 0.5, max: 0.5 });
       hit(e, e.max * (ET[e.type].boss ? 0.1 : 0.35));
     }
   } },
-  freeze: { icon: "⏱️", name: "Time Freeze", wait: 60, use: (live) => {
+  freeze: { icon: "⏱️", name: "Time Freeze", wait: 60, use: (live: Enemy[]) => {
     for (const e of live) e.stunT = Math.max(e.stunT || 0, ET[e.type].boss ? 2 : 4);
     shared.G.fx.push({ k: "ring", x: W / 2, y: H / 2, r: 900, c: "190,230,255", life: 1, max: 1 });
   } },
-  tornado: { icon: "🌪️", name: "Tornado", wait: 90, use: (live) => {
+  tornado: { icon: "🌪️", name: "Tornado", wait: 90, use: (live: Enemy[]) => {
     for (const e of live) {
       e.d = Math.max(0, e.d - (ET[e.type].boss ? 250 : 700));
       [e.x, e.y] = posAt(e.d);
@@ -55,7 +55,7 @@ function usePower(k: string) {
   POWERS[k].use(live);
 }
 $("powers").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+  const b = (e as TapEvent).target.closest("button");
   if (b) usePower(b.dataset.p);
 });
 let powerKey = "";
@@ -67,7 +67,7 @@ export function powersUi() {
     powerKey = have.join();
     box.innerHTML = have.map((k) => `<button type="button" data-p="${k}" title="${POWERS[k].name}" style="flex: 1; min-width: 0; padding: 8px 2px; font-weight: 700"></button>`).join("");
   }
-  for (const b of box.children) {
+  for (const b of box.children as HTMLCollectionOf<HTMLButtonElement>) {
     const k = b.dataset.p,
       left = Math.ceil(shared.G.pcd[k] || 0),
       text = POWERS[k].icon + (left > 0 ? " " + left + "s" : "");
@@ -76,8 +76,8 @@ export function powersUi() {
   }
 }
 // TWEAK ME: PETS from the skill tree. every = seconds between each time they help.
-const PETS = {
-  dog: { icon: "🐶", every: 6, act: (live) => {
+const PETS: Record<string, { icon: string; every: number; act: (live: Enemy[]) => unknown; [k: string]: any }> = {
+  dog: { icon: "🐶", every: 6, act: (live: Enemy[]) => {
     const e = live.sort((p: Enemy, q: Enemy) => q.d - p.d)[0];
     if (!e) return null;
     if (!power(e, "noslow")) {
@@ -91,14 +91,14 @@ const PETS = {
     payAll(n);
     return { say: "+$" + n };
   } },
-  duck: { icon: "🦆", every: 5, act: (live) => {
+  duck: { icon: "🦆", every: 5, act: (live: Enemy[]) => {
     const e = live.sort((p: Enemy, q: Enemy) => q.hp - p.hp)[0];
     if (!e) return null;
     shared.G.fx.push({ k: "ring", x: e.x, y: e.y, r: 90, c: "255,230,120", life: 0.4, max: 0.4 });
     hit(e, e.max * (ET[e.type].boss ? 0.04 : 0.15));
     return { e, say: "QUACK! 🥚" };
   } },
-  babydragon: { icon: "🐉", every: 10, act: (live) => {
+  babydragon: { icon: "🐉", every: 10, act: (live: Enemy[]) => {
     const front = live.sort((p: Enemy, q: Enemy) => q.d - p.d).slice(0, 5);
     if (!front.length) return null;
     for (const e of front) {
@@ -163,7 +163,7 @@ export function skillTick(dt: number) {
     const live = shared.G.en.filter((e) => !e.dead);
     if (!live.length) return;
     shared.G.petcd[k] = PETS[k].every;
-    const res = PETS[k].act(live);
+    const res = PETS[k].act(live) as { e?: Enemy; say: string } | null | undefined;
     if (!res) return;
     const [x, y] = petPos(i);
     if (res.e) shared.G.fx.push({ k: "zap", c: "#ffffff", x1: x, y1: y - 30, x2: res.e.x, y2: res.e.y, life: 0.3, max: 0.3 });

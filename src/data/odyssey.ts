@@ -1,4 +1,4 @@
-import type { Tower } from "../types";
+import type { Tower, UpgradeStep } from "../types";
 import {
   SYN_RANGE,
   shared,
@@ -6,13 +6,13 @@ import {
 
 // TWEAK ME: ODYSSEY RECIPES (like Plants vs Zombies Fusion!). Every fusion has an element.
 // Two elements make a named recipe with its own special power. t5 = which power, every = seconds between uses.
-export const ODY_ELEMENT = {
+export const ODY_ELEMENT: Record<string, string> = {
   fire: "fire", bomber: "fire", forklauncher: "pull", vortex: "pull", megamag: "pull", piggy: "coin",
   frostmag: "ice", frosthose: "ice", frostlaser: "ice", factory: "spam", coincannon: "coin", donut: "fire", icecream: "ice", goldzap: "coin", cakemixer: "poison", sugarlaser: "zap", syrupfountain: "poison", lasertoaster: "zap", iceshooter: "ice", icecube: "ice", blizzard: "ice",
   stormmag: "zap", hydrolaser: "zap", steamoven: "poison", lasershaker: "zap", prismoven: "plasma", plasma: "plasma", thunder: "zap", laser: "zap", gatling: "spam", megatoast: "spam",
 };
-export const ODY_ICON = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞", plasma: "🟣", coin: "💰", poison: "☠️" };
-export const ODY_RECIPES = {
+export const ODY_ICON: Record<string, string> = { fire: "🔥", ice: "❄️", zap: "⚡", pull: "🌀", spam: "🥞", plasma: "🟣", coin: "💰", poison: "☠️" };
+export const ODY_RECIPES: Record<string, { name: string; t5: string; every: number; desc: string; own?: string }> = {
   "fire fire": { name: "Sun Core", t5: "meteor", every: 9, desc: "A blazing sun that lobs exploding fireballs, plus meteors", own: "sun" },
   "ice ice": { name: "Permafrost", t5: "shatter", every: 12, desc: "The ice shatters, hurting every gummy" },
   "zap zap": { name: "Tesla Titan", t5: "orbital", every: 9, desc: "A space laser blasts the toughest gummy" },
@@ -52,7 +52,7 @@ export const ODY_RECIPES = {
 };
 for (const r of Object.values(ODY_RECIPES)) r.own = r.own || "ody"; // every recipe fights with its own shot
 // TWEAK ME: Odyssey upgrades. A recipe listed here gets its own Power and Speed paths, with a tier 4 each.
-export const ODY_UP = {
+export const ODY_UP: Record<string, Record<string, UpgradeStep[]>> = {
   "fire fire": {
     // POWER path: Supernova. Hotter fireballs, giant flares, more meteors, and an exploding star.
     power: [
@@ -103,7 +103,7 @@ export const ODY_UP = {
   },
 };
 export const odyUp = (t: Tower) => (t.parts ? ODY_UP[odyKey(t.parts[0], t.parts[1])] : null);
-export const odyKey = (a: number, b) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
+export const odyKey = (a: number, b: string) => [ODY_ELEMENT[a], ODY_ELEMENT[b]].sort().join(" ");
 export const odyRecipe = (t: Tower) => (t.parts ? ODY_RECIPES[odyKey(t.parts[0], t.parts[1])] : null);
 export const odyIcons = (t: Tower) => t.parts.map((p) => ODY_ICON[ODY_ELEMENT[p]]).join("");
 // two Odysseys close together, with different recipes, power each other up (Resonance)

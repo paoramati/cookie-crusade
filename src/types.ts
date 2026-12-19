@@ -132,9 +132,9 @@ export interface Fx {
 
 /** Something flying: a peppercorn, a piece of toast, a puddle, an orb. */
 export interface Thing {
-  x?: number;
-  y?: number;
-  life?: number;
+  x: number;
+  y: number;
+  life: number;
   [extra: string]: any;
 }
 
@@ -150,6 +150,7 @@ export interface Mods {
   thieves: number;
   bandits: number;
   twin: number;
+  [extra: string]: number;
 }
 
 /** Everything about the game being played. */
@@ -220,4 +221,25 @@ export interface Net {
   acc: number;
   last: number;
   ready?: boolean;
+}
+
+/** One step on an upgrade path: fn changes the gadget's numbers, desc is what the menu says. */
+export interface UpgradeStep {
+  name: string;
+  desc: (...args: any[]) => string;
+  fn: (s: Stats, ...args: any[]) => unknown;
+  cost?: number;
+}
+
+/** A tap or click on one of the menus. */
+export type TapEvent = MouseEvent & { target: HTMLButtonElement };
+
+/** One straight piece of the track the gummies walk along. */
+export interface Segment {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  l: number;
+  s: number;
 }

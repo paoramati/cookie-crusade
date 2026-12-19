@@ -574,7 +574,7 @@ export function update(dt: number) {
     // Plasma Orbs and the giant Star Furnace star
     if (s.orbs && shared.G.running && shared.G.en.length) {
       t.orbT = t.orbT || [];
-      s.orbs.forEach((spec, i: number) => {
+      s.orbs.forEach((spec: any, i: number) => {
         t.orbT[i] = (t.orbT[i] === undefined ? spec.every * 0.3 : t.orbT[i]) - dt;
         if (t.orbT[i] <= 0) {
           t.orbT[i] = spec.every;
@@ -1012,13 +1012,13 @@ export function update(dt: number) {
                 }
               }
             : s.rays
-              ? (p) => rayCrash(p, s)
+              ? (p: any) => rayCrash(p, s)
               : s.cluster || s.echo
-                ? (p) => bombBlast(p, s)
+                ? (p: any) => bombBlast(p, s)
                 : s.bounceCube || s.rink
-                  ? (p) => cubeLand(p, s)
+                  ? (p: any) => cubeLand(p, s)
                   : s.crumbs || s.skip
-                    ? (p) => toastLand(p, s)
+                    ? (p: any) => toastLand(p, s)
                     : undefined,
           armorBust: s.armorBust,
           thaw: s.thaw,

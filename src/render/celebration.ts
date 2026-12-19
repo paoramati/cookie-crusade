@@ -5,7 +5,7 @@ import {
   shared,
 } from "../game";
 
-export function celebrate(t: Tower, count: number, colors, label: string) {
+export function celebrate(t: Tower, count: number, colors: string[], label: string) {
   for (let i = 0; i < count; i++) {
     const a = Math.random() * 6.28,
       v = 100 + Math.random() * 300;

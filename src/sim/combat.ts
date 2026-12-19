@@ -1,4 +1,4 @@
-import type { Enemy, Tower } from "../types";
+import type { Enemy, Stats, Tower } from "../types";
 import {
   ET,
   FIRST_BOSS_BABIES,
@@ -77,7 +77,7 @@ export function hit(e: Enemy, dmg: number) {
   }
   if (e.hp <= 0) kill(e);
 }
-export function chill(e: Enemy, slow) {
+export function chill(e: Enemy, slow: number) {
   if (power(e, "noslow")) return;
   e.slowT = 1.6;
   e.slowF = slow;
@@ -254,7 +254,7 @@ export function kill(e: Enemy) {
   } else popSnd();
 }
 // Plasma Accelerator: a solid beam, then a plasma explosion, then reload.
-export function plasmaBeam(t: Tower, s, dt: number) {
+export function plasmaBeam(t: Tower, s: Stats, dt: number) {
   if (t.reload > 0) {
     t.reload -= dt;
     return;

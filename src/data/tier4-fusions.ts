@@ -108,5 +108,5 @@ TT.odyssey = {
 SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
 export const odysseyOk = (t: Tower) =>
   isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
-export const canOdyssey = (a, b: Thing) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
+export const canOdyssey = (a: Tower, b: Tower) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
 export const odysseyPrice = (t: Tower) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));

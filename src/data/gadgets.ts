@@ -1,4 +1,4 @@
-import type { Gadget } from "../types";
+import type { Gadget, Stats } from "../types";
 // TWEAK ME: gadgets. cost, range, rate (seconds between shots, lower is faster), dmg. Add a new gadget by copying one.
 export const TT: Record<string, Gadget> = {
   pepper: {
@@ -95,7 +95,7 @@ TT.sink = {
   up: ["Pressure pump", "Soaking puddles", "Fire hose", "Tidal Hose"],
 };
 // TWEAK ME: the two Bakery upgrade paths. The numbers are for upgrade 1, 2, 3 and 4.
-export const PATHS = {
+export const PATHS: Record<string, { name: string; button: string; up: string[]; [numbers: string]: any }> = {
   coin: {
     name: "🪙 Coin path",
     button: "🪙 Coins",
@@ -112,7 +112,7 @@ export const PATHS = {
   },
 };
 // TWEAK ME: super 4th upgrade prices.
-export const ULTIMATE = {
+export const ULTIMATE: Record<string, Record<string, number>> = {
   lasertower: { power: 30000, speed: 35000 }, // Demolition demise, Laser frenzy
   pepper: { power: 14000, speed: 20000 }, // Pepper Castle, Plasma Accelerator
   toaster: { power: 16000, speed: 22000 }, // Toast Fortress, Toast Tornado
@@ -151,36 +151,36 @@ export const ULTIMATE = {
   hydrolaser: { power: 24000, speed: 26000 }, // Tsunami Cannon, Aqua Storm
 };
 // TWEAK ME: strong 3rd upgrades that have their own higher price.
-export const TIER3 = {
+export const TIER3: Record<string, Record<string, number>> = {
   lasertower: { power: 1500, speed: 2500 }, // Fire ray, Super ricochet
   pepper: { power: 600, speed: 750 }, // Catapult, Homing shots
   micro: { power: 1800, speed: 2000 }, // Forge, Deep Fry
 };
 // TWEAK ME: Tier 5 upgrades. Only in Super mode, and only one of each at a time.
 // cost = price, every = seconds between uses of its special power, stats = what changes.
-export const TIER5 = {
+export const TIER5: Record<string, Record<string, { name: string; cost: number; desc: string; stats: (s: Stats) => void }>> = {
   pepper: {
-    power: { name: "Meteor Shower", cost: 60000, desc: "Meteors rain on 8 gummies every 5 seconds, anywhere on the map", stats: (s) => { s.t5 = "meteor"; s.every = 5; s.dmg *= 1.5; } },
-    speed: { name: "Time Warp", cost: 75000, desc: "Slows EVERY gummy by 25%, and the plasma beam hits way harder", stats: (s) => { s.iceAge = 0.25; s.beam = 450; s.blast = 600; } },
+    power: { name: "Meteor Shower", cost: 60000, desc: "Meteors rain on 8 gummies every 5 seconds, anywhere on the map", stats: (s: Stats) => { s.t5 = "meteor"; s.every = 5; s.dmg *= 1.5; } },
+    speed: { name: "Time Warp", cost: 75000, desc: "Slows EVERY gummy by 25%, and the plasma beam hits way harder", stats: (s: Stats) => { s.iceAge = 0.25; s.beam = 450; s.blast = 600; } },
   },
   toaster: {
-    power: { name: "Breakfast Blast", cost: 65000, desc: "Every 9 seconds a giant blast takes a big chunk of EVERY gummy's health", stats: (s) => { s.t5 = "blast"; s.every = 9; } },
-    speed: { name: "Golden Toast Rain", cost: 80000, desc: "Golden toast rains on 10 gummies every 3 seconds, and pays $5 a hit", stats: (s) => { s.t5 = "toastrain"; s.every = 3; } },
+    power: { name: "Breakfast Blast", cost: 65000, desc: "Every 9 seconds a giant blast takes a big chunk of EVERY gummy's health", stats: (s: Stats) => { s.t5 = "blast"; s.every = 9; } },
+    speed: { name: "Golden Toast Rain", cost: 80000, desc: "Golden toast rains on 10 gummies every 3 seconds, and pays $5 a hit", stats: (s: Stats) => { s.t5 = "toastrain"; s.every = 3; } },
   },
   freezer: {
-    power: { name: "Glacier", cost: 60000, desc: "Slows every gummy 30%, and every 10 seconds the ice shatters for 15% of every gummy's health", stats: (s) => { s.iceAge = 0.3; s.t5 = "shatter"; s.every = 10; } },
-    speed: { name: "Cold Snap", cost: 75000, desc: "ALL your gadgets shoot 30% faster", stats: (s) => { s.haste = 0.3; } },
+    power: { name: "Glacier", cost: 60000, desc: "Slows every gummy 30%, and every 10 seconds the ice shatters for 15% of every gummy's health", stats: (s: Stats) => { s.iceAge = 0.3; s.t5 = "shatter"; s.every = 10; } },
+    speed: { name: "Cold Snap", cost: 75000, desc: "ALL your gadgets shoot 30% faster", stats: (s: Stats) => { s.haste = 0.3; } },
   },
   micro: {
-    power: { name: "Mega Meal", cost: 90000, desc: "Every 4 seconds it cooks the 3 toughest gummies: 22% of their health gone, and on fire", stats: (s) => { s.t5 = "cook"; s.every = 4; } },
-    speed: { name: "Franchise Empire", cost: 100000, desc: "+25 cookies and +$1500 every round, and 25% more coins from everything", stats: (s) => { s.roundCookies = 25; s.roundCoins = 1500; s.money = 0.25; } },
+    power: { name: "Mega Meal", cost: 90000, desc: "Every 4 seconds it cooks the 3 toughest gummies: 22% of their health gone, and on fire", stats: (s: Stats) => { s.t5 = "cook"; s.every = 4; } },
+    speed: { name: "Franchise Empire", cost: 100000, desc: "+25 cookies and +$1500 every round, and 25% more coins from everything", stats: (s: Stats) => { s.roundCookies = 25; s.roundCoins = 1500; s.money = 0.25; } },
   },
   fork: {
-    power: { name: "Black Hole", cost: 45000, desc: "Every 7 seconds ALL gummies get dragged far backwards", stats: (s) => { s.t5 = "pull"; s.every = 7; } },
-    speed: { name: "Golden Magnet", cost: 50000, desc: "Grabs triple the coins, and ALL money you earn is doubled", stats: (s) => { s.steal *= 3; s.scam = 2; } },
+    power: { name: "Black Hole", cost: 45000, desc: "Every 7 seconds ALL gummies get dragged far backwards", stats: (s: Stats) => { s.t5 = "pull"; s.every = 7; } },
+    speed: { name: "Golden Magnet", cost: 50000, desc: "Grabs triple the coins, and ALL money you earn is doubled", stats: (s: Stats) => { s.steal *= 3; s.scam = 2; } },
   },
   lasertower: {
-    power: { name: "Orbital Strike", cost: 100000, desc: "Every 8 seconds a giant space laser blasts the toughest gummy", stats: (s) => { s.t5 = "orbital"; s.every = 8; } },
-    speed: { name: "Rainbow Ray", cost: 110000, desc: "ONE giant rainbow beam that bounces 8 times and burns everything it touches", stats: (s) => { s.directions = 28; s.oneBeam = true; s.bounces = 8; s.dmg = 60; } },
+    power: { name: "Orbital Strike", cost: 100000, desc: "Every 8 seconds a giant space laser blasts the toughest gummy", stats: (s: Stats) => { s.t5 = "orbital"; s.every = 8; } },
+    speed: { name: "Rainbow Ray", cost: 110000, desc: "ONE giant rainbow beam that bounces 8 times and burns everything it touches", stats: (s: Stats) => { s.directions = 28; s.oneBeam = true; s.bounces = 8; s.dmg = 60; } },
   },
 };

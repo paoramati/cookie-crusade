@@ -1,3 +1,4 @@
+import type { Mods, TapEvent } from "../types";
 import {
   $,
   ST,
@@ -21,7 +22,7 @@ import {
 // TWEAK ME: the UPGRADE MENU. Bought with cookie bank money, kept forever.
 const UP_COSTS = [300, 600, 1000, 1600, 2500, 4000, 6000, 9000, 13000, 18000]; // price of levels 1 to 10
 const UP_SECRET = 50000; // price of the secret level
-export const UPGRADES = {
+export const UPGRADES: Record<string, { icon: string; name: string; each: string; secret: string; secretDesc: string; [k: string]: any }> = {
   dmg: { icon: "⚔️", name: "Damage", each: "Gadgets hit 10% harder per level", secret: "🔥❄️ Frostburn", secretDesc: "EVERY hit sets the gummy on fire AND chills it. Burning, chilled gummies take 30% extra damage from everything, and keep setting off STEAM!" },
   speed: { icon: "⚡", name: "Speed", each: "Gadgets shoot 6% faster per level", secret: "⏰ Time Lord", secretDesc: "Every 12 seconds TIME STOPS: every gummy freezes for 2.5 seconds while your gadgets keep firing. Plus gadgets shoot 40% faster" },
   coins: { icon: "💰", name: "Money", each: "Earn 10% more coins per level", secret: "🖨️ Money Printer", secretDesc: "A printer in the corner prints coins EVERY SECOND during a wave. Gets better every wave. Plus 50% more coins" },
@@ -30,7 +31,7 @@ export const UPGRADES = {
 };
 export const upLvl = (k: string) => Math.min(10, (ST.up && ST.up[k]) || 0);
 export const upSecret = (k: string) => ((ST.up && ST.up[k]) || 0) > 10;
-export function applyUps(mb) {
+export function applyUps(mb: Mods) {
   mb.dmg *= 1 + 0.1 * upLvl("dmg");
   mb.speed *= (1 + 0.06 * upLvl("speed")) * (upSecret("speed") ? 1.4 : 1);
   mb.coins *= 1 + 0.1 * upLvl("coins") + (upSecret("coins") ? 0.5 : 0);
@@ -71,7 +72,7 @@ const upDlg = document.createElement("dialog");
 upDlg.id = "upshop";
 upDlg.style.cssText = "border:4px solid #2b211b;border-radius:20px;background:#fff8ea;color:#2b211b;padding:16px;width:min(560px,94vw);max-height:92vh;text-align:center";
 document.body.appendChild(upDlg);
-let upArm = null;
+let upArm: string | null = null;
 function drawUps() {
   const bank = Math.floor(ST.bank || 0),
     btn = "border:3px solid #2b211b;border-radius:12px;padding:8px 10px;font:inherit;font-weight:700;color:#2b211b;background:#ffd740;cursor:pointer;min-width:112px";
@@ -88,13 +89,13 @@ function drawUps() {
     .join("");
   upDlg.innerHTML = `<h2 style="margin:0 0 4px">💪 Upgrades</h2><p style="margin:0">🏦 <b>$${bank}</b> in your cookie bank. Upgrades last forever, in every game.</p>${rows}<div style="display:flex;gap:10px;align-items:center;text-align:left;border:3px solid ${ST.turbo ? "#e3a300" : "#2b211b"};border-radius:14px;padding:8px;margin-top:8px;background:${ST.turbo ? "#fff3b0" : "#fff"}"><span style="font-size:1.8em">⏩</span><span style="flex:1"><b>${TURBO}x speed</b><br><small>Adds ${TURBO}x to the speed button</small></span><button data-turbo style="${btn};opacity:${!ST.turbo && bank >= TURBO_COST ? 1 : 0.5}" ${!ST.turbo && bank >= TURBO_COST ? "" : "disabled"}>${ST.turbo ? "UNLOCKED 👑" : upArm === "turbo" ? "Sure? $" + TURBO_COST : "🔒 $" + TURBO_COST}</button></div>${ascendBox(btn)}<button data-close style="${btn};background:#5fe36a;margin-top:12px">Done</button>`;
 }
-function ascendBox(btn) {
+function ascendBox(btn: any) {
   const ok = canAscend(),
     all = maxedUps() === Object.keys(UPGRADES).length && treeNodes() === treeTotal;
   return `<div style="text-align:left;border:3px solid #ff7a1f;border-radius:14px;padding:8px;margin-top:12px;background:#fff1e0"><b>🔥 ASCEND${ST.asc ? " AGAIN (you have ascended " + ST.asc + " time" + (ST.asc > 1 ? "s" : "") + ")" : ""}</b> <small>Reset your upgrades and skill tree to zero. In return: <b>+50% damage</b> and <b>+1x bank money</b> forever ${ST.asc ? "on top of what you have" : ", the 🔥 Forge opens, and the game gets MENACING. Win games to find materials"}!<br>Needs: all 5 upgrades with their secret (${maxedUps()}/${Object.keys(UPGRADES).length}), the whole skill tree (${treeNodes()}/${treeTotal}) and $${ascendCost()}.</small><br><button data-ascend style="${btn};background:#ff7a1f;margin-top:6px;opacity:${ok ? 1 : 0.5}" ${ok ? "" : "disabled"}>${upArm === "ascend" ? "Sure? Everything resets!" : "🔥 Ascend $" + ascendCost()}</button></div>`;
 }
 upDlg.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+  const b = (e as TapEvent).target.closest("button");
   if (!b || b.disabled) return;
   if (b.dataset.close !== undefined) return upDlg.close();
   if (b.dataset.ascend !== undefined) {

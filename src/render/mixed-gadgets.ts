@@ -6,8 +6,8 @@ import {
 } from "../game";
 
 // Each mixed gadget has its very own look.
-export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number, hot) {
-  const box = (color: string, a: number, b, w: number, h: number, r: number) => {
+export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number, hot: boolean) {
+  const box = (color: string, a: number, b: number, w: number, h: number, r: number) => {
     c.fillStyle = color;
     rr(c, a, b, w, h, r);
     c.fill();
@@ -79,7 +79,7 @@ export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number,
   } else if (type === "wheatfarm") {
     box("#7a5230", -26, 8, 52, 12, 4);
     for (let i = -3; i <= 3; i++) {
-      const sx = i * 7 + Math.sin(time * 2 + i) * 3;
+      const sx: number | null = i * 7 + Math.sin(time * 2 + i) * 3;
       c.strokeStyle = "#c9a23a";
       c.lineWidth = 2.5;
       c.beginPath();

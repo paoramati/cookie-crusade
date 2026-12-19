@@ -5,7 +5,7 @@ import {
 } from "../game";
 
 // Epic sounds
-let noiseBuf = null;
+let noiseBuf: AudioBuffer | null = null;
 function noise(d = 0.4, v = 0.1, cut = 1500) {
   if (!AC || shared.mute) return;
   try {
@@ -28,7 +28,7 @@ function noise(d = 0.4, v = 0.1, cut = 1500) {
     src.stop(t + d + 0.02);
   } catch (e) {}
 }
-export const later = (ms: number, fn) => setTimeout(fn, ms);
+export const later = (ms: number, fn: () => void) => setTimeout(fn, ms);
 // a monster roar. big = 2 makes it HUGE
 export function roar(big = 1) {
   snd(120 * big ** 0.3, 1.1, "sawtooth", 0.12 * big, 0.35);

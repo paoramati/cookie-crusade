@@ -52,7 +52,7 @@ function setNextWave(n: number) {
   shared.G.pr = [];
   shared.G.autoT = 0;
 }
-for (const b of $("jump").querySelectorAll("[data-jump]"))
+for (const b of $("jump").querySelectorAll<HTMLElement>("[data-jump]"))
   b.addEventListener("click", () => setNextWave(shared.G.wave + 1 + Number(b.dataset.jump)));
 $("jumpto").addEventListener("click", () => {
   const answer = prompt("Which wave do you want next?", shared.G.wave + 1);
@@ -67,7 +67,7 @@ for (const k of Object.keys(ET)) {
 }
 function spawnGummy(n: number) {
   if (shared.modeKey !== "sandbox" || shared.G.over || shared.G.paused) return;
-  const type = $("spawnsel").value;
+  const type = $<HTMLButtonElement>("spawnsel").value;
   for (let i = 0; i < n; i++) shared.G.en.push(mk(type, i * 14));
   if (ET[type].boss) shared.G.fx.push({ k: "big", s: ET[type].boss + "!", life: 1.8, max: 1.8 });
 }

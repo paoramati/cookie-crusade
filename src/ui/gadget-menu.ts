@@ -1,4 +1,4 @@
-import type { Tower } from "../types";
+import type { Stats, TapEvent, Tower } from "../types";
 import {
   $,
   AIMS,
@@ -80,7 +80,7 @@ function upList(t: Tower, path: string) {
       : "Upgrade $" + upCost(t);
   return `<h4>${pathsOf(t.type)[path].name}</h4><ul>${items}</ul><button data-act="up" data-path="${path}" ${banned || locked || max || taken || shared.G.coins < upCost(t) ? "disabled" : ""}>${label}</button>`;
 }
-export function statList(s) {
+export function statList(s: Stats) {
   const rows = [];
   if (s.synergy) rows.push(["⭐ Synergy", s.synergy]);
   if (s.heat) rows.push(["Heats up to", s.heat + "x"], ["Beams", s.directions || s.beams]);
@@ -145,7 +145,7 @@ export function statList(s) {
 }
 // TWEAK ME: upgrade descriptions for the special ones. Others are worked out from the stats.
 // The name is gadget, path, upgrade number.
-const UP_DESC = {
+const UP_DESC: Record<string, string> = {
   "pepper power 1": "Spicier peppercorns: much more damage",
   "pepper power 2": "Peppercorns set gummies on fire for a moment",
   "pepper power 3": "Lobs a giant chilli from above. Slow but HUGE damage",
@@ -272,7 +272,7 @@ export function upDesc(type: string, path: string, i: number, t: Tower) {
 const menu = document.createElement("dialog");
 menu.className = "gmenu";
 document.body.appendChild(menu);
-let menuT = null,
+let menuT: Tower = null,
   wasPaused = false;
 function drawMenu() {
   const t = menuT,
@@ -320,7 +320,7 @@ function drawMenu() {
     `<div class="cols"><section><h3>Stats</h3>${statList(st(t))}</section>` +
     `<section><h3>Upgrades</h3>${ups}</section>` +
     `<section><h3>Fusions</h3>${fusions}${more}</section></div>`;
-  const icon = menu.querySelector("canvas").getContext("2d");
+  const icon = menu.querySelector("canvas").getContext("2d")!;
   icon.scale(2, 2);
   drawTower(icon, t.type, t.lvl, -0.6, 40, 48, true);
   icon.translate(40, 48);
@@ -344,7 +344,7 @@ menu.addEventListener("close", () => {
   shared.lastKey = "";
 });
 menu.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+  const b = (e as TapEvent).target.closest("button");
   if (!b) return;
   if (b.dataset.act === "up") {
     upgrade(menuT, b.dataset.path);
@@ -358,7 +358,7 @@ menu.addEventListener("click", (e) => {
   if (b.dataset.act === "close") menu.close();
 });
 export const noCookies = (path: string) => shared.modeKey === "one" && path === "cookie";
-export function upgrade(t: Tower, path: number) {
+export function upgrade(t: Tower, path?: number) {
   if (NET.role === "guest") {
     if (t.lvl < maxLvl(t) && !castleTaken(t) && shared.G.coins >= upCost(t) && !noCookies(path || t.path)) netSend({ t: "cmd", c: "up", id: t.id, path });
     return;
@@ -383,26 +383,26 @@ export function upgrade(t: Tower, path: number) {
   buzz(25);
   celebrate(t, 30, [PLATE[t.lvl - 1], "#fff"], "LEVEL UP!");
 }
-export let sellArm = null; // on touch screens, selling takes two taps
+export let sellArm: { id: number; until: number } | null = null; // on touch screens, selling takes two taps
 $("info").addEventListener("click", (e) => {
   const t = shared.G.sel;
   if (!t) return;
-  if (e.target.id === "up") upgrade(t);
-  if (e.target.id === "more") openMenu(t);
-  if (e.target.id === "aim") {
+  if ((e as TapEvent).target.id === "up") upgrade(t);
+  if ((e as TapEvent).target.id === "more") openMenu(t);
+  if ((e as TapEvent).target.id === "aim") {
     t.target = AIMS[(AIMS.indexOf(t.target || "first") + 1) % AIMS.length];
     if (NET.role === "guest") netSend({ t: "cmd", c: "aim", id: t.id, v: t.target });
   }
-  if (e.target.id === "closep") {
+  if ((e as TapEvent).target.id === "closep") {
     shared.G.sel = null;
     shared.G.fusing = false;
   }
-  if (e.target.id.startsWith("up-")) upgrade(t, e.target.id.slice(3));
-  if (e.target.id === "fuse" && (t.fused ? odysseyOk(t) && shared.G.coins >= odysseyPrice(t) : shared.G.coins >= cheapest(t))) {
+  if ((e as TapEvent).target.id.startsWith("up-")) upgrade(t, (e as TapEvent).target.id.slice(3));
+  if ((e as TapEvent).target.id === "fuse" && (t.fused ? odysseyOk(t) && shared.G.coins >= odysseyPrice(t) : shared.G.coins >= cheapest(t))) {
     shared.G.fusing = true;
     shared.G.place = null;
   }
-  if (e.target.id === "sell") {
+  if ((e as TapEvent).target.id === "sell") {
     const now = performance.now();
     if (COARSE() && !(sellArm && sellArm.id === t.id && now < sellArm.until)) {
       sellArm = { id: t.id, until: now + 2500 };

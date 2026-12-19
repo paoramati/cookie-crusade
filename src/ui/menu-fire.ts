@@ -12,13 +12,13 @@ const FIRE_AMOUNT = 420; // how many flame puffs a second, on each wall
 const fireCv = document.createElement("canvas");
 fireCv.id = "menufire";
 $("msg").insertBefore(fireCv, $("msg").firstChild);
-const fireCx = fireCv.getContext("2d");
+const fireCx = fireCv.getContext("2d")!;
 // soft glowing sprites, from white-hot blue in the middle to dark purple at the tips
-const makeSprites = (cols) =>
+const makeSprites = (cols: string[][]) =>
   cols.map(([r, g, b]) => {
     const sp = document.createElement("canvas");
     sp.width = sp.height = 64;
-    const c = sp.getContext("2d"),
+    const c = sp.getContext("2d")!,
       gr = c.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, "rgba(" + r + "," + g + "," + b + ",1)");
     gr.addColorStop(0.45, "rgba(" + r + "," + g + "," + b + ",0.6)");
@@ -29,7 +29,7 @@ const makeSprites = (cols) =>
     return sp;
   });
 const FIRE_BLUE = makeSprites([[170, 225, 255], [70, 180, 255], [40, 100, 255], [100, 60, 240], [135, 40, 200], [60, 15, 120]]);
-let fireBits = [],
+let fireBits: any[] = [],
   fireLast = 0,
   fireOn = false;
 export function menuFire(now: number) {

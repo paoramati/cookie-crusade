@@ -82,7 +82,7 @@ export function drawStand(t: Tower) {
   }
 }
 // For each gadget: what gets added at tier 1, 2, 3 and 4. s is -1 for left, 1 for right.
-export const EXTRAS = {
+export const EXTRAS: Record<string, ((...args: any[]) => void)[]> = {
   pepper: [
     // chilli peppers
     () => {

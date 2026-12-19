@@ -1,3 +1,4 @@
+import type { Segment } from "../types";
 import type { ModeDef } from "../types";
 import {
   MAPS,
@@ -31,5 +32,5 @@ export const leaveCoop = () => { if (shared.coopOn) { shared.coopOn = false; sha
 shared.mapKey = "kitchen";
 shared.PATH = MAPS[shared.mapKey].path;
 
-export const segs = [];
+export const segs: Segment[] = [];
 shared.PLEN = 0;

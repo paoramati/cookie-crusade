@@ -7,9 +7,9 @@ import {
 // Skipped on localhost and on the tailnet preview (.ts.net) so the live-reload dev server keeps working.
 // 📲 Install button: Chrome and Android install it as an app. On iPhone it shows how.
 {
-  let deferred = null;
+  let deferred: any = null;
   const btn = $("install"),
-    standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone,
+    standalone = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone,
     ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (ios && !standalone) btn.hidden = false;
   addEventListener("beforeinstallprompt", (e) => {
@@ -43,7 +43,7 @@ if (COARSE() && document.fullscreenEnabled) {
     } catch (err) {}
   });
 }
-let wake = null;
+let wake: WakeLockSentinel | null = null;
 async function keepAwake() {
   try {
     if (

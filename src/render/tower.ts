@@ -15,7 +15,7 @@ export function drawParts(t: Tower, c = cx) {
   for (const part of ART[t.type][t.path].slice(0, t.lvl)) part();
   shared.pc.restore();
 }
-export function drawTower(c: Ctx, type: string, lvl: number, ang: number, x: number, y: number, hot) {
+export function drawTower(c: Ctx, type: string, lvl: number, ang: number, x: number, y: number, hot: boolean) {
   if (type === "immobilizer") {
     c.save();
     c.translate(x, y);

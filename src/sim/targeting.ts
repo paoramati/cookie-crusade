@@ -6,7 +6,7 @@ import {
 
 // which gummy a gadget goes for (the Aim button changes it)
 export const AIMS = ["first", "last", "strong", "weak"],
-  AIM_NAMES = { first: "First", last: "Last", strong: "Strongest", weak: "Weakest" };
+  AIM_NAMES: Record<string, string> = { first: "First", last: "Last", strong: "Strongest", weak: "Weakest" };
 shared.AIM = "first";
 
 export const better = (e: Enemy, b: Enemy) => (shared.AIM === "last" ? e.d < b.d : shared.AIM === "strong" ? e.hp > b.hp : shared.AIM === "weak" ? e.hp < b.hp : e.d > b.d);

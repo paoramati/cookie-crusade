@@ -17,7 +17,7 @@ import {
 
 // GIANT things (forks, ice cubes, trees...) are obstacles: you cannot put a gadget on them. Hard maps have the most!
 // TWEAK ME: ["name", how many, how giant]. Bigger "how giant" = more space covered.
-export const MAP_BIG = {
+export const MAP_BIG: Record<string, [string, number, number][]> = {
   kitchen: [["fork", 2, 4], ["tomato", 1, 4], ["plate", 1, 3.4]],
   freezer: [["iceCube", 3, 4], ["fishStick", 1, 4]],
   volcano: [["rock", 5, 4.2], ["lavaPool", 2, 3.6]],
@@ -45,7 +45,7 @@ for (const [k, m] of Object.entries(MAPS)) {
   MAP_BIG[k] = MAP_BIG[m.looks];
 }
 // how wide each picture is, before it is made giant
-export const DECOR_SIZE = { wormhole: 30, ringedPlanet: 24, cloud: 16, palm: 22, umbrella: 16, plate: 15, lavaPool: 14, cheeseWedge: 12, ufo: 15, bubble: 10, rock: 11, pine: 12, tombstone: 9, trophy: 11, chest: 11, fork: 16, candyCane: 12, lollipop: 14, balloon: 12, cupcake: 14, cattail: 12, stalagmite: 10 };
+export const DECOR_SIZE: Record<string, number> = { wormhole: 30, ringedPlanet: 24, cloud: 16, palm: 22, umbrella: 16, plate: 15, lavaPool: 14, cheeseWedge: 12, ufo: 15, bubble: 10, rock: 11, pine: 12, tombstone: 9, trophy: 11, chest: 11, fork: 16, candyCane: 12, lollipop: 14, balloon: 12, cupcake: 14, cattail: 12, stalagmite: 10 };
 // the little decorations: 0 = none, 1 = all of them, 2 = double
 export const SMALL_DECOR = 0;
 // ---------- realistic giants: better shapes, then light and shadow are added to every giant
@@ -59,7 +59,7 @@ const rad = (c: Ctx, x1: number, y1: number, r1: number, x2: number, y2: number,
   stops.forEach(([at, col]) => g.addColorStop(at, col));
   return g;
 };
-DECOR.rock = (c: Ctx, r: () => void) => {
+DECOR.rock = (c: Ctx, r: (...args: any[]) => any) => {
   const pts = Array.from({ length: 9 }, (_, i) => {
     const a = i * 0.698 + r() * 0.3,
       d = 9 + r() * 4;
@@ -205,7 +205,7 @@ DECOR.pine = (c) => {
       dL(c, "rgba(0,0,0,.2)", 0.5, [k * w, y0 - 1], [k * w * 0.3, y0 - 9]);
   }
 };
-DECOR.tombstone = (c: Ctx, r: () => void) => {
+DECOR.tombstone = (c: Ctx, r: (...args: any[]) => any) => {
   c.beginPath();
   c.moveTo(-8, 10);
   c.lineTo(-8, -4);
@@ -303,7 +303,7 @@ DECOR.plate = (c) => {
       "#7a9bc8",
     );
 };
-DECOR.pepperoni = (c: Ctx, r: () => void) => {
+DECOR.pepperoni = (c: Ctx, r: (...args: any[]) => any) => {
   dC(
     c,
     0,
@@ -334,12 +334,12 @@ DECOR.pepperoni = (c: Ctx, r: () => void) => {
   dE(c, -3, -4, 3, 1.5, "rgba(255,255,255,.45)");
 };
 // light from the top left, soft shadows and a little grain
-let grain = null;
-function grainPattern(c) {
+let grain: HTMLCanvasElement | null = null;
+function grainPattern(c: Ctx) {
   if (!grain) {
     grain = document.createElement("canvas");
     grain.width = grain.height = 64;
-    const gc = grain.getContext("2d"),
+    const gc = grain.getContext("2d")!,
       img = gc.createImageData(64, 64);
     for (let i = 0; i < img.data.length; i += 4) {
       const v = Math.random() < 0.5 ? 0 : 255;
@@ -350,7 +350,7 @@ function grainPattern(c) {
   }
   return c.createPattern(grain, "repeat");
 }
-export function putGiant(c: Ctx, name: string, x: number, y: number, size: number, rad: number, rnd: () => void) {
+export function putGiant(c: Ctx, name: string, x: number, y: number, size: number, rad: number, rnd: (...args: any[]) => any) {
   const flat = DECOR_FLAT.has(name),
     extent =
       Math.ceil(Math.max((DECOR_SIZE[name] || 12) * 1.7 * size, rad * 1.4)) +
@@ -358,7 +358,7 @@ export function putGiant(c: Ctx, name: string, x: number, y: number, size: numbe
     px = Math.ceil(extent * 2 * S),
     o = document.createElement("canvas");
   o.width = o.height = px;
-  const oc = o.getContext("2d");
+  const oc = o.getContext("2d")!;
   oc.setTransform(S, 0, 0, S, extent * S, extent * S);
   oc.save();
   if (!DECOR_UP.has(name)) oc.rotate(rnd() * 6.283);

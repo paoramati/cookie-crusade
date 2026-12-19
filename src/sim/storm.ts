@@ -1,4 +1,4 @@
-import type { Enemy, Tower } from "../types";
+import type { Enemy, Stats, Tower } from "../types";
 import {
   ET,
   H,
@@ -17,7 +17,7 @@ import {
 // Nuclear warfare: a nuke hits the whole track.
 // ---- Antarctica ----
 // One Antarctica: its snowman, its hailstones, its avalanche and its iceberg.
-export function antarctica(t: Tower, s, dt: number) {
+export function antarctica(t: Tower, s: Stats, dt: number) {
   const live = shared.G.en.some((e) => !e.dead);
   if (s.snowman) {
     const m = (t.sm = t.sm || { cd: 0, flash: 0 });
@@ -113,7 +113,7 @@ function skyBolt(e: Enemy, dmg: number, splash: number) {
   shared.G.fx.push({ k: "ring", x: e.x, y: e.y, r: splash, c: "255,240,120", life: 0.3, max: 0.3 });
   for (const o of shared.G.en) if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= splash + ET[o.type].r) hit(o, o === e ? dmg : dmg * 0.5);
 }
-export function godThunder(t: Tower, s, dt: number) {
+export function godThunder(t: Tower, s: Stats, dt: number) {
   if (s.stormUp && t.sw == null) t.sw = shared.G.wave;
   if (t.cd > 0) return;
   const list = shared.G.en
@@ -142,7 +142,7 @@ export function godThunder(t: Tower, s, dt: number) {
   snd(300 + Math.random() * 200, 0.08, "sawtooth", 0.04, 0.5);
 }
 // The Tornado replaces the Milk Flood. Bosses go back to the start, regular gummies are wiped out.
-export function tornado(s) {
+export function tornado(s: Stats) {
   shared.G.milk = shared.modeKey === "sandbox" ? 3 : s.tornadoWait * (1 - perk("milk"));
   for (const e of [...shared.G.en]) {
     if (e.dead) continue;

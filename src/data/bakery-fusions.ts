@@ -1,4 +1,4 @@
-import type { Thing, Tower } from "../types";
+import type { Gadget, Stats, Thing, Tower, UpgradeStep } from "../types";
 import {
   FUSE_BUFF,
   FUSE_SPEED,
@@ -10,7 +10,7 @@ import {
 // income is coins baked every 3 seconds (every = seconds between bakes). A higher number in BAKE_MULT = more money.
 const BAKE_MULT = [1, 1.65, 2.4, 3.3, 5];
 const inc = (b: Thing, L: number) => Math.round(b.income * BAKE_MULT[L]);
-export const BAKE_UP = {
+export const BAKE_UP: Record<string, UpgradeStep[]> = {
   factory: [
     { name: "Conveyor belt", desc: () => "Bakes $160 each time", fn: (s) => (s.income = 160) },
     { name: "Night shift", desc: () => "Bakes every 2 seconds instead of 3", fn: (s) => (s.every = 2) },
@@ -62,7 +62,7 @@ export const BAKE_UP = {
 };
 for (const [k, list] of Object.entries(BAKE_UP)) TT[k].up = list.map((u) => u.name);
 // what each Bakery fusion can do before any upgrade, then the upgrades stacked on top
-export function bakeStats(t: Tower, s, b: Thing, L: number) {
+export function bakeStats(t: Tower, s: Stats, b: Gadget, L: number) {
   s.range = b.range;
   s.rate = b.rate * FUSE_SPEED;
   s.dmg = b.dmg * FUSE_BUFF;

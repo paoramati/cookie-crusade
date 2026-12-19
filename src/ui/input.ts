@@ -1,3 +1,4 @@
+import type { TapEvent } from "../types";
 import {
   KEYS,
   LIFT,
@@ -19,7 +20,7 @@ import {
   tryPlace,
 } from "../game";
 
-function endDrag(e: PointerEvent, cancelled) {
+function endDrag(e: PointerEvent, cancelled: boolean) {
   if (!shared.drag || e.pointerId !== shared.drag.id) return;
   const d = shared.drag;
   shared.drag = null;
@@ -43,7 +44,7 @@ cv.addEventListener("pointermove", (e) => {
   }
   shared.ptr = toL(e);
 });
-function endAim(e: PointerEvent, cancelled) {
+function endAim(e: PointerEvent, cancelled: boolean) {
   if (!shared.aim || e.pointerId !== shared.aim.id) return;
   const a = shared.aim;
   shared.aim = null;
@@ -110,7 +111,7 @@ cv.addEventListener("pointerdown", (e) => {
   shared.lastKey = "";
 });
 addEventListener("keydown", (e) => {
-  if (e.target.closest && e.target.closest("button") && e.key === " ")
+  if ((e as TapEvent).target.closest && (e as TapEvent).target.closest("button") && e.key === " ")
     return;
   const i = +e.key - 1;
   if (i >= 0 && i < KEYS.length) {

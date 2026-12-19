@@ -15,7 +15,7 @@ import {
 
 // 📅 DAILY QUESTS. Three new quests every day. Finish one to win money for the cookie bank.
 // TWEAK ME: the quest list. text = what to do ({n} becomes the goal), goal = how many, pay = bank money for finishing.
-export const QUESTS = {
+export const QUESTS: Record<string, { text: string; goal: number; pay: number }> = {
   kills: { text: "Pop {n} gummies", goal: 200, pay: 60 },
   waves: { text: "Beat {n} waves", goal: 8, pay: 60 },
   combos: { text: "Make {n} element combos", goal: 10, pay: 80 },
@@ -85,4 +85,4 @@ export function payWin(kind: number) {
   if (shared.G.pc && NET.role === "host") netSend({ t: "pay", id, amount }); // player 2 gets paid too
   return amount;
 }
-export const bankNote = (n: string, times) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");
+export const bankNote = (n: string, times?: number) => (n ? " 🏦 You won $" + n + " for the cookie bank!" : "");

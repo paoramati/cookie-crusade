@@ -1,3 +1,4 @@
+import type { Stats } from "../types";
 import type { Enemy, Thing, Tower } from "../types";
 import {
   ET,
@@ -29,8 +30,8 @@ export function odyTick(t: Tower, dt: number) {
   if (!rc) return;
   const speed = t.path === "speed",
     res = odyResonance(t),
-    s = {
-      ...rc,
+    s: Stats = {
+      ...(rc as any),
       every: rc.every * (speed ? Math.pow(0.8, t.lvl) : 1) * (res ? 0.6 : 1),
       t5mul: (speed ? 0.8 : 1 + 0.6 * t.lvl) * (res ? 1.5 : 1),
     };

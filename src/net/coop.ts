@@ -34,8 +34,8 @@ const NTFY = "https://ntfy.sh/";
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] };
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I to mix up
 const makeCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
-const topic = (code, end: number) => NTFY + "cookiecrusade-" + code.toLowerCase() + "-" + end;
-export const netSend = (m) => {
+const topic = (code: string, end: number) => NTFY + "cookiecrusade-" + code.toLowerCase() + "-" + end;
+export const netSend = (m: any) => {
   if (NET.ch && NET.ch.readyState === "open" && NET.ch.bufferedAmount < 400000) NET.ch.send(JSON.stringify(m));
 };
 const netStatus = (txt: string) => ($("netmsg").textContent = txt);
@@ -46,13 +46,13 @@ export function netClose() {
   NET.role = NET.ch = NET.pc = NET.es = null;
   NET.ready = false;
 }
-const waitIce = (pc) =>
+const waitIce = (pc: RTCPeerConnection) =>
   new Promise((done) => {
     if (pc.iceGatheringState === "complete") return done();
     pc.addEventListener("icegatheringstatechange", () => pc.iceGatheringState === "complete" && done());
     setTimeout(done, 4000);
   });
-function netWire(ch) {
+function netWire(ch: RTCDataChannel) {
   NET.ch = ch;
   ch.onopen = () => {
     NET.ready = true;
@@ -64,7 +64,7 @@ function netWire(ch) {
       shared.G.paused = false;
     }
   };
-  ch.onmessage = (ev) => {
+  ch.onmessage = (ev: MessageEvent) => {
     let m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.t === "hello" && NET.role === "guest") {
@@ -124,7 +124,7 @@ async function netHost() {
     netStatus("Could not make a game. Check the internet and try again.");
   }
 }
-async function netJoin(code) {
+async function netJoin(code: string) {
   code = code.trim().toUpperCase();
   if (code.length !== 5) return netStatus("Codes have 5 letters or numbers.");
   NET.role = "guest";
@@ -155,7 +155,7 @@ async function netJoin(code) {
   }
 }
 // host: do what the guest asked, using the guest's coins
-function netCmd(m) {
+function netCmd(m: any) {
   const keep = [shared.G.turn, shared.G.sel, shared.G.place, shared.G.fusing];
   shared.G.turn = 1;
   try {
@@ -184,7 +184,7 @@ function netCmd(m) {
 // host: tell the guest what the game looks like (15 times a second)
 export function netSnap() {
   const drop = (k: string, v: number) => (v instanceof Set || (k === "target" && typeof v === "object") || k === "sub" ? undefined : v);
-  const base = { t: "s", pc: shared.G.pc, lives: shared.G.lives, wave: shared.G.wave, running: shared.G.running, over: shared.G.over, won: shared.G.won, milk: shared.G.milk, hpMul: shared.G.hpMul, lost: shared.G.lost || 0, speed: shared.G.speed, auto: shared.G.auto, superOn: !!shared.G.superOn, tw: shared.G.tw, en: shared.G.en };
+  const base: Record<string, any> = { t: "s", pc: shared.G.pc, lives: shared.G.lives, wave: shared.G.wave, running: shared.G.running, over: shared.G.over, won: shared.G.won, milk: shared.G.milk, hpMul: shared.G.hpMul, lost: shared.G.lost || 0, speed: shared.G.speed, auto: shared.G.auto, superOn: !!shared.G.superOn, tw: shared.G.tw, en: shared.G.en };
   const fresh = shared.G.fx.filter((f) => !f.sent && NETFX.has(f.k)).slice(0, 40);
   for (const f of fresh) f.sent = true;
   base.fx = fresh;
@@ -197,7 +197,7 @@ export function netSnap() {
   }
 }
 // guest: take the host's picture of the game
-function netApply(m) {
+function netApply(m: any) {
   const now = performance.now(),
     gap = Math.max(0.03, (now - NET.last) / 1000),
     old = new Map(shared.G.en.map((e) => [e.id, e]));
@@ -283,7 +283,7 @@ $("netjoinbtn").addEventListener("click", () => {
 });
 $("netgo").addEventListener("click", () => {
   audioInit();
-  netJoin($("netin").value);
+  netJoin($<HTMLButtonElement>("netin").value);
 });
 $("netin").addEventListener("keydown", (e) => e.key === "Enter" && $("netgo").click());
 $("netback").addEventListener("click", () => {

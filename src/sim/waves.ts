@@ -13,7 +13,7 @@ const RUSH_RAMP = 0.07; // ... and every wave adds this much, until they are at 
 export const rushEase = () => (shared.modeKey === "bossrush" ? Math.min(1, RUSH_START + RUSH_RAMP * (shared.G.wave - 1)) : 1);
 export const winWave = () => (shared.modeKey === "bossrush" ? RUSH_WIN : 30);
 function bossRushWave(n: number) {
-  const q = [],
+  const q: { type: string; at: number; [k: string]: any }[] = [],
     kinds = ["boss", "queen", "wizard", "dragon"];
   let t = 0;
   const add = (type: string, c: number, g: number) => {
@@ -34,7 +34,7 @@ function bossRushWave(n: number) {
 // TWEAK ME: what shows up in each wave. n is the wave number.
 export function makeWave(n: number) {
   if (shared.modeKey === "bossrush") return bossRushWave(n);
-  const q = [];
+  const q: { type: string; at: number; [k: string]: any }[] = [];
   let t = 0;
   // TWEAK ME: late waves squeeze together. gap = seconds between gummies, it keeps shrinking every wave.
   const gap = Math.max(0.09, 0.85 * Math.pow(0.95, n));

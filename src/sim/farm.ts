@@ -1,4 +1,4 @@
-import type { Enemy, Tower } from "../types";
+import type { Enemy, Stats, Tower } from "../types";
 import {
   ET,
   H,
@@ -17,7 +17,7 @@ import {
 // ---- Wheat Farm ----
 export const bossy = (e: Enemy) => ET[e.type].boss || ET[e.type].insane || e.type === "boss" || e.type === "king";
 // Finds a good spot to grow wheat: near the gummy the farm is aiming at, covering lots of track.
-function wheatSpot(t: Tower, s, e: Enemy) {
+function wheatSpot(t: Tower, s: Stats, e: Enemy) {
   let best = null,
     bs = -1e9;
   for (let i = 0; i < 40; i++) {
@@ -43,7 +43,7 @@ function wheatSpot(t: Tower, s, e: Enemy) {
   }
   return best;
 }
-export function farm(t: Tower, s, dt: number) {
+export function farm(t: Tower, s: Stats, dt: number) {
   t.wcd = (t.wcd ?? 1) - dt;
   t.tcd = (t.tcd ?? 3) - dt;
   if (s.sweepEvery) t.swp = (t.swp ?? s.sweepEvery) - dt;

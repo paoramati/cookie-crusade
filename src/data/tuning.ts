@@ -36,7 +36,7 @@ export const SUPER_GROWTH = 0.35; // Super mode: extra toughness every wave afte
 const HARD_SPEED = 0.9; // gummy speed
 export const gummySpeed = () => HARD_SPEED * (MAPS[shared.mapKey].speed || 1) * MODES[shared.modeKey].speed * (shared.G && shared.G.mb ? shared.G.mb.walk : 1);
 // TWEAK ME: fusion prices. Stronger fusions cost more.
-const PRICES = {
+const PRICES: Record<string, number> = {
   megablender: 1500,
   forklauncher: 650,
   vortex: 800,
@@ -81,7 +81,7 @@ export const REGULAR_NERF = 0.85; // regular gadgets hit this much as hard...
 export const REGULAR_SLOW = 1.1; // ...and shoot this much slower (bigger = slower)
 export const isRegular = (type: string) => !TT[type].mix && type !== "bakery";
 export const isFusion = (type: string) => !!TT[type].mix && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(type);
-const priceOf = (a: number, b) => Math.round(PRICES[mixOf(a, b)] * FUSE_PRICE);
+const priceOf = (a: number, b: string) => Math.round(PRICES[mixOf(a, b)] * FUSE_PRICE);
 export const cheapest = (t: Tower) =>
   Math.min(
     ...KEYS.filter((k) => mixOf(t.type, k)).map((k) =>
@@ -89,7 +89,7 @@ export const cheapest = (t: Tower) =>
     ),
   );
 // A Forge makes things cheaper nearby. The Fiery Forge makes everything cheaper.
-export function cheaper(price: number, x: number, y: number, type: string) {
+export function cheaper(price: number, x: number, y: number, type?: string) {
   let off = 0;
   for (const o of shared.G.tw) {
     const s = st(o);

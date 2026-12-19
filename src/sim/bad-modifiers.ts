@@ -1,4 +1,4 @@
-import type { Thing } from "../types";
+import type { TapEvent, Thing } from "../types";
 import {
   $,
   ET,
@@ -15,7 +15,7 @@ import {
 export const BAD_EVERY = 5;
 export const BAD_CASH = 4; // how many times the cash you earn in this mode
 const BAD_PAY = [1000, 3000, 8000, 25000]; // what you get paid for picking a Common, Rare, Epic or Legendary (at wave 5, more later)
-const BADS = [
+const BADS: { r: number; name: string; desc: string; add?: Record<string, number>; cut?: Record<string, number>; [k: string]: any }[] = [
   // add new ones at the bottom, so saved games remember the right cards
   { r: 0, name: "Jogging Shoes", desc: "Gummies walk 15% faster", add: { walk: 0.15 } },
   { r: 0, name: "Second Breakfast", desc: "Gummies have 30% more health", add: { hp: 0.3 } },
@@ -35,7 +35,7 @@ const BADS = [
 export const badSum = (k: string) => (shared.G && shared.G.bads ? shared.G.bads.reduce((n, i) => n + (BADS[i]?.add?.[k] || 0), 0) : 0);
 export const badCut = (k: string) => (shared.G && shared.G.bads ? shared.G.bads.reduce((n, i) => n * (1 - (BADS[i]?.cut?.[k] || 0)), 1) : 1);
 function badRoll() {
-  const cards = [];
+  const cards: any[] = [];
   while (cards.length < 3) {
     let x = Math.random() * 100,
       r = 0;
@@ -58,7 +58,7 @@ function openBadPick() {
   }
   badWasPaused = shared.G.paused;
   shared.G.paused = true;
-  const own = {};
+  const own: Record<number, number> = {};
   for (const i of shared.G.bads || []) own[i] = (own[i] || 0) + 1;
   const have = Object.entries(own)
     .map(([i, n]) => BADS[i].name + (n > 1 ? " x" + n : ""))
@@ -75,7 +75,7 @@ function openBadPick() {
 }
 badDlg.addEventListener("cancel", (e) => e.preventDefault());
 badDlg.addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-bad]");
+  const b = (e as TapEvent).target.closest<HTMLButtonElement>("button[data-bad]")!;
   if (!b || !shared.G.badDue) return;
   const i = +b.dataset.bad;
   shared.G.coins += badPay(i);
@@ -105,5 +105,5 @@ export function badWave(q: Thing) {
   if (shared.G.mb.twin) for (const j of q.filter((j: Thing) => ET[j.type].boss)) for (let k = 0; k < shared.G.mb.twin; k++) q.push({ type: j.type, at: j.at + 1.5 * (k + 1) });
   for (let k = 0; k < shared.G.mb.thieves; k++) q.push({ type: "thief", at: (last * (k + 0.5)) / shared.G.mb.thieves });
   for (let k = 0; k < shared.G.mb.bandits; k++) q.push({ type: "bandit", at: (last * (k + 0.5)) / shared.G.mb.bandits });
-  return q.sort((a, b: Thing) => a.at - b.at);
+  return q.sort((a: any, b: Thing) => a.at - b.at);
 }

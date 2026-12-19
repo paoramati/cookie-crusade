@@ -33,29 +33,29 @@ function P(color: string, ...p) {
   shared.pc.fillStyle = color;
   shared.pc.fill();
 }
-function L(color: string, width, ...p) {
+function L(color: string, width: number, ...p) {
   trace(p);
   shared.pc.strokeStyle = color;
   shared.pc.lineWidth = width;
   shared.pc.stroke();
 }
-function O(color: string, x: number, y: number, r: number, width) {
+function O(color: string, x: number, y: number, r: number, width: number) {
   shared.pc.strokeStyle = color;
   shared.pc.lineWidth = width;
   shared.pc.beginPath();
   shared.pc.arc(x, y, r, 0, 7);
   shared.pc.stroke();
 }
-const both = (f) => [-1, 1].forEach(f); // draws on the left and the right
+const both = (f: (side: number) => void) => [-1, 1].forEach(f); // draws on the left and the right
 const wave = (speed: number, size: number) => Math.sin(shared.G.t * speed) * size;
-function orbit(n: number, rx: number, ry: number, y: number, speed: number, f: () => void) {
+function orbit(n: number, rx: number, ry: number, y: number, speed: number, f: (...args: any[]) => any) {
   for (let i = 0; i < n; i++) {
     const a = shared.G.t * speed + (i * 6.283) / n;
     f(Math.cos(a) * rx, y + Math.sin(a) * ry, i);
   }
 }
 // TWEAK ME: how upgrades look. Each gadget path lists its parts: tiers 1, 2, 3 are small and match the upgrade name, tier 4 is the big one.
-export const ART = {
+export const ART: Record<string, Record<string, (() => void)[]>> = {
   lasertower: {
     power: [
       () => both((s: number) => P("#1d4f99", s * 17, -10, s * 28, -14, s * 28, -2, s * 17, 2)),

@@ -8,7 +8,7 @@ import {
 } from "../game";
 
 // TWEAK ME: names for every gadget's speed path (its power path names are the "up" lists).
-export const SPEED_UP = {
+export const SPEED_UP: Record<string, string[]> = {
   forklauncher: ["Quick fling", "Far fling", "Fork rain", "Fork Storm"],
   vortex: ["Fast spin", "Wide aim", "Twin spin", "Vortex Barrage"],
   frostmag: ["Quick frost", "Wide frost", "Frost frenzy", "Flash Freeze"],
@@ -71,7 +71,7 @@ export const pathsOf = (type: string) =>
         },
       };
 export const upNames = (t: Tower, path = t.path) => {
-  const names = odyUp(t) ? odyUp(t)[path].map((u) => u.name) : pathsOf(t.type)[path].up,
+  const names = odyUp(t) ? odyUp(t)[path].map((u: any) => u.name) : pathsOf(t.type)[path].up,
     top = isSuper() && TIER5[t.type] && TIER5[t.type][path];
   return top ? [...names, top.name] : names;
 };

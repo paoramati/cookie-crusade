@@ -15,9 +15,9 @@ import {
 } from "../game";
 
 // ---------- the skill tree screen
-let treePick = null;
+let treePick: [any, number] | null = null;
 const SVGNS = "http://www.w3.org/2000/svg";
-const svgEl = (tag: string, attrs, parent, text: string) => {
+const svgEl = (tag: string, attrs: Record<string, string | number>, parent: Element, text?: string) => {
   const e = document.createElementNS(SVGNS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   if (text !== undefined) e.textContent = text;

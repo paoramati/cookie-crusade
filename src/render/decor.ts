@@ -5,7 +5,7 @@ import {
 
 // ---------- map decorations (pictures on the floor that never get in the way)
 // TWEAK ME: what each map is decorated with. ["name", how many]. Change the numbers to add or remove decorations!
-export const MAP_DECOR = {
+export const MAP_DECOR: Record<string, (string | number)[][]> = {
   kitchen: [
     ["tomato", 7],
     ["egg", 5],
@@ -136,7 +136,7 @@ export const MAP_DECOR = {
     ["ripple", 6],
   ],
 };
-export const dE = (c: Ctx, x: number, y: number, rx: number, ry: number, fill: string, edge: string, w = 1.2) => {
+export const dE = (c: Ctx, x: number, y: number, rx: number, ry: number, fill: string, edge?: string, w = 1.2) => {
   c.beginPath();
   c.ellipse(x, y, rx, ry, 0, 0, 7);
   if (fill) {
@@ -149,7 +149,7 @@ export const dE = (c: Ctx, x: number, y: number, rx: number, ry: number, fill: s
     c.stroke();
   }
 };
-export const dC = (c: Ctx, x: number, y: number, r: number, fill: string, edge: string, w: number) => dE(c, x, y, r, r, fill, edge, w);
+export const dC = (c: Ctx, x: number, y: number, r: number, fill: string, edge?: string, w?: number) => dE(c, x, y, r, r, fill, edge, w);
 export const dP = (c: Ctx, fill: string, edge: string, ...pts) => {
   c.beginPath();
   for (const [x, y] of pts) c.lineTo(x, y);
@@ -183,7 +183,7 @@ const dN = (c: Ctx, n: number, R: number, fill: string, edge: string, turn = 0) 
       Math.sin(turn + (i * 6.283) / n) * R,
     ]),
   );
-export const dS = (c: Ctx, n: number, R: number, r2: number, fill: string, edge: string, turn = -Math.PI / 2) =>
+export const dS = (c: Ctx, n: number, R: number, r2: number, fill: string, edge?: string, turn = -Math.PI / 2) =>
   dP(
     c,
     fill,
@@ -193,7 +193,7 @@ export const dS = (c: Ctx, n: number, R: number, r2: number, fill: string, edge:
       Math.sin(turn + (i * Math.PI) / n) * (i % 2 ? r2 : R),
     ]),
   );
-const pickOf = (r: () => void, list) => list[Math.floor(r() * list.length)];
+const pickOf = (r: (...args: any[]) => any, list: any[]) => list[Math.floor(r() * list.length)];
 const cap = (c: Ctx, rad: number, fill: string, edge: string) => {
   c.beginPath();
   c.arc(0, 0, rad, Math.PI, 0);
@@ -204,7 +204,7 @@ const cap = (c: Ctx, rad: number, fill: string, edge: string) => {
   c.lineWidth = 1.2;
   c.stroke();
 };
-export const DECOR = {
+export const DECOR: Record<string, (c: Ctx, r: number) => void> = {
   // kitchen
   tomato: (c: Ctx) => {
     dC(c, 0, 0, 9, "#e03b2f", "#8f1d16");
@@ -974,7 +974,7 @@ function dBox(c: Ctx, fill: string, x: number, y: number, w: number, h: number, 
   c.stroke();
 }
 // things that stand up (so they are not turned around) and flat things (that cast no shadow)
-export const DECOR_UP = new Set([
+export const DECOR_UP: Record<string, number> = new Set([
   "pine",
   "tombstone",
   "candle",

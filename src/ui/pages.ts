@@ -1,3 +1,4 @@
+import type { TapEvent } from "../types";
 import {
   $,
   COMBO_HELP,
@@ -15,7 +16,7 @@ const bigPage = document.createElement("dialog");
 bigPage.className = "bigpage";
 document.body.appendChild(bigPage);
 bigPage.addEventListener("click", (e) => {
-  if (e.target === bigPage || e.target.closest("[data-closepage]")) bigPage.close(); // tapping outside the page closes it too
+  if (e.target === bigPage || (e as TapEvent).target.closest("[data-closepage]")) bigPage.close(); // tapping outside the page closes it too
 });
 function openPage(title: string, body: number) {
   bigPage.innerHTML = '<header><h2>' + title + '</h2><button data-closepage type="button">✕ Close</button></header><div class="bpbody">' + body + "</div>";

@@ -3,7 +3,7 @@ import {
 } from "../game";
 
 // ---------- audio
-export let AC = null;
+export let AC: AudioContext | null = null;
 shared.mute = false;
 export let lastPop = 0;
 

@@ -10,7 +10,7 @@ export const W = 960,
 export const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 // True on touch-first devices (phones, tablets). Used for touch-only extras.
 export const COARSE = () => matchMedia("(hover: none) and (pointer: coarse)").matches;
-export const buzz = (pattern) => {
+export const buzz = (pattern: number | number[]) => {
   try {
     if (COARSE() && navigator.vibrate) navigator.vibrate(pattern);
   } catch (err) {}

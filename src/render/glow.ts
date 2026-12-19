@@ -17,7 +17,7 @@ export function blob(color: string) {
   if (p) return p;
   p = document.createElement("canvas");
   p.width = p.height = 64;
-  const c = p.getContext("2d");
+  const c = p.getContext("2d")!;
   c.fillStyle = color;
   c.fillRect(0, 0, 64, 64);
   const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -57,7 +57,7 @@ const light = document.createElement("canvas");
 light.width = W;
 light.height = H;
 {
-  const c = light.getContext("2d");
+  const c = light.getContext("2d")!;
   let g = c.createRadialGradient(W * 0.38, H * 0.25, 20, W * 0.45, H * 0.4, W * 0.55);
   g.addColorStop(0, "rgba(255,240,200,.22)");
   g.addColorStop(1, "rgba(255,240,200,0)");

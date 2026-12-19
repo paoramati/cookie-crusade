@@ -1,4 +1,4 @@
-import type { Enemy, Tower } from "../types";
+import type { Enemy, Stats, Tower } from "../types";
 import {
   ET,
   TT,
@@ -42,7 +42,7 @@ export function thiefPopped(e: Enemy) {
   e.sack = 0;
 }
 // Iron Immobilizer: everything in reach is locked in place. Bosses too, except Omega.
-export function immobTick(t: Tower, s, dt: number) {
+export function immobTick(t: Tower, s: Stats, dt: number) {
   if (t.cd > 0 || !shared.G.running) return;
   const list = shared.G.en.filter((e) => !e.dead && e.type !== "omega" && Math.hypot(e.x - t.x, e.y - t.y) <= s.range + ET[e.type].r);
   if (!list.length) return;

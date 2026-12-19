@@ -81,7 +81,7 @@ function drawSunCore(t: Tower) {
   cx.stroke();
 }
 // every Odyssey recipe gets its own look, no faces: a spinning ring from element 1 around a glowing core with an emblem from element 2
-const ODY_LOOK = {
+const ODY_LOOK: Record<string, string[]> = {
   fire: ["#ff5a1f", "#ffc73f"],
   ice: ["#5fc8ff", "#e8fbff"],
   zap: ["#ffd21f", "#c58bff"],
@@ -192,7 +192,7 @@ function odyEmblem(el: string) {
     }
   }
 }
-function drawOdyFusion(t: Tower, rc) {
+function drawOdyFusion(t: Tower, rc: any) {
   const [e1, e2] = odyKey(t.parts[0], t.parts[1]).split(" "),
     [c1] = ODY_LOOK[e1],
     [c2, c3] = ODY_LOOK[e2],
@@ -225,7 +225,7 @@ export function drawOdyssey(t: Tower) {
   if (odyRecipe(t)) return drawOdyFusion(t, odyRecipe(t));
   const [a, b] = subsOf(t);
   glow(0, -4, 44, "#ffd740", 0.55);
-  for (const [v, ox] of [[a, -17], [b, 17]]) {
+  for (const [v, ox] of [[a, -17], [b, 17]] as [Tower, number][]) {
     cx.save();
     cx.translate(ox, ox > 0 ? -2 : 2);
     cx.scale(0.82, 0.82);
@@ -243,7 +243,7 @@ export function drawOdyssey(t: Tower) {
   }
 }
 export const baseOf = (type: string) => TT[type].base || type;
-export const mixOf = (a: number, b) =>
+export const mixOf = (a: number, b: string) =>
   Object.keys(TT).find(
     (k) =>
       TT[k].mix &&

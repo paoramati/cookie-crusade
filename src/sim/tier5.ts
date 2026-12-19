@@ -1,4 +1,4 @@
-import type { Ctx, Enemy, Tower } from "../types";
+import type { Ctx, Enemy, Stats, Tower } from "../types";
 import {
   ET,
   H,
@@ -17,7 +17,7 @@ import {
 
 // Hailstorm: freezes everything on the map, even bosses.
 // Tier 5 special powers. Each one waits for its timer, then does something big.
-export function t5Tick(t: Tower, s, dt: number) {
+export function t5Tick(t: Tower, s: Stats, dt: number) {
   if (!shared.G.running) return;
   t.t5cd = (t.t5cd ?? s.every * 0.5) - dt;
   if (t.t5cd > 0) return;
@@ -124,7 +124,7 @@ export function t5Tick(t: Tower, s, dt: number) {
     snd(200, 0.6, "sawtooth", 0.1, 4);
   }
 }
-export function hailstorm(t: Tower, s, dt: number) {
+export function hailstorm(t: Tower, s: Stats, dt: number) {
   if (t.hail > 0) t.hail -= dt;
   if (t.hail > 0 || !shared.G.en.some((e) => !e.dead)) return;
   t.hail = s.hailEvery;
@@ -148,7 +148,7 @@ export function ignite(e: Enemy, dps: number, time = 2) {
 }
 export const puddle = (x: number, y: number, dps: number, life: number) => shared.G.lava.push({ x, y, dps, life, r: 38 });
 // Fiery Forge: no normal attack, it spits lava onto the track nearby.
-export function fieryForge(t: Tower, s, dt: number) {
+export function fieryForge(t: Tower, s: Stats, dt: number) {
   t.spit = (t.spit || 0) - dt;
   if (t.spit > 0 || !shared.G.running) return;
   const spots = [];

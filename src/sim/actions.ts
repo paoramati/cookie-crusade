@@ -1,4 +1,4 @@
-import type { Tower } from "../types";
+import type { TapEvent, Tower } from "../types";
 import {
   BAKERY_FUSIONS,
   LIFT,
@@ -120,7 +120,7 @@ export function doFuse(a: Tower, near: Tower) {
   return true;
 }
 // Puts a gadget down if the spot is free and there are enough coins.
-export function tryPlace(type: string, x: number, y: number, keep, say) {
+export function tryPlace(type: string, x: number, y: number, keep?: boolean, say?: boolean) {
   const T = TT[type],
     mats = matsFor(type);
   const cost = cheaper(T.cost, x, y, type);
@@ -183,7 +183,7 @@ shared.aim = null;
 shared.drag = null;
  // a finger dragging a gadget out of the shop
 shop.addEventListener("pointerdown", (e) => {
-  const b = e.target.closest("button");
+  const b = (e as TapEvent).target.closest("button");
   if (!b || b.disabled || shared.G.paused || shared.G.over || e.pointerType === "mouse") return;
   shared.drag = {
     t: b.dataset.t,

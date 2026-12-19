@@ -1,4 +1,4 @@
-import type { Tower } from "../types";
+import type { TapEvent, Tower } from "../types";
 import {
   $,
   AIM_NAMES,
@@ -50,7 +50,7 @@ shop.innerHTML = KEYS.map(
 shop.insertAdjacentHTML("beforeend", `<button data-t="immobilizer" hidden title="${TT.immobilizer.desc}"><canvas width="104" height="104"></canvas>${TT.immobilizer.name}<small>${TT.immobilizer.desc}</small><span class="p"></span></button>`);
 const shopBtns = [...shop.querySelectorAll("button")];
 for (const b of shopBtns) {
-  const c = b.querySelector("canvas").getContext("2d");
+  const c = b.querySelector("canvas").getContext("2d")!;
   c.scale(2, 2);
   drawTower(c, b.dataset.t, 0, -0.6, 26, 24, true);
 }
@@ -63,7 +63,7 @@ shared.noClickUntil = 0;
  // ignore the click that follows a drag
 shop.addEventListener("click", (e) => {
   if (performance.now() < shared.noClickUntil) return;
-  const b = e.target.closest("button");
+  const b = (e as TapEvent).target.closest("button");
   if (b) {
     audioInit();
     pick(b.dataset.t);
@@ -98,7 +98,7 @@ export function ui() {
     b.disabled = (shared.G.coins < cost || (need && !hasMats(need))) && shared.G.place !== b.dataset.t;
     b.classList.toggle("on", shared.G.place === b.dataset.t);
   }
-  const go = $("go");
+  const go = $<HTMLButtonElement>("go");
   go.disabled = shared.G.running || shared.G.over;
   go.textContent = shared.G.running
     ? "Wave " + shared.G.wave + " in progress"
@@ -108,7 +108,7 @@ export function ui() {
   $("superbtn").setAttribute("aria-pressed", String(!!shared.G.superOn));
   drawPeek();
   const wait = Math.ceil(shared.G.milk || 0);
-  $("milk").disabled = wait > 0 || (!shared.G.running && shared.modeKey !== "sandbox") || shared.G.over;
+  $<HTMLButtonElement>("milk").disabled = wait > 0 || (!shared.G.running && shared.modeKey !== "sandbox") || shared.G.over;
   $("milk").textContent = wait > 0 ? "🥛 Refilling... " + wait : shared.G.tw.some((o) => o.type === "godthunder" && o.lvl >= 2) ? "🌪️ Tornado (M)" : "🥛 Milk Flood (M)";
   $("spd").textContent = "⏩ " + shared.G.speed + "x";
   $("spd").title = "Game speed";
