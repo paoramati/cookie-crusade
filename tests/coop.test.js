@@ -7,16 +7,22 @@ const { setup, newContext, url } = require("./helpers");
 setup({ args: ["--disable-features=WebRtcHideLocalIpsWithMdns"] });
 
 const board = new Map();
+const posted = [];
 async function fakeNtfy(context) {
+  let open = true;
+  context.on("close", () => (open = false));
   await context.route(/https:\/\/ntfy\.sh\/.*/, async (route) => {
     const url = new URL(route.request().url());
     const [, topic, kind] = url.pathname.split("/");
     const headers = { "Access-Control-Allow-Origin": "*" };
     if (route.request().method() === "POST") {
       board.set(topic, route.request().postData());
+      posted.push(topic.slice(-1));
       return route.fulfill({ status: 200, headers, body: "{}" });
     }
-    if (kind === "sse") while (!board.has(topic)) await new Promise((r) => setTimeout(r, 100));
+    // Stop waiting when the test ends, or a failed test would keep the run alive forever.
+    if (kind === "sse") while (open && !board.has(topic)) await new Promise((r) => setTimeout(r, 100));
+    if (!open) return;
     const line = JSON.stringify({ event: "message", message: board.get(topic) });
     return route.fulfill(kind === "sse" ? { status: 200, headers, contentType: "text/event-stream", body: "data: " + line + "\n\n" } : { status: 200, headers, body: line + "\n" });
   });
@@ -43,8 +49,14 @@ test("a guest joins with the code, builds a gadget and sees the host's wave", as
   await guest.page.locator("#netjoinbtn").click();
   await guest.page.locator("#netin").fill(code);
   await guest.page.locator("#netgo").click();
-  await host.page.locator("#net").waitFor({ state: "hidden", timeout: 20000 });
-  await guest.page.locator("#net").waitFor({ state: "hidden", timeout: 20000 });
+  try {
+    await host.page.locator("#net").waitFor({ state: "hidden", timeout: 20000 });
+    await guest.page.locator("#net").waitFor({ state: "hidden", timeout: 20000 });
+  } catch (e) {
+    // say how far the two got, since WebRTC failures are silent
+    const says = (p) => p.locator("#netmsg").textContent();
+    throw new Error(`no connection. host: "${await says(host.page)}" guest: "${await says(guest.page)}" posted: ${posted} errors: ${[...host.errors, ...guest.errors]}`);
+  }
 
   await guest.page.locator('#shop button[data-t="pepper"]').click();
   const board = await guest.page.locator("#cv").boundingBox();
