@@ -29,6 +29,7 @@ Change one number, save, and watch what happens. Pause with the speed button set
 | `src/ui/` | menus, buttons, pointer and keyboard |
 | `src/net/` | online co-op |
 | `src/storage/`, `src/progress/` | saved games, cookie bank, quests, skills, forge |
+| `src/core/`, `src/audio/`, `src/app/` | canvas setup, sounds, the main loop and app install |
 | `src/types.ts` | what a gadget, gummy, game and so on look like |
 
 `src/game.ts` lists every module in start-up order. Modules import from it, not from each other, so
@@ -49,6 +50,8 @@ compare afterwards. This includes screen pixels, so use the same computer for bo
 npm run golden:record    # before
 npm run golden:compare   # after
 ```
+
+On a busy computer a screen can occasionally differ by itself. Rerun before blaming the code.
 
 ## Sharing a change
 

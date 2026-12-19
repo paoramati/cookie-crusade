@@ -15,8 +15,7 @@ export const buzz = (pattern: number | number[]) => {
     if (COARSE() && navigator.vibrate) navigator.vibrate(pattern);
   } catch (err) {}
 };
-shared.TS = 1;
- // on small touch screens, text and health bars are drawn bigger
+shared.TS = 1; // on small touch screens, text and health bars are drawn bigger
 export const cv = $<HTMLCanvasElement>("cv"),
   cx = cv.getContext("2d")!;
 cv.width = W * S;

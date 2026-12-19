@@ -9,6 +9,8 @@ import {
 
 // add ?unlockall to the web address to open every map (for testing)
 const UNLOCK_ALL = /unlockall/.test(location.search);
+// TWEAK ME: maps. path = the corners the gummies walk through, as [across, down].
+// Every path should end at [905, 110], where the cookie jar is.
 export const MAPS: Record<string, MapDef> = {
   kitchen: {
     name: "🍳 Kitchen",

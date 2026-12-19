@@ -42,7 +42,7 @@ function errorBox(): Plugin {
   box.style.cssText = "position:fixed;z-index:99999;left:8px;right:8px;bottom:8px;margin:0;padding:10px 14px;border-radius:10px;background:#b3261e;color:#fff;font:14px/1.4 monospace;white-space:pre-wrap;display:none;max-height:40vh;overflow:auto";
   document.addEventListener("DOMContentLoaded", () => document.body.append(box));
   const show = (m) => { box.textContent = "Error: " + m; box.style.display = "block"; };
-  addEventListener("error", (e) => show(e.message + (e.filename ? "  (" + e.filename.split("/").pop().split("?")[0] + " line " + e.lineno + ")" : "")));
+  addEventListener("error", (e) => show(e.message + (e.filename ? "  (in " + e.filename.split("/").pop().split("?")[0] + ")" : "")));
   addEventListener("unhandledrejection", (e) => show(String(e.reason)));
 })()`,
       },

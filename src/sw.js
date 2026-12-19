@@ -1,6 +1,6 @@
 // Lets Cookie Crusade install and keep working offline.
 // Network first: you always get the newest game when online, and the saved copy when not.
-// The build fills in CACHE and FILES (see vite.config.ts).
+// The build fills in CACHE and FILES (see vite.config.mts).
 const CACHE = "__CACHE__";
 const FILES = ["__FILES__"];
 

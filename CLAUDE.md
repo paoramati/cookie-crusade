@@ -7,7 +7,7 @@ This project is a tower defense game. It is mostly worked on by Zenon, who is 11
 - The game is TypeScript in `src/`, built with Vite. `index.html` holds only the page markup. It is drawn with code, so there are no image files. New art is drawn with shapes.
 - `HACKING.md` explains the workflow. Read it at the start; it says which folder holds what. `IDEAS.md` is Zenon's wish list of ideas to come back to.
 - Search `src/` for `TWEAK ME`. The three easiest places to change things: gummy stats (`ET`, `src/data/gummies.ts`), gadget stats (`TT`, `src/data/gadgets.ts`) and wave contents (`makeWave`, `src/sim/waves.ts`).
-- `node dev.js` runs a local server at http://localhost:5173 that reloads the page on every save. Check whether it is already running. If not, start it in the background and tell Zenon to open that address in Chrome.
+- `node dev.js` runs a local server at http://localhost:5173 that reloads the page on every save. Check whether it is already running (a server started before the move to Vite serves a blank game: stop it and start again). If not, start it in the background and tell Zenon to open that address in Chrome.
 - If the environment variable `COOKIE_URL` is set, you are on the always-on box (see `box/README.md`). The dev server is already running there. Do not start another one. Tell Zenon to open `$COOKIE_URL` instead of localhost.
 - `node check.js` type-checks the code. Run it after every change.
 - `npm run test:smoke` builds the game and runs the quick browser tests in `tests/smoke.test.js`. `npm test` runs them all (a few minutes).
