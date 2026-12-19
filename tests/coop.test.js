@@ -23,7 +23,8 @@ async function fakeNtfy(context) {
     // Stop waiting when the test ends, or a failed test would keep the run alive forever.
     if (kind === "sse") while (open && !board.has(topic)) await new Promise((r) => setTimeout(r, 100));
     if (!open) return;
-    const line = JSON.stringify({ event: "message", message: board.get(topic) });
+    // like the real board, a topic with nothing posted yet has no messages
+    const line = board.has(topic) ? JSON.stringify({ event: "message", message: board.get(topic) }) : "";
     return route.fulfill(kind === "sse" ? { status: 200, headers, contentType: "text/event-stream", body: "data: " + line + "\n\n" } : { status: 200, headers, body: line + "\n" });
   });
 }
@@ -45,6 +46,8 @@ test("a guest joins with the code, builds a gadget and sees the host's wave", as
   await host.page.locator("#netcreate").click();
   await host.page.waitForFunction(() => /^[A-Z0-9]{5}$/.test(document.querySelector("#netcode").textContent));
   const code = await host.page.locator("#netcode").textContent();
+  // the code is shown before it is published, and a test types faster than a friend does
+  await host.page.locator("#netmsg").filter({ hasText: "Tell your friend" }).waitFor();
   const guest = await open();
   await guest.page.locator("#netjoinbtn").click();
   await guest.page.locator("#netin").fill(code);
