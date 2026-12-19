@@ -5185,12 +5185,13 @@
         let modWasPaused = false;
         function drawModShop() {
           const btn = "border:3px solid #2b211b;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;color:#2b211b;background:#ffd740;cursor:pointer";
+          const picked = G.modShop.cards.some((c) => c.sold); // you only get ONE each time
           const cards = G.modShop.cards
             .map((c, n) => {
               const m = MODIFIERS[c.i],
                 R = RARITIES[m.r],
-                can = !c.sold && G.coins >= modPrice(c.i);
-              return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px;opacity:${c.sold ? 0.45 : 1}"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><button data-buy="${n}" style="${btn};opacity:${can ? 1 : 0.5}" ${can ? "" : "disabled"}>${c.sold ? "Got it!" : "Buy $" + modPrice(c.i)}</button></div>`;
+                can = !picked && G.coins >= modPrice(c.i);
+              return `<div style="flex:1 1 190px;border:4px solid ${R.color};border-radius:16px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:6px;opacity:${picked && !c.sold ? 0.4 : 1}"><b style="color:${R.color}">${R.icon} ${R.name.toUpperCase()}</b><b style="font-size:1.15em">${m.name}</b><span style="flex:1">${m.desc}</span><button data-buy="${n}" style="${btn};opacity:${can ? 1 : 0.5}" ${can ? "" : "disabled"}>${c.sold ? "Got it! ✔" : picked ? "Only one!" : "Buy $" + modPrice(c.i)}</button></div>`;
             })
             .join("");
           const own = {};
@@ -5198,7 +5199,7 @@
           const have = Object.entries(own)
             .map(([i, n]) => RARITIES[MODIFIERS[i].r].icon + " " + MODIFIERS[i].name + (n > 1 ? " x" + n : ""))
             .join(" · ");
-          modDlg.innerHTML = `<h2 style="margin:0 0 4px">🎁 Modifier Shop</h2><p style="margin:0 0 12px">Coins: <b>$${Math.floor(G.coins)}</b>. Whatever you buy, you keep forever.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0"><small>${have ? "You have: " + have : "You have no modifiers yet."}</small></p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-reroll style="${btn};opacity:${G.coins >= rerollPrice() ? 1 : 0.5}" ${G.coins >= rerollPrice() ? "" : "disabled"}>🎲 Reroll $${rerollPrice()}</button><button data-done style="${btn};background:#5fe36a">Done ▶</button></div>`;
+          modDlg.innerHTML = `<h2 style="margin:0 0 4px">🎁 Modifier Shop</h2><p style="margin:0 0 12px">Coins: <b>$${Math.floor(G.coins)}</b>. ${picked ? "You picked one! The shop is closing..." : "Pick ONE. You keep it forever. Not happy with the cards? Reroll first."}</p><div style="display:flex;gap:10px;flex-wrap:wrap">${cards}</div><p style="margin:12px 0"><small>${have ? "You have: " + have : "You have no modifiers yet."}</small></p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-reroll style="${btn};opacity:${!picked && G.coins >= rerollPrice() ? 1 : 0.5}" ${!picked && G.coins >= rerollPrice() ? "" : "disabled"}>🎲 Reroll $${rerollPrice()}</button><button data-done style="${btn};background:#5fe36a">${picked ? "Continue ▶" : "Skip ▶"}</button></div>`;
         }
         function openModShop() {
           if (!G.modShop) G.modShop = { rerolls: 0, cards: [modRoll(upSecret("luck") ? 3 : undefined), modRoll(), modRoll()] };
@@ -5213,14 +5214,17 @@
           if (!b || b.disabled || !G.modShop) return;
           if (b.dataset.buy !== undefined) {
             const c = G.modShop.cards[b.dataset.buy];
-            if (c.sold || G.coins < modPrice(c.i)) return;
+            if (G.modShop.cards.some((x) => x.sold) || G.coins < modPrice(c.i)) return;
             G.coins -= modPrice(c.i);
             c.sold = true;
+            setTimeout(() => {
+              if (modDlg.open && G.modShop && G.modShop.cards.some((x) => x.sold)) modDlg.querySelector("[data-done]").click();
+            }, 1600);
             (G.mods = G.mods || []).push(c.i);
             modRecalc();
             snd(660, 0.25, "triangle", 0.07, 2);
           } else if (b.dataset.reroll !== undefined) {
-            if (G.coins < rerollPrice()) return;
+            if (G.modShop.cards.some((x) => x.sold) || G.coins < rerollPrice()) return;
             G.coins -= rerollPrice();
             G.modShop.rerolls++;
             G.modShop.cards = [modRoll(upSecret("luck") ? 3 : undefined), modRoll(), modRoll()];
