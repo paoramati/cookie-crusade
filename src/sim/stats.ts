@@ -37,10 +37,11 @@ export const thirdBlender = (a: Tower, b: Tower) =>
   shared.G.tw
     .filter((o) => o !== a && o !== b && o.type === "blender" && !o.fused)
     .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
+// A Gatling Shaker is two Pepper Shakers, so one more makes three: the Salt and Pepper Wizard.
+const wizardPair = (a: Tower, b: Tower) => (a.type === "gatling" && b.type === "pepper") || (a.type === "pepper" && b.type === "gatling");
 export const canFuse = (a: Tower, b: Tower) =>
   a !== b &&
-  !a.fused &&
-  !b.fused &&
+  ((!a.fused && !b.fused) || wizardPair(a, b)) &&
   (a.type !== "blender" || b.type !== "blender" || !!thirdBlender(a, b)) &&
   ((isBigPepper(a) && isBigPepper(b)) ||
   (isBigToaster(a) && isBigToaster(b)) ||
@@ -356,6 +357,15 @@ export function st(t: Tower): Stats {
     s.range = b.range * (1 + 0.15 * L) + (L >= 2 ? 30 : 0);
     s.rate = b.rate * [1, 0.8, 0.55, 0.4][L];
     s.dmg = b.dmg * [1, 2.2, 3.8, 8][L];
+  }
+// TWEAK ME: Salt and Pepper Wizard upgrades.
+  if (t.type === "pepperwizard") {
+    s.range = b.range * (1 + 0.12 * L);
+    s.rate = b.rate;
+    s.dmg = b.dmg * [1, 1.6, 2.2, 5][L];
+    s.width = [34, 52, 52, 80][L]; // how wide the tornado is
+    s.roll = [260, 380, 420, 700][L]; // how far it rolls down the path
+    s.twisters = L >= 2 ? 2 : 1;
   }
 // TWEAK ME: Laser Pointer. heat = how many times stronger the beam can get.
   if (t.type === "lasertower") {

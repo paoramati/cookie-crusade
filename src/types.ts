@@ -23,6 +23,9 @@ export interface Gadget {
 
 /** A gadget's numbers right now, after upgrades and boosts. Many only exist on some gadgets. */
 export interface Stats extends Omit<Gadget, "desc" | "up"> {
+  width?: number;
+  roll?: number;
+  twisters?: number;
   desc?: string;
   up?: string[];
   [stat: string]: any;
@@ -80,6 +83,7 @@ export type Materials = Record<string, number>;
 
 /** A gadget placed on the board. Only the first block is always there; the rest are timers some gadgets use. */
 export interface Tower {
+  nados?: { d: number; left: number; tick: number }[]; // Salt and Pepper Wizard tornadoes
   id: number;
   type: string;
   x: number;

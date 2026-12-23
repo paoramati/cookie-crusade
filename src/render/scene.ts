@@ -54,6 +54,7 @@ import {
   vfxParticles,
   vfxScreen,
   vfxUpdate,
+  posAt,
 } from "../game";
 
 // which bosses are in a wave (remembered, so it is only worked out once)
@@ -139,6 +140,25 @@ export function render() {
       cx.fill();
     }
     cx.globalAlpha = 1;
+  }
+  // Salt and Pepper Wizard tornadoes: a swirling stack of black and white rings
+  for (const t of shared.G.tw) {
+    if (!t.nados || !t.nados.length) continue;
+    const wide = st(t).width!;
+    cx.lineWidth = 4;
+    for (const n of t.nados) {
+      const [x, y] = posAt(Math.max(0, n.d));
+      for (let i = 0; i < 6; i++) {
+        const r = wide * (0.3 + i * 0.14),
+          a = shared.G.t * 14 + i * 1.1;
+        for (const [color, turn] of [["#ffffff", 0], ["#1d1b20", 3.14]] as const) {
+          cx.strokeStyle = color;
+          cx.beginPath();
+          cx.ellipse(x + Math.sin(a) * 4, y + 12 - i * 9, r, r * 0.3, 0, a + turn, a + turn + 2.4);
+          cx.stroke();
+        }
+      }
+    }
   }
   const storm = shared.G.tw.find((t) => t.type === "megablender" && t.lvl >= 3 && t.path !== "chop");
   if (storm) {

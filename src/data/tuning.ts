@@ -2,6 +2,7 @@ import type { Tower } from "../types";
 import {
   BAD_CASH,
   BLEND_UP,
+  WIZ_UP,
   GOD_FUSE,
   GOD_UP,
   ICE_FUSE,
@@ -38,6 +39,7 @@ export const gummySpeed = () => HARD_SPEED * (MAPS[shared.mapKey].speed || 1) * 
 // TWEAK ME: fusion prices. Stronger fusions cost more.
 const PRICES: Record<string, number> = {
   megablender: 1500,
+  pepperwizard: 1500,
   forklauncher: 650,
   vortex: 800,
   frostmag: 700,
@@ -80,7 +82,7 @@ const TIER4_PRICE = 0.6; // tier 4 upgrades cost this much of their old price
 export const REGULAR_NERF = 0.85; // regular gadgets hit this much as hard...
 export const REGULAR_SLOW = 1.1; // ...and shoot this much slower (bigger = slower)
 export const isRegular = (type: string) => !TT[type].mix && type !== "bakery";
-export const isFusion = (type: string) => !!TT[type].mix && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(type);
+export const isFusion = (type: string) => !!TT[type].mix && !["annihilator", "megablender", "pepperwizard", "wheatfarm", "antarctica", "godthunder"].includes(type);
 const priceOf = (a: string, b: string) => Math.round(PRICES[mixOf(a, b)!] * FUSE_PRICE);
 export const cheapest = (t: Tower) =>
   Math.min(
@@ -118,6 +120,8 @@ const upCostBase = (t: Tower) =>
         ? ICE_UP[Math.min(t.lvl, 3)]
       : t.type === "wheatfarm"
         ? WHEAT_UP[Math.min(t.lvl, 3)]
+      : t.type === "pepperwizard"
+        ? WIZ_UP[Math.min(t.lvl, 2)]
       : t.type === "megablender"
         ? BLEND_UP[Math.min(t.lvl, 2)]
         : t.lvl === 4 && tier5Of(t)
@@ -129,7 +133,7 @@ const upCostBase = (t: Tower) =>
     t.y,
   );
 export const upCost = (t: Tower) =>
-  Math.round(upCostBase(t) * (t.lvl === 3 ? TIER4_PRICE : 1) * (isFusion(t.type) ? FUSE_UP_PRICE : t.lvl < 3 && !tier5Of(t) && !["annihilator", "megablender", "wheatfarm", "antarctica", "godthunder", "bakery"].includes(t.type) ? NORMAL_UP_PRICE : 1));
+  Math.round(upCostBase(t) * (t.lvl === 3 ? TIER4_PRICE : 1) * (isFusion(t.type) ? FUSE_UP_PRICE : t.lvl < 3 && !tier5Of(t) && !["annihilator", "megablender", "pepperwizard", "wheatfarm", "antarctica", "godthunder", "bakery"].includes(t.type) ? NORMAL_UP_PRICE : 1));
 shared.best = 0;
 
 try {

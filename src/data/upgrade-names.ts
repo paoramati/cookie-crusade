@@ -50,6 +50,8 @@ export const pathsOf = (type: string) =>
       ? { blend: { name: "🌀 Blend path", button: "🌀 Blend", up: TT.megablender.up }, chop: { name: "🔪 Shredder path", button: "🔪 Shredder", up: ["Razor blades", "Frenzy spin", "Total shredder"] } }
       : type === "annihilator"
       ? { nuke: { name: "☢️ Nuclear path", button: "☢️ Nuclear", up: TT.annihilator.up }, gamma: { name: "☣️ Meltdown path", button: "☣️ Meltdown", up: ["Radioactive rounds", "Long-range reactor", "Gamma rounds", "Critical meltdown"] } }
+      : type === "pepperwizard"
+      ? { magic: { name: "🧙 Wizard path", button: "🧙 Wizard", up: TT.pepperwizard.up } }
       : type === "godthunder"
       ? { storm: { name: "⚡ Storm path", button: "⚡ God of Thunder", up: TT.godthunder.up } }
       : type === "antarctica"

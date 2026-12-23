@@ -93,6 +93,21 @@ TT.megablender = {
   up: ["Wide suction", "Witchcraft", "Super maelstrom"],
 };
 export const BLEND_UP = [3000, 6000, 15000]; // upgrade prices
+// TWEAK ME: the Salt and Pepper Wizard. A Gatling Shaker (two Pepper Shakers) plus one more Pepper Shaker.
+// Its staff throws a tornado that rolls back down the path and keeps chopping gummies.
+TT.pepperwizard = {
+  name: "Salt and Pepper Wizard",
+  base: "pepper",
+  mix: ["gatling", "pepper"],
+  orb: "#ffffff",
+  cost: 600,
+  range: 160, // how close a gummy must be before it casts
+  rate: 2, // seconds between tornadoes
+  dmg: 4, // damage every chop (5 chops a second)
+  desc: "Three Pepper Shakers in one. Its staff throws salt and pepper tornadoes",
+  up: ["Big swirl", "Twin twisters", "Mega storm"],
+};
+export const WIZ_UP = [3000, 6000, 15000]; // upgrade prices
 // TWEAK ME: the ODYSSEY. Fuse two different fully upgraded fusions (Super mode only) into one gadget that fights with BOTH.
 const ODYSSEY_COST = 120000;
 TT.odyssey = {
@@ -107,6 +122,6 @@ TT.odyssey = {
 };
 SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
 export const odysseyOk = (t: Tower) =>
-  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
+  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "pepperwizard", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
 export const canOdyssey = (a: Tower, b: Tower) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
 export const odysseyPrice = (t: Tower) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));

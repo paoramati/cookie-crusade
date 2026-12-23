@@ -43,6 +43,30 @@ export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number,
       box("#2f2d33", jx - 11 * size, jy - 23 * size, 22 * size, 6 * size, 2);
     }
     dot("#ff4fd8", 0, 13, 4 + Math.sin(time * 7));
+  } else if (type === "pepperwizard") {
+    // a shaker with black and white swirled together, holding a magic staff
+    box("#ffffff", -15, -18, 30, 34, 9);
+    c.save();
+    rr(c, -15, -18, 30, 34, 9);
+    c.clip();
+    c.strokeStyle = "#1d1b20";
+    c.lineWidth = 7;
+    for (let i = -1; i < 3; i++) {
+      c.beginPath();
+      c.moveTo(-18, -16 + i * 16);
+      c.bezierCurveTo(-4, -28 + i * 16, 4, -2 + i * 16, 18, -18 + i * 16);
+      c.stroke();
+    }
+    c.restore();
+    box("#c9d1dc", -12, -28, 24, 11, 5);
+    for (const hx of [-6, 0, 6]) dot("#2f2d33", hx, -23, 1.8);
+    for (const ex of [-6, 6]) {
+      dot("#ffd23f", ex, -4, 4);
+      dot("#1d1b20", ex, -4, 2);
+    }
+    box("#8a5a30", 19, -26, 4, 44, 2);
+    dot("#b45cff", 21, -30, 7 + Math.sin(time * 5) * 1.5);
+    dot("#ffffff", 19, -32, 2.5);
   } else if (type === "godthunder") {
     // a dark storm cloud with a lightning bolt
     box("#3b3f5c", -24, 10, 48, 8, 4);
