@@ -138,6 +138,21 @@ TT.megarobot = {
   up: ["Big waves", "Laser tummy", "Robot overload"],
 };
 export const ROBOT_UP = [3000, 6000, 15000]; // upgrade prices
+// TWEAK ME: the Mega Snow Globe. A Blizzard Machine (two Ice Trays) plus one more Ice Tray.
+// It traps gummies in a globe, freezes them solid, shakes, and SMASH!
+TT.snowglobe = {
+  name: "Mega Snow Globe",
+  base: "freezer",
+  mix: ["blizzard", "freezer"],
+  orb: "#d6f4ff",
+  cost: 600,
+  range: 170, // how far away it can drop a globe
+  rate: 4, // seconds between globes
+  dmg: 25, // damage when the globe smashes
+  desc: "Three Ice Trays in one. Traps gummies, freezes them, shakes and SMASH!",
+  up: ["Ice shards", "Shard storm", "Giant globe"],
+};
+export const GLOBE_UP = [3000, 6000, 15000]; // upgrade prices
 // TWEAK ME: the ODYSSEY. Fuse two different fully upgraded fusions (Super mode only) into one gadget that fights with BOTH.
 const ODYSSEY_COST = 120000;
 TT.odyssey = {
@@ -152,6 +167,6 @@ TT.odyssey = {
 };
 SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
 export const odysseyOk = (t: Tower) =>
-  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "pepperwizard", "breadvolcano", "megarobot", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
+  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "pepperwizard", "breadvolcano", "megarobot", "snowglobe", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
 export const canOdyssey = (a: Tower, b: Tower) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
 export const odysseyPrice = (t: Tower) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));

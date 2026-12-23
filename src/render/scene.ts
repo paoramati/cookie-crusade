@@ -222,6 +222,54 @@ export function render() {
       cx.globalAlpha = 1;
     }
   }
+  // Mega Snow Globes: glass domes with snow (they jiggle before the smash) and flying ice shards
+  for (const t of shared.G.tw) {
+    if (t.type !== "snowglobe") continue;
+    const r = st(t).width!;
+    for (const g of t.globes || []) {
+      const x = g.x + (g.left < 0.6 ? Math.sin(shared.G.t * 55) * 6 : 0),
+        y = g.y;
+      cx.fillStyle = "#8a5a30";
+      rr(cx, x - r * 0.7, y + r * 0.7, r * 1.4, r * 0.35, 6);
+      cx.fill();
+      cx.fillStyle = "rgba(190,235,255,.35)";
+      cx.strokeStyle = "#ffffff";
+      cx.lineWidth = 3;
+      cx.beginPath();
+      cx.arc(x, y, r, 0, 7);
+      cx.fill();
+      cx.stroke();
+      cx.beginPath();
+      cx.arc(x, y, r * 0.78, 3.5, 4.4);
+      cx.stroke();
+      cx.fillStyle = "#ffffff";
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.4,
+          d = r * 0.85 * (((i * 7) % 18) / 18),
+          fall = ((shared.G.t * 30 + i * 11) % 24) - 12;
+        cx.beginPath();
+        cx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + fall, 2.2, 0, 7);
+        cx.fill();
+      }
+    }
+    for (const c of t.icicles || []) {
+      const p = Math.min(1, c.age / 0.3),
+        x = c.x0 + (c.x1 - c.x0) * p,
+        y = c.y0 + (c.y1 - c.y0) * p,
+        a = Math.atan2(c.y1 - c.y0, c.x1 - c.x0);
+      cx.fillStyle = "#dff6ff";
+      cx.strokeStyle = "#4fb4e8";
+      cx.lineWidth = 1.5;
+      cx.beginPath();
+      cx.moveTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11);
+      cx.lineTo(x - Math.sin(a) * 4, y + Math.cos(a) * 4);
+      cx.lineTo(x - Math.cos(a) * 9, y - Math.sin(a) * 9);
+      cx.lineTo(x + Math.sin(a) * 4, y - Math.cos(a) * 4);
+      cx.closePath();
+      cx.fill();
+      cx.stroke();
+    }
+  }
   // Salt and Pepper Wizard tornadoes: a swirling stack of black and white rings
   for (const t of shared.G.tw) {
     if (!t.nados || !t.nados.length) continue;

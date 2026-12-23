@@ -80,6 +80,7 @@ import {
   wizard,
   volcano,
   robot,
+  snowGlobe,
 } from "../game";
 
 // Sandbox never runs out. One Cookie can never get a second cookie.
@@ -485,6 +486,10 @@ export function update(dt: number) {
     }
     if (t.type === "megarobot") {
       robot(t, s, dt);
+      continue;
+    }
+    if (t.type === "snowglobe") {
+      snowGlobe(t, s, dt);
       continue;
     }
     if (t.type === "godthunder") {

@@ -38,7 +38,7 @@ export const thirdBlender = (a: Tower, b: Tower) =>
     .filter((o) => o !== a && o !== b && o.type === "blender" && !o.fused)
     .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
 // Triple fusions: a double fusion (two of the same gadget) plus one more makes three.
-export const TRIPLES: Record<string, string> = { gatling: "pepper", megatoast: "toaster", thunder: "micro" };
+export const TRIPLES: Record<string, string> = { gatling: "pepper", megatoast: "toaster", thunder: "micro", blizzard: "freezer" };
 const triplePair = (a: Tower, b: Tower) => TRIPLES[a.type] === b.type || TRIPLES[b.type] === a.type;
 export const canFuse = (a: Tower, b: Tower) =>
   a !== b &&
@@ -385,6 +385,14 @@ export function st(t: Tower): Stats {
     s.waves = [1, 2, 2, 3][L]; // rings per zap
     s.rippleDepth = L >= 3 ? 3 : 2; // TWEAK ME: how many times a ripple can make another ripple
     s.ray = L >= 2 ? (L >= 3 ? 40 : 22) : 0; // how thick the laser is
+  }
+// TWEAK ME: Mega Snow Globe upgrades.
+  if (t.type === "snowglobe") {
+    s.range = b.range * (1 + 0.12 * L);
+    s.rate = b.rate * [1, 1, 0.9, 0.75][L];
+    s.dmg = b.dmg * [1, 1.4, 2, 4.5][L];
+    s.width = [60, 65, 70, 115][L]; // how big the globe is
+    s.rippleDepth = [0, 1, 2, 3][L]; // how many times ice shards make more shards
   }
 // TWEAK ME: Laser Pointer. heat = how many times stronger the beam can get.
   if (t.type === "lasertower") {

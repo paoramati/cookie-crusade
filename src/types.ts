@@ -89,6 +89,8 @@ export type Materials = Record<string, number>;
 export interface Tower {
   windup?: number; // Bread Volcano: time left shaking before it pops
   bread?: { k: "loaf" | "slice" | "roll"; x0: number; y0: number; x1: number; y1: number; d: number; age: number; next?: number; life?: number }[];
+  globes?: { x: number; y: number; left: number }[]; // Mega Snow Globe traps
+  icicles?: { x0: number; y0: number; x1: number; y1: number; age: number; gen: number }[]; // and its flying ice shards
   echoes?: { x: number; y: number; r: number; gen: number }[]; // Mega-Wave Robot little ripples
   rings?: number[]; // Mega-Wave Robot: size of each energy ring
   nados?: { d: number; left: number; tick: number }[]; // Salt and Pepper Wizard tornadoes

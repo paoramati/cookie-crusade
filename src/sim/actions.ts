@@ -90,7 +90,7 @@ export function doFuse(a: Tower, near: Tower) {
       a.path = undefined; // pick Farming or Tractors
       a.wcd = a.tcd = a.swp = undefined;
     }
-    if (a.type === "pepperwizard" || a.type === "breadvolcano" || a.type === "megarobot") {
+    if (a.type === "pepperwizard" || a.type === "breadvolcano" || a.type === "megarobot" || a.type === "snowglobe") {
       // starts fresh on its own upgrade path
       a.lvl = 0;
       a.path = undefined;

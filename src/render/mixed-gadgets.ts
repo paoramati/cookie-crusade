@@ -92,6 +92,18 @@ export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number,
     dot("#ffd23f", 0, -39, 3.5 + Math.sin(time * 8));
     box("#8b929e", -27, -8, 8, 5, 2);
     box("#8b929e", 19, -8, 8, 5, 2);
+  } else if (type === "snowglobe") {
+    // a snow globe on a wooden stand, with a little snowman inside
+    box("#8a5a30", -18, 6, 36, 13, 4);
+    box("#ffd23f", -6, 10, 12, 5, 2);
+    dot("#bfe9ff", 0, -9, 21);
+    dot("#ffffff", 0, -1, 9);
+    dot("#ffffff", 0, -13, 6.5);
+    dot("#1d1b20", -2.5, -14, 1.3);
+    dot("#1d1b20", 2.5, -14, 1.3);
+    spike("#ff7a1f", 0, -13, 8, -11, 0, -10);
+    for (let i = 0; i < 7; i++) dot("#ffffff", Math.sin(i * 2.3 + time) * 15, -24 + ((time * (hot ? 60 : 9) + i * 7) % 26), 1.8);
+    dot("rgba(255,255,255,.9)", -10, -19, 3.5);
   } else if (type === "godthunder") {
     // a dark storm cloud with a lightning bolt
     box("#3b3f5c", -24, 10, 48, 8, 4);
