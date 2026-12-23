@@ -123,6 +123,21 @@ TT.breadvolcano = {
   up: ["Bouncing slices", "Bowling loaf", "Mega eruption"],
 };
 export const VOLCANO_UP = [3000, 6000, 15000]; // upgrade prices
+// TWEAK ME: the Mega-Wave Robot. A Thunder Oven (two Microwaves) plus one more Microwave.
+// It beeps three times, its door swings open, and rings of energy ripple out.
+TT.megarobot = {
+  name: "Mega-Wave Robot",
+  base: "micro",
+  mix: ["thunder", "micro"],
+  orb: "#4de1ff",
+  cost: 600,
+  range: 170, // how far the rings spread
+  rate: 2.4, // seconds between zaps
+  dmg: 22, // damage when a ring passes over a gummy
+  desc: "Three Microwaves stacked into a robot. BEEP BEEP BEEP, ZAP! Its ripples make more ripples",
+  up: ["Big waves", "Laser tummy", "Robot overload"],
+};
+export const ROBOT_UP = [3000, 6000, 15000]; // upgrade prices
 // TWEAK ME: the ODYSSEY. Fuse two different fully upgraded fusions (Super mode only) into one gadget that fights with BOTH.
 const ODYSSEY_COST = 120000;
 TT.odyssey = {
@@ -137,6 +152,6 @@ TT.odyssey = {
 };
 SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
 export const odysseyOk = (t: Tower) =>
-  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "pepperwizard", "breadvolcano", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
+  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "pepperwizard", "breadvolcano", "megarobot", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
 export const canOdyssey = (a: Tower, b: Tower) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
 export const odysseyPrice = (t: Tower) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));

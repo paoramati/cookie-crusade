@@ -183,6 +183,45 @@ export function render() {
       cx.restore();
     }
   }
+  // Mega-Wave Robot: BEEP text while it winds up, then wavy energy rings
+  for (const t of shared.G.tw) {
+    if (t.type !== "megarobot") continue;
+    if (t.windup !== undefined && t.windup > 0) {
+      const count = Math.min(3, Math.floor((0.9 - t.windup) / 0.3) + 1);
+      cx.font = "bold 15px sans-serif";
+      cx.textAlign = "center";
+      cx.lineWidth = 3;
+      cx.strokeStyle = "#1d1b20";
+      cx.fillStyle = "#4de1ff";
+      const words = "BEEP ".repeat(count).trim();
+      cx.strokeText(words, t.x, t.y - 46);
+      cx.fillText(words, t.x, t.y - 46);
+    }
+    const range = st(t).range;
+    cx.strokeStyle = "#b8f3ff";
+    cx.lineWidth = 2.5;
+    for (const w of t.echoes || []) {
+      cx.globalAlpha = Math.max(0.2, 1 - w.r / 55);
+      cx.beginPath();
+      cx.arc(w.x, w.y, w.r, 0, 7);
+      cx.stroke();
+    }
+    cx.globalAlpha = 1;
+    for (const r of t.rings || []) {
+      if (r <= 0) continue;
+      cx.globalAlpha = Math.max(0.2, 1 - r / range);
+      cx.lineWidth = 7;
+      cx.strokeStyle = "#4de1ff";
+      cx.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const a = (i / 90) * 6.283,
+          wavy = r + Math.sin(a * 15 + shared.G.t * 20) * 4;
+        cx[i ? "lineTo" : "moveTo"](t.x + Math.cos(a) * wavy, t.y + Math.sin(a) * wavy);
+      }
+      cx.stroke();
+      cx.globalAlpha = 1;
+    }
+  }
   // Salt and Pepper Wizard tornadoes: a swirling stack of black and white rings
   for (const t of shared.G.tw) {
     if (!t.nados || !t.nados.length) continue;

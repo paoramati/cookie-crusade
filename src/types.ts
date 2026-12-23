@@ -26,6 +26,9 @@ export interface Stats extends Omit<Gadget, "desc" | "up"> {
   width?: number;
   roll?: number;
   twisters?: number;
+  waves?: number;
+  rippleDepth?: number;
+  ray?: number;
   slices?: number;
   desc?: string;
   up?: string[];
@@ -86,6 +89,8 @@ export type Materials = Record<string, number>;
 export interface Tower {
   windup?: number; // Bread Volcano: time left shaking before it pops
   bread?: { k: "loaf" | "slice" | "roll"; x0: number; y0: number; x1: number; y1: number; d: number; age: number; next?: number; life?: number }[];
+  echoes?: { x: number; y: number; r: number; gen: number }[]; // Mega-Wave Robot little ripples
+  rings?: number[]; // Mega-Wave Robot: size of each energy ring
   nados?: { d: number; left: number; tick: number }[]; // Salt and Pepper Wizard tornadoes
   id: number;
   type: string;

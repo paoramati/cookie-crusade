@@ -38,7 +38,7 @@ export const thirdBlender = (a: Tower, b: Tower) =>
     .filter((o) => o !== a && o !== b && o.type === "blender" && !o.fused)
     .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
 // Triple fusions: a double fusion (two of the same gadget) plus one more makes three.
-export const TRIPLES: Record<string, string> = { gatling: "pepper", megatoast: "toaster" };
+export const TRIPLES: Record<string, string> = { gatling: "pepper", megatoast: "toaster", thunder: "micro" };
 const triplePair = (a: Tower, b: Tower) => TRIPLES[a.type] === b.type || TRIPLES[b.type] === a.type;
 export const canFuse = (a: Tower, b: Tower) =>
   a !== b &&
@@ -376,6 +376,15 @@ export function st(t: Tower): Stats {
     s.width = [70, 75, 80, 120][L]; // how big the squash is
     s.slices = [0, 5, 6, 10][L]; // bouncing slices after the squash
     s.roll = [0, 0, 340, 600][L]; // how far the loaf rolls down the path
+  }
+// TWEAK ME: Mega-Wave Robot upgrades.
+  if (t.type === "megarobot") {
+    s.range = b.range * [1, 1.35, 1.45, 2][L];
+    s.rate = b.rate * [1, 1, 1, 0.7][L];
+    s.dmg = b.dmg * [1, 1.5, 2, 4.5][L];
+    s.waves = [1, 2, 2, 3][L]; // rings per zap
+    s.rippleDepth = L >= 3 ? 3 : 2; // TWEAK ME: how many times a ripple can make another ripple
+    s.ray = L >= 2 ? (L >= 3 ? 40 : 22) : 0; // how thick the laser is
   }
 // TWEAK ME: Laser Pointer. heat = how many times stronger the beam can get.
   if (t.type === "lasertower") {

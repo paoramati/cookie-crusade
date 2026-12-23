@@ -58,6 +58,7 @@ export * from "./render/farm";
 export * from "./sim/storm";
 export * from "./sim/wizard";
 export * from "./sim/volcano";
+export * from "./sim/robot";
 export * from "./render/sky";
 export * from "./sim/lasers";
 export * from "./sim/targeting";

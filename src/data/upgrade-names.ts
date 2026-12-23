@@ -54,6 +54,8 @@ export const pathsOf = (type: string) =>
       ? { magic: { name: "🧙 Wizard path", button: "🧙 Wizard", up: TT.pepperwizard.up } }
       : type === "breadvolcano"
       ? { lava: { name: "🌋 Volcano path", button: "🌋 Volcano", up: TT.breadvolcano.up } }
+      : type === "megarobot"
+      ? { robot: { name: "🤖 Robot path", button: "🤖 Robot", up: TT.megarobot.up } }
       : type === "godthunder"
       ? { storm: { name: "⚡ Storm path", button: "⚡ God of Thunder", up: TT.godthunder.up } }
       : type === "antarctica"
