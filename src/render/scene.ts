@@ -141,6 +141,48 @@ export function render() {
     }
     cx.globalAlpha = 1;
   }
+  // Bread Volcano: red glow while it winds up, then flying, bouncing and rolling bread
+  for (const t of shared.G.tw) {
+    if (t.type !== "breadvolcano") continue;
+    if (t.windup !== undefined) {
+      const jiggle = Math.sin(shared.G.t * 60) * 3;
+      cx.fillStyle = "rgba(255,50,20," + (0.35 + Math.sin(shared.G.t * 25) * 0.15) + ")";
+      cx.beginPath();
+      cx.arc(t.x + jiggle, t.y - 6, 30, 0, 7);
+      cx.fill();
+    }
+    for (const b of t.bread || []) {
+      let x = b.x1,
+        y = b.y1,
+        turn = -b.age * 9;
+      if (b.k !== "roll") {
+        const p = Math.min(1, b.age / 0.7);
+        x = b.x0 + (b.x1 - b.x0) * p;
+        y = b.y0 + (b.y1 - b.y0) * p - Math.sin(p * Math.PI) * (b.k === "loaf" ? 110 : 40);
+        turn = b.age * 8;
+      }
+      cx.save();
+      cx.translate(x, y);
+      cx.rotate(turn);
+      const size = b.k === "slice" ? 0.45 : 1;
+      cx.scale(size, size);
+      cx.fillStyle = "#a9631f";
+      rr(cx, -22, -15, 44, 30, 13);
+      cx.fill();
+      cx.fillStyle = "#f0c374";
+      rr(cx, -17, -10, 34, 21, 9);
+      cx.fill();
+      cx.strokeStyle = "#a9631f";
+      cx.lineWidth = 3;
+      for (const i of [-9, 0, 9]) {
+        cx.beginPath();
+        cx.moveTo(i - 3, -7);
+        cx.lineTo(i + 3, 3);
+        cx.stroke();
+      }
+      cx.restore();
+    }
+  }
   // Salt and Pepper Wizard tornadoes: a swirling stack of black and white rings
   for (const t of shared.G.tw) {
     if (!t.nados || !t.nados.length) continue;

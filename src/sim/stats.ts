@@ -37,11 +37,12 @@ export const thirdBlender = (a: Tower, b: Tower) =>
   shared.G.tw
     .filter((o) => o !== a && o !== b && o.type === "blender" && !o.fused)
     .sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
-// A Gatling Shaker is two Pepper Shakers, so one more makes three: the Salt and Pepper Wizard.
-const wizardPair = (a: Tower, b: Tower) => (a.type === "gatling" && b.type === "pepper") || (a.type === "pepper" && b.type === "gatling");
+// Triple fusions: a double fusion (two of the same gadget) plus one more makes three.
+export const TRIPLES: Record<string, string> = { gatling: "pepper", megatoast: "toaster" };
+const triplePair = (a: Tower, b: Tower) => TRIPLES[a.type] === b.type || TRIPLES[b.type] === a.type;
 export const canFuse = (a: Tower, b: Tower) =>
   a !== b &&
-  ((!a.fused && !b.fused) || wizardPair(a, b)) &&
+  ((!a.fused && !b.fused) || triplePair(a, b)) &&
   (a.type !== "blender" || b.type !== "blender" || !!thirdBlender(a, b)) &&
   ((isBigPepper(a) && isBigPepper(b)) ||
   (isBigToaster(a) && isBigToaster(b)) ||
@@ -366,6 +367,15 @@ export function st(t: Tower): Stats {
     s.width = [34, 52, 52, 80][L]; // how wide the tornado is
     s.roll = [260, 380, 420, 700][L]; // how far it rolls down the path
     s.twisters = L >= 2 ? 2 : 1;
+  }
+// TWEAK ME: Bread Volcano upgrades.
+  if (t.type === "breadvolcano") {
+    s.range = b.range * (1 + 0.12 * L);
+    s.rate = b.rate;
+    s.dmg = b.dmg * [1, 1.4, 2, 4.5][L];
+    s.width = [70, 75, 80, 120][L]; // how big the squash is
+    s.slices = [0, 5, 6, 10][L]; // bouncing slices after the squash
+    s.roll = [0, 0, 340, 600][L]; // how far the loaf rolls down the path
   }
 // TWEAK ME: Laser Pointer. heat = how many times stronger the beam can get.
   if (t.type === "lasertower") {

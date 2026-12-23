@@ -67,6 +67,14 @@ export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number,
     box("#8a5a30", 19, -26, 4, 44, 2);
     dot("#b45cff", 21, -30, 7 + Math.sin(time * 5) * 1.5);
     dot("#ffffff", 19, -32, 2.5);
+  } else if (type === "breadvolcano") {
+    // a volcano with a toaster slot on top and lava dripping down
+    spike("#6b3f2a", -28, 18, 0, -40, 28, 18);
+    box("#c9d1dc", -15, -20, 30, 16, 6);
+    box("#2f2d33", -10, -18, 20, 5, 2);
+    box("#e0a24e", -8, -27 + Math.sin(time * 6) * 2, 16, 11, 6);
+    for (const [lx, len] of [[-9, 18], [1, 27], [10, 14]]) box("#ff5a1f", lx - 3, -6, 6, len, 3);
+    for (let i = 0; i < 3; i++) dot("#ffb02e", Math.sin(time * 4 + i * 2) * 14, -30 - ((time * 20 + i * 9) % 18), 2.5);
   } else if (type === "godthunder") {
     // a dark storm cloud with a lightning bolt
     box("#3b3f5c", -24, 10, 48, 8, 4);

@@ -108,6 +108,21 @@ TT.pepperwizard = {
   up: ["Big swirl", "Twin twisters", "Mega storm"],
 };
 export const WIZ_UP = [3000, 6000, 15000]; // upgrade prices
+// TWEAK ME: the Bread Volcano. A Mega Toaster (two Toast Poppers) plus one more Toast Popper.
+// It shakes, glows red, then POPS a giant loaf that squashes gummies flat.
+TT.breadvolcano = {
+  name: "Bread Volcano",
+  base: "toaster",
+  mix: ["megatoast", "toaster"],
+  orb: "#ff5a1f",
+  cost: 600,
+  range: 210,
+  rate: 2.6, // seconds between pops
+  dmg: 35, // squash damage
+  desc: "Three Toast Poppers in one. Erupts giant loaves of bread",
+  up: ["Bouncing slices", "Bowling loaf", "Mega eruption"],
+};
+export const VOLCANO_UP = [3000, 6000, 15000]; // upgrade prices
 // TWEAK ME: the ODYSSEY. Fuse two different fully upgraded fusions (Super mode only) into one gadget that fights with BOTH.
 const ODYSSEY_COST = 120000;
 TT.odyssey = {
@@ -122,6 +137,6 @@ TT.odyssey = {
 };
 SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
 export const odysseyOk = (t: Tower) =>
-  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "pepperwizard", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
+  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "pepperwizard", "breadvolcano", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
 export const canOdyssey = (a: Tower, b: Tower) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
 export const odysseyPrice = (t: Tower) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));
