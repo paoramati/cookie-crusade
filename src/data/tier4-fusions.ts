@@ -93,6 +93,66 @@ TT.megablender = {
   up: ["Wide suction", "Witchcraft", "Super maelstrom"],
 };
 export const BLEND_UP = [3000, 6000, 15000]; // upgrade prices
+// TWEAK ME: the Salt and Pepper Wizard. A Gatling Shaker (two Pepper Shakers) plus one more Pepper Shaker.
+// Its staff throws a tornado that rolls back down the path and keeps chopping gummies.
+TT.pepperwizard = {
+  name: "Salt and Pepper Wizard",
+  base: "pepper",
+  mix: ["gatling", "pepper"],
+  orb: "#ffffff",
+  cost: 600,
+  range: 160, // how close a gummy must be before it casts
+  rate: 2, // seconds between tornadoes
+  dmg: 4, // damage every chop (5 chops a second)
+  desc: "Three Pepper Shakers in one. Its staff throws salt and pepper tornadoes",
+  up: ["Big swirl", "Twin twisters", "Mega storm"],
+};
+export const WIZ_UP = [3000, 6000, 15000]; // upgrade prices
+// TWEAK ME: the Bread Volcano. A Mega Toaster (two Toast Poppers) plus one more Toast Popper.
+// It shakes, glows red, then POPS a giant loaf that squashes gummies flat.
+TT.breadvolcano = {
+  name: "Bread Volcano",
+  base: "toaster",
+  mix: ["megatoast", "toaster"],
+  orb: "#ff5a1f",
+  cost: 600,
+  range: 210,
+  rate: 2.6, // seconds between pops
+  dmg: 35, // squash damage
+  desc: "Three Toast Poppers in one. Erupts giant loaves of bread",
+  up: ["Bouncing slices", "Bowling loaf", "Mega eruption"],
+};
+export const VOLCANO_UP = [3000, 6000, 15000]; // upgrade prices
+// TWEAK ME: the Mega-Wave Robot. A Thunder Oven (two Microwaves) plus one more Microwave.
+// It beeps three times, its door swings open, and rings of energy ripple out.
+TT.megarobot = {
+  name: "Mega-Wave Robot",
+  base: "micro",
+  mix: ["thunder", "micro"],
+  orb: "#4de1ff",
+  cost: 600,
+  range: 170, // how far the rings spread
+  rate: 2.4, // seconds between zaps
+  dmg: 22, // damage when a ring passes over a gummy
+  desc: "Three Microwaves stacked into a robot. BEEP BEEP BEEP, ZAP! Its ripples make more ripples",
+  up: ["Big waves", "Laser tummy", "Robot overload"],
+};
+export const ROBOT_UP = [3000, 6000, 15000]; // upgrade prices
+// TWEAK ME: the Mega Snow Globe. A Blizzard Machine (two Ice Trays) plus one more Ice Tray.
+// It traps gummies in a globe, freezes them solid, shakes, and SMASH!
+TT.snowglobe = {
+  name: "Mega Snow Globe",
+  base: "freezer",
+  mix: ["blizzard", "freezer"],
+  orb: "#d6f4ff",
+  cost: 600,
+  range: 170, // how far away it can drop a globe
+  rate: 4, // seconds between globes
+  dmg: 25, // damage when the globe smashes
+  desc: "Three Ice Trays in one. Traps gummies, freezes them, shakes and SMASH!",
+  up: ["Ice shards", "Shard storm", "Giant globe"],
+};
+export const GLOBE_UP = [3000, 6000, 15000]; // upgrade prices
 // TWEAK ME: the ODYSSEY. Fuse two different fully upgraded fusions (Super mode only) into one gadget that fights with BOTH.
 const ODYSSEY_COST = 120000;
 TT.odyssey = {
@@ -107,6 +167,6 @@ TT.odyssey = {
 };
 SPEED_UP.odyssey = ["Twin Haste", "Odyssey Rush", "Cosmic Blur"];
 export const odysseyOk = (t: Tower) =>
-  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
+  isSuper() && !!t.fused && t.lvl >= 3 && !!TT[t.type].mix && !["odyssey", "annihilator", "megablender", "pepperwizard", "breadvolcano", "megarobot", "snowglobe", "wheatfarm", "antarctica", "godthunder"].includes(t.type);
 export const canOdyssey = (a: Tower, b: Tower) => a !== b && odysseyOk(a) && odysseyOk(b) && a.type !== b.type;
 export const odysseyPrice = (t: Tower) => Math.round(cheaper(ODYSSEY_COST, t.x, t.y) * (perk("fusecut") ? 0.6 : 1));

@@ -23,6 +23,13 @@ export interface Gadget {
 
 /** A gadget's numbers right now, after upgrades and boosts. Many only exist on some gadgets. */
 export interface Stats extends Omit<Gadget, "desc" | "up"> {
+  width?: number;
+  roll?: number;
+  twisters?: number;
+  waves?: number;
+  rippleDepth?: number;
+  ray?: number;
+  slices?: number;
   desc?: string;
   up?: string[];
   [stat: string]: any;
@@ -80,6 +87,13 @@ export type Materials = Record<string, number>;
 
 /** A gadget placed on the board. Only the first block is always there; the rest are timers some gadgets use. */
 export interface Tower {
+  windup?: number; // Bread Volcano: time left shaking before it pops
+  bread?: { k: "loaf" | "slice" | "roll"; x0: number; y0: number; x1: number; y1: number; d: number; age: number; next?: number; life?: number }[];
+  globes?: { x: number; y: number; left: number }[]; // Mega Snow Globe traps
+  icicles?: { x0: number; y0: number; x1: number; y1: number; age: number; gen: number }[]; // and its flying ice shards
+  echoes?: { x: number; y: number; r: number; gen: number }[]; // Mega-Wave Robot little ripples
+  rings?: number[]; // Mega-Wave Robot: size of each energy ring
+  nados?: { d: number; left: number; tick: number }[]; // Salt and Pepper Wizard tornadoes
   id: number;
   type: string;
   x: number;

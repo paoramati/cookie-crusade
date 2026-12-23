@@ -43,6 +43,67 @@ export function drawMix(c: Ctx, type: string, ang: number, x: number, y: number,
       box("#2f2d33", jx - 11 * size, jy - 23 * size, 22 * size, 6 * size, 2);
     }
     dot("#ff4fd8", 0, 13, 4 + Math.sin(time * 7));
+  } else if (type === "pepperwizard") {
+    // a shaker with black and white swirled together, holding a magic staff
+    box("#ffffff", -15, -18, 30, 34, 9);
+    c.save();
+    rr(c, -15, -18, 30, 34, 9);
+    c.clip();
+    c.strokeStyle = "#1d1b20";
+    c.lineWidth = 7;
+    for (let i = -1; i < 3; i++) {
+      c.beginPath();
+      c.moveTo(-18, -16 + i * 16);
+      c.bezierCurveTo(-4, -28 + i * 16, 4, -2 + i * 16, 18, -18 + i * 16);
+      c.stroke();
+    }
+    c.restore();
+    box("#c9d1dc", -12, -28, 24, 11, 5);
+    for (const hx of [-6, 0, 6]) dot("#2f2d33", hx, -23, 1.8);
+    for (const ex of [-6, 6]) {
+      dot("#ffd23f", ex, -4, 4);
+      dot("#1d1b20", ex, -4, 2);
+    }
+    box("#8a5a30", 19, -26, 4, 44, 2);
+    dot("#b45cff", 21, -30, 7 + Math.sin(time * 5) * 1.5);
+    dot("#ffffff", 19, -32, 2.5);
+  } else if (type === "breadvolcano") {
+    // a volcano with a toaster slot on top and lava dripping down
+    spike("#6b3f2a", -28, 18, 0, -40, 28, 18);
+    box("#c9d1dc", -15, -20, 30, 16, 6);
+    box("#2f2d33", -10, -18, 20, 5, 2);
+    box("#e0a24e", -8, -27 + Math.sin(time * 6) * 2, 16, 11, 6);
+    for (const [lx, len] of [[-9, 18], [1, 27], [10, 14]]) box("#ff5a1f", lx - 3, -6, 6, len, 3);
+    for (let i = 0; i < 3; i++) dot("#ffb02e", Math.sin(time * 4 + i * 2) * 14, -30 - ((time * 20 + i * 9) % 18), 2.5);
+  } else if (type === "megarobot") {
+    // a robot made of microwaves, with a glowing door for a tummy
+    box("#8b929e", -18, 10, 11, 10, 3);
+    box("#8b929e", 7, 10, 11, 10, 3);
+    box("#c9d1dc", -20, -12, 40, 24, 5);
+    box("#1d1b20", -15, -8, 26, 16, 3);
+    box(hot ? "#ffffff" : "rgba(77,225,255," + (0.6 + Math.sin(time * 5) * 0.3) + ")", -12, -5, 20, 10, 2);
+    for (const by of [-6, 0, 6]) dot("#ffd23f", 15.5, by, 2);
+    // the door swings open when it zaps
+    if (hot) box("#c9d1dc", -30, -9, 13, 18, 3);
+    box("#c9d1dc", -13, -30, 26, 17, 5);
+    for (const ex of [-6, 6]) dot("#ff3b3b", ex, -22, 3.5);
+    box("#1d1b20", -6, -17, 12, 2, 1);
+    box("#8b929e", -1, -38, 2, 9, 0);
+    dot("#ffd23f", 0, -39, 3.5 + Math.sin(time * 8));
+    box("#8b929e", -27, -8, 8, 5, 2);
+    box("#8b929e", 19, -8, 8, 5, 2);
+  } else if (type === "snowglobe") {
+    // a snow globe on a wooden stand, with a little snowman inside
+    box("#8a5a30", -18, 6, 36, 13, 4);
+    box("#ffd23f", -6, 10, 12, 5, 2);
+    dot("#bfe9ff", 0, -9, 21);
+    dot("#ffffff", 0, -1, 9);
+    dot("#ffffff", 0, -13, 6.5);
+    dot("#1d1b20", -2.5, -14, 1.3);
+    dot("#1d1b20", 2.5, -14, 1.3);
+    spike("#ff7a1f", 0, -13, 8, -11, 0, -10);
+    for (let i = 0; i < 7; i++) dot("#ffffff", Math.sin(i * 2.3 + time) * 15, -24 + ((time * (hot ? 60 : 9) + i * 7) % 26), 1.8);
+    dot("rgba(255,255,255,.9)", -10, -19, 3.5);
   } else if (type === "godthunder") {
     // a dark storm cloud with a lightning bolt
     box("#3b3f5c", -24, 10, 48, 8, 4);

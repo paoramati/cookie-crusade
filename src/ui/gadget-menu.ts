@@ -164,6 +164,18 @@ const UP_DESC: Record<string, string> = {
   "fork power 3": "Mega pull: drags gummies backwards!",
   "fork power 4": "Metal Maelstrom: flings metal everywhere and stuns gummies",
   "fork speed 4": "Magnet Scam: 1.5x cash from everything, 3x from this magnet",
+  "pepperwizard magic 1": "Big swirl: wider tornado that rolls further",
+  "pepperwizard magic 2": "Twin twisters: two tornadoes every cast",
+  "pepperwizard magic 3": "Mega storm: giant tornadoes that hit super hard",
+  "breadvolcano lava 1": "Bouncing slices: the loaf breaks into slices that hit more gummies",
+  "breadvolcano lava 2": "Bowling loaf: a loaf also rolls down the path knocking gummies over",
+  "breadvolcano lava 3": "Mega eruption: giant squash, more slices, longer roll",
+  "megarobot robot 1": "Big waves: two energy rings that reach further",
+  "megarobot robot 2": "Laser tummy: a giant laser blasts through every gummy in a line",
+  "megarobot robot 3": "Robot overload: three huge rings, fat laser, zaps faster",
+  "snowglobe globe 1": "Ice shards: smashed gummies throw shards that freeze more gummies",
+  "snowglobe globe 2": "Shard storm: shards make even more shards",
+  "snowglobe globe 3": "Giant globe: huge globes, faster, and shards go one step deeper",
   "godthunder storm 1": "Thunderstorm: lightning falls from the sky on 2 gummies at a time",
   "godthunder storm 2": "Tornado: the Milk Flood button becomes a tornado that sends bosses back to the start and wipes out regular gummies",
   "godthunder storm 3": "Stormbreaker: a slash calls down 3 lightning bolts, and it gets 5% stronger every round",
@@ -283,7 +295,7 @@ function drawMenu() {
   const fusions = t.parts
     ? `<p>🌌 ${odyRecipe(t) ? odyIcons(t) + " <b>" + odyRecipe(t)!.name + "</b>: " + odyRecipe(t)!.desc + "." : "Odyssey"}<br><small>${t.parts.map((k: string) => TT[k].name).join(" + ")}${odyResonance(t) ? " · ⭐ Resonance: powers up faster and stronger!" : " · Put another Odyssey with a different recipe close by for Resonance"}</small></p>`
     : t.fused
-    ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : T.mix)!.map((k) => TT[k].name).join(" + ")}</p>`
+    ? `<p>⭐ Made from ${(t.type === "megablender" ? ["blender", "blender", "blender"] : t.type === "pepperwizard" ? ["pepper", "pepper", "pepper"] : t.type === "breadvolcano" ? ["toaster", "toaster", "toaster"] : t.type === "megarobot" ? ["micro", "micro", "micro"] : t.type === "snowglobe" ? ["freezer", "freezer", "freezer"] : T.mix)!.map((k) => TT[k].name).join(" + ")}</p>`
     : !partners(t).length
       ? "<p>This gadget can't be fused.</p>"
       : "<ul>" +
@@ -292,7 +304,7 @@ function drawMenu() {
             const have = shared.G.tw.some(
               (o) => o.type === k && canFuse(t, o),
             );
-            return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)!].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)!].base === "fork" || k === "blender" || isBigPepper(t) || isBigToaster(t) || isBigFreezer(t) || isBigMicro(t) ? TT[resultOf(t, k)!].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
+            return `<li class="${have ? "ready" : ""}"><span>+ ${TT[k].name}<small>makes ${TT[resultOf(t, k)!].name} for $${fuseCost(t, k)}</small><small>${TT[resultOf(t, k)!].base === "fork" || k === "blender" || resultOf(t, k) === "pepperwizard" || resultOf(t, k) === "breadvolcano" || resultOf(t, k) === "megarobot" || resultOf(t, k) === "snowglobe" || isBigPepper(t) || isBigToaster(t) || isBigFreezer(t) || isBigMicro(t) ? TT[resultOf(t, k)!].desc : ""}</small></span><b>${have ? "Ready" : "Place one"}</b></li>`;
           })
           .join("") +
         `</ul><button data-act="fuse" ${shared.G.tw.some((o) => canFuse(t, o) && shared.G.coins >= fuseCost(t, o.type)) ? "" : "disabled"}>Choose partner</button>`;

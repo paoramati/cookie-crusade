@@ -77,6 +77,10 @@ import {
   toastLand,
   waste,
   wet,
+  wizard,
+  volcano,
+  robot,
+  snowGlobe,
 } from "../game";
 
 // Sandbox never runs out. One Cookie can never get a second cookie.
@@ -472,6 +476,22 @@ export function update(dt: number) {
     if (s.hailEvery) hailstorm(t, s, dt);
     if (s.nukeEvery) nuke(t, s, dt);
     if (t.type === "antarctica") antarctica(t, s, dt);
+    if (t.type === "pepperwizard") {
+      wizard(t, s, dt);
+      continue;
+    }
+    if (t.type === "breadvolcano") {
+      volcano(t, s, dt);
+      continue;
+    }
+    if (t.type === "megarobot") {
+      robot(t, s, dt);
+      continue;
+    }
+    if (t.type === "snowglobe") {
+      snowGlobe(t, s, dt);
+      continue;
+    }
     if (t.type === "godthunder") {
       godThunder(t, s, dt);
       continue;

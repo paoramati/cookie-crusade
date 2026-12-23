@@ -54,6 +54,7 @@ import {
   vfxParticles,
   vfxScreen,
   vfxUpdate,
+  posAt,
 } from "../game";
 
 // which bosses are in a wave (remembered, so it is only worked out once)
@@ -139,6 +140,154 @@ export function render() {
       cx.fill();
     }
     cx.globalAlpha = 1;
+  }
+  // Bread Volcano: red glow while it winds up, then flying, bouncing and rolling bread
+  for (const t of shared.G.tw) {
+    if (t.type !== "breadvolcano") continue;
+    if (t.windup !== undefined) {
+      const jiggle = Math.sin(shared.G.t * 60) * 3;
+      cx.fillStyle = "rgba(255,50,20," + (0.35 + Math.sin(shared.G.t * 25) * 0.15) + ")";
+      cx.beginPath();
+      cx.arc(t.x + jiggle, t.y - 6, 30, 0, 7);
+      cx.fill();
+    }
+    for (const b of t.bread || []) {
+      let x = b.x1,
+        y = b.y1,
+        turn = -b.age * 9;
+      if (b.k !== "roll") {
+        const p = Math.min(1, b.age / 0.7);
+        x = b.x0 + (b.x1 - b.x0) * p;
+        y = b.y0 + (b.y1 - b.y0) * p - Math.sin(p * Math.PI) * (b.k === "loaf" ? 110 : 40);
+        turn = b.age * 8;
+      }
+      cx.save();
+      cx.translate(x, y);
+      cx.rotate(turn);
+      const size = b.k === "slice" ? 0.45 : 1;
+      cx.scale(size, size);
+      cx.fillStyle = "#a9631f";
+      rr(cx, -22, -15, 44, 30, 13);
+      cx.fill();
+      cx.fillStyle = "#f0c374";
+      rr(cx, -17, -10, 34, 21, 9);
+      cx.fill();
+      cx.strokeStyle = "#a9631f";
+      cx.lineWidth = 3;
+      for (const i of [-9, 0, 9]) {
+        cx.beginPath();
+        cx.moveTo(i - 3, -7);
+        cx.lineTo(i + 3, 3);
+        cx.stroke();
+      }
+      cx.restore();
+    }
+  }
+  // Mega-Wave Robot: BEEP text while it winds up, then wavy energy rings
+  for (const t of shared.G.tw) {
+    if (t.type !== "megarobot") continue;
+    if (t.windup !== undefined && t.windup > 0) {
+      const count = Math.min(3, Math.floor((0.9 - t.windup) / 0.3) + 1);
+      cx.font = "bold 15px sans-serif";
+      cx.textAlign = "center";
+      cx.lineWidth = 3;
+      cx.strokeStyle = "#1d1b20";
+      cx.fillStyle = "#4de1ff";
+      const words = "BEEP ".repeat(count).trim();
+      cx.strokeText(words, t.x, t.y - 46);
+      cx.fillText(words, t.x, t.y - 46);
+    }
+    const range = st(t).range;
+    cx.strokeStyle = "#b8f3ff";
+    cx.lineWidth = 2.5;
+    for (const w of t.echoes || []) {
+      cx.globalAlpha = Math.max(0.2, 1 - w.r / 55);
+      cx.beginPath();
+      cx.arc(w.x, w.y, w.r, 0, 7);
+      cx.stroke();
+    }
+    cx.globalAlpha = 1;
+    for (const r of t.rings || []) {
+      if (r <= 0) continue;
+      cx.globalAlpha = Math.max(0.2, 1 - r / range);
+      cx.lineWidth = 7;
+      cx.strokeStyle = "#4de1ff";
+      cx.beginPath();
+      for (let i = 0; i <= 90; i++) {
+        const a = (i / 90) * 6.283,
+          wavy = r + Math.sin(a * 15 + shared.G.t * 20) * 4;
+        cx[i ? "lineTo" : "moveTo"](t.x + Math.cos(a) * wavy, t.y + Math.sin(a) * wavy);
+      }
+      cx.stroke();
+      cx.globalAlpha = 1;
+    }
+  }
+  // Mega Snow Globes: glass domes with snow (they jiggle before the smash) and flying ice shards
+  for (const t of shared.G.tw) {
+    if (t.type !== "snowglobe") continue;
+    const r = st(t).width!;
+    for (const g of t.globes || []) {
+      const x = g.x + (g.left < 0.6 ? Math.sin(shared.G.t * 55) * 6 : 0),
+        y = g.y;
+      cx.fillStyle = "#8a5a30";
+      rr(cx, x - r * 0.7, y + r * 0.7, r * 1.4, r * 0.35, 6);
+      cx.fill();
+      cx.fillStyle = "rgba(190,235,255,.35)";
+      cx.strokeStyle = "#ffffff";
+      cx.lineWidth = 3;
+      cx.beginPath();
+      cx.arc(x, y, r, 0, 7);
+      cx.fill();
+      cx.stroke();
+      cx.beginPath();
+      cx.arc(x, y, r * 0.78, 3.5, 4.4);
+      cx.stroke();
+      cx.fillStyle = "#ffffff";
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.4,
+          d = r * 0.85 * (((i * 7) % 18) / 18),
+          fall = ((shared.G.t * 30 + i * 11) % 24) - 12;
+        cx.beginPath();
+        cx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.8 + fall, 2.2, 0, 7);
+        cx.fill();
+      }
+    }
+    for (const c of t.icicles || []) {
+      const p = Math.min(1, c.age / 0.3),
+        x = c.x0 + (c.x1 - c.x0) * p,
+        y = c.y0 + (c.y1 - c.y0) * p,
+        a = Math.atan2(c.y1 - c.y0, c.x1 - c.x0);
+      cx.fillStyle = "#dff6ff";
+      cx.strokeStyle = "#4fb4e8";
+      cx.lineWidth = 1.5;
+      cx.beginPath();
+      cx.moveTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11);
+      cx.lineTo(x - Math.sin(a) * 4, y + Math.cos(a) * 4);
+      cx.lineTo(x - Math.cos(a) * 9, y - Math.sin(a) * 9);
+      cx.lineTo(x + Math.sin(a) * 4, y - Math.cos(a) * 4);
+      cx.closePath();
+      cx.fill();
+      cx.stroke();
+    }
+  }
+  // Salt and Pepper Wizard tornadoes: a swirling stack of black and white rings
+  for (const t of shared.G.tw) {
+    if (!t.nados || !t.nados.length) continue;
+    const wide = st(t).width!;
+    cx.lineWidth = 4;
+    for (const n of t.nados) {
+      const [x, y] = posAt(Math.max(0, n.d));
+      for (let i = 0; i < 6; i++) {
+        const r = wide * (0.3 + i * 0.14),
+          a = shared.G.t * 14 + i * 1.1;
+        for (const [color, turn] of [["#ffffff", 0], ["#1d1b20", 3.14]] as const) {
+          cx.strokeStyle = color;
+          cx.beginPath();
+          cx.ellipse(x + Math.sin(a) * 4, y + 12 - i * 9, r, r * 0.3, 0, a + turn, a + turn + 2.4);
+          cx.stroke();
+        }
+      }
+    }
   }
   const storm = shared.G.tw.find((t) => t.type === "megablender" && t.lvl >= 3 && t.path !== "chop");
   if (storm) {

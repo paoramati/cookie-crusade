@@ -39,6 +39,7 @@ import {
   upCost,
   upDesc,
   upNames,
+  TRIPLES,
 } from "../game";
 
 // ---------- UI
@@ -169,7 +170,7 @@ export function ui() {
         `<div class="row" style="margin-top:8px"><button id="up" ${t.lvl >= maxLvl(t) || castleTaken(t) || shared.G.coins < c ? "disabled" : ""}>${t.lvl >= maxLvl(t) ? "Max" : castleTaken(t) ? "Only one allowed!" : "Upgrade $" + c}</button><button id="sell">${armed ? "Tap again to sell" : "Sell +$" + sv}</button></div>`) +
     (t.parts
       ? '<p class="upn">🌌 Odyssey! Two fusions in one.</p>'
-      : t.fused
+      : t.fused && (!TRIPLES[t.type] || odysseyOk(t))
       ? odysseyOk(t) && !shared.G.fusing
         ? `<p class="upn">⭐ Fused super gadget!</p><div class="row" style="margin-top:8px"><button id="fuse" ${shared.G.coins < odysseyPrice(t) ? "disabled" : ""}>🌌 Odyssey fuse $${odysseyPrice(t)}</button></div><p class="upn"><small>Needs another maxed fusion (a different kind).</small></p>`
         : shared.G.fusing
